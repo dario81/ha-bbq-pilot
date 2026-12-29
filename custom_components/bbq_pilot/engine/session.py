@@ -100,6 +100,7 @@ class Session:
     air: list[tuple[float, float]] = field(default_factory=list)
     latest: dict[str, tuple[float, float]] = field(default_factory=dict)
     replaying: bool = False
+    pit_lost: bool = False
 
     @classmethod
     def start(
@@ -168,12 +169,24 @@ class Session:
         """Add a piece of meat, or change how it is to be done."""
         kind = CUTS[cut]
         goal = target if target is not None else next(iter(kind.doneness.values()))
-        if joint := self.joints.get(key):
+        joint = self.joints.get(key)
+        if joint and joint.removed is not None and joint.cut is not kind:
+            joint = None  # Something else is cooked in its place
+        if joint:
             joint.cut, joint.target, joint.name, joint.size = kind, goal, name, size
             joint.said -= {NEARLY, REMOVE}
         else:
             self.joints[key] = Joint(kind, goal, name, size)
         self.log.append([time, "put", key, cut, target, name, size])
+
+    def drop(self, time: float, key: str) -> None:
+        """Forget a piece of meat."""
+        del self.joints[key]
+        for probe, job in self.jobs.items():
+            if job == key:
+                self.jobs[probe] = OFF
+                self.latest.pop(probe, None)
+        self.log.append([time, "drop", key])
 
     def assign(self, time: float, probe: str, job: str) -> None:
         """Say what a probe measures, from now on."""
@@ -268,11 +281,7 @@ class Session:
         begun = joint.core[0][0]
         air = [reading for reading in self.air if reading[0] >= begun]
         # The grill has to be measured almost all the time
-        enough = (
-            len(air) > 5
-            and air[0][0] - begun < 1200
-            and joint.core[-1][0] - air[-1][0] < 1200
-        )
+        enough = len(air) > 5 and air[0][0] - begun < 1200 and joint.core[-1][0] - air[-1][0] < 1200
         joint.found = fit(
             joint.core,
             air if enough else None,
@@ -312,9 +321,7 @@ class Session:
             return
         # Even a guess is enough when it is almost there
         if found.risen >= KNOWN or now > joint.target - 12:
-            joint.plan = forecast(
-                found, joint.target, joint.cut.carryover, joint.wrapped is not None
-            )
+            joint.plan = forecast(found, joint.target, joint.cut.carryover, joint.wrapped is not None)
             left = joint.plan.remove_in
         else:
             joint.plan, left = None, None
@@ -348,6 +355,7 @@ class Session:
         if self.replaying:
             return
         if self._now(time, PIT):
+            self.pit_lost = False
             before = self.advice.action if self.advice else None
             self.advice = advise(self.pit, self.target, self.band)
             if self.advice.action != before and self.advice.action in (
@@ -359,5 +367,8 @@ class Session:
                 self._tell(time, self.advice.action)
         else:
             self.advice = None
+            if self.air and PIT in self.jobs.values() and not self.pit_lost:
+                self.pit_lost = True
+                self._tell(time, "lost_pit")
         for key, joint in self.joints.items():
             self._judge(time, key, joint)

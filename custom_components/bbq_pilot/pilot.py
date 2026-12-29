@@ -1,0 +1,430 @@
+"""A grill: its settings, the cook that is going on and the ones before."""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Callable
+from datetime import datetime, timedelta
+import logging
+from typing import Any
+
+from homeassistant.components.weather import ATTR_WEATHER_TEMPERATURE, ATTR_WEATHER_TEMPERATURE_UNIT
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, UnitOfTemperature
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
+from homeassistant.util.unit_conversion import TemperatureConverter
+
+from .const import (
+    CONF_BAND,
+    CONF_GRILL,
+    CONF_NOTIFY,
+    CONF_OUTSIDE,
+    CONF_PROBES,
+    DEFAULT_BAND,
+    DEFAULT_TARGET,
+    DOMAIN,
+    NONE,
+    USUAL_OUTSIDE,
+)
+from .engine.cuts import CUTS, Cut
+from .engine.pit import GRILLS, Advice, carry_on
+from .engine.session import OFF, PIT, Event, Joint, Session
+from .notifications import async_notify
+
+_LOGGER = logging.getLogger(__name__)
+
+TICK = timedelta(seconds=30)
+SAVE_EVERY = 300  # Seconds between the times the readings are saved
+KEEP = 200  # Cooks in the diary
+KEEP_LOGS = 40  # Cooks of which every reading is kept
+VERSION = 1
+
+type PilotEntry = ConfigEntry[Pilot]
+type Listener = Callable[[Event], None]
+
+
+def _store(hass: HomeAssistant, entry_id: str, name: str) -> Store[dict[str, Any]]:
+    return Store(hass, VERSION, f"{DOMAIN}.{entry_id}.{name}")
+
+
+class Pilot:
+    """Everything about one grill."""
+
+    def __init__(self, hass: HomeAssistant, entry: PilotEntry) -> None:
+        """Begin with the usual settings."""
+        self.hass = hass
+        self.entry = entry
+        self.grill = GRILLS[entry.data[CONF_GRILL]]
+        self.probes: list[str] = entry.options[CONF_PROBES]
+        # Every probe could be in a different piece of meat
+        self.places = [f"meat_{index + 1}" for index in range(max(1, len(self.probes)))]
+        self.session: Session | None = None
+        self.target = DEFAULT_TARGET
+        self.vents = (1.0, 1.0)
+        self.jobs: dict[str, str] = {}
+        self.meats: dict[str, dict[str, Any]] = {}
+        self.learnt: tuple[float, float] | None = None
+        self.diary: list[dict[str, Any]] = []
+        self._store = _store(hass, entry.entry_id, "now")
+        self._diary = _store(hass, entry.entry_id, "diary")
+        self._lock = asyncio.Lock()
+        self._listeners: set[Callable[[], None]] = set()
+        self._alerts: set[Listener] = set()
+        self._saved = 0.0
+        self.said: dict[str, float] = {}  # When each alert was last sent
+
+    # Keeping things
+
+    async def async_load(self) -> None:
+        """Go back to where it was, even in the middle of a cook."""
+        self.diary = ((await self._diary.async_load()) or {}).get("cooks", [])
+        data = await self._store.async_load() or {}
+        self.target = data.get("target", DEFAULT_TARGET)
+        self.vents = tuple(data.get("vents", (1.0, 1.0)))
+        self.learnt = tuple(data["learnt"]) if data.get("learnt") else None
+        self.meats = {key: meat for key, meat in data.get("meats", {}).items() if key in self.places}
+        # At first: one for the grill, and the others each in its own meat
+        usual = dict(zip(self.probes, [PIT, *self.places], strict=False))
+        jobs = data.get("jobs", {})
+        self.jobs = {probe: jobs.get(probe, usual[probe]) for probe in self.probes}
+        self.jobs = {
+            probe: job if job in (PIT, OFF, *self.places) else OFF for probe, job in self.jobs.items()
+        }
+        if log := data.get("log"):
+            try:
+                self.session = await self.hass.async_add_executor_job(Session.replay, log)
+            except AttributeError, IndexError, KeyError, TypeError, ValueError:
+                _LOGGER.exception("The cook that was going on can't be read again")
+                await _store(self.hass, self.entry.entry_id, "unreadable").async_save({"log": log})
+            else:
+                now = self._now()
+                self.session.band = self.entry.options.get(CONF_BAND, DEFAULT_BAND)
+                for probe in list(self.session.jobs):
+                    if probe not in self.probes:
+                        self.session.assign(now, probe, OFF)
+                for place in list(self.session.joints):
+                    if place not in self.places:
+                        self.session.drop(now, place)
+                self._share_jobs(now)
+
+    @callback
+    def _data(self) -> dict[str, Any]:
+        return {
+            "target": self.target,
+            "vents": list(self.vents),
+            "jobs": dict(self.jobs),
+            "meats": {key: dict(meat) for key, meat in self.meats.items()},
+            "learnt": list(self.learnt) if self.learnt else None,
+            "log": list(self.session.log) if self.session else None,
+        }
+
+    async def async_save(self) -> None:
+        """Save everything now."""
+        self._saved = self._now()
+        await self._store.async_save(self._data())
+
+    # Telling the entities
+
+    @callback
+    def async_listen(self, listener: Callable[[], None]) -> Callable[[], None]:
+        """Call when something changes."""
+        self._listeners.add(listener)
+        return lambda: self._listeners.discard(listener)
+
+    @callback
+    def async_listen_alerts(self, listener: Listener) -> Callable[[], None]:
+        """Call when there is something to tell."""
+        self._alerts.add(listener)
+        return lambda: self._alerts.discard(listener)
+
+    @callback
+    def _tell(self) -> None:
+        for listener in list(self._listeners):
+            listener()
+
+    # Measuring
+
+    @staticmethod
+    def _now() -> float:
+        return dt_util.utcnow().timestamp()
+
+    def measure(self, entity_id: str) -> float | None:
+        """The temperature of an entity now, in Celsius."""
+        if (state := self.hass.states.get(entity_id)) is None:
+            return None
+        if state.domain == "weather":
+            value = state.attributes.get(ATTR_WEATHER_TEMPERATURE)
+            unit = state.attributes.get(ATTR_WEATHER_TEMPERATURE_UNIT)
+        else:
+            value, unit = state.state, state.attributes.get(ATTR_UNIT_OF_MEASUREMENT)
+        try:
+            number = float(value)
+        except TypeError, ValueError:
+            return None
+        if unit == UnitOfTemperature.FAHRENHEIT:
+            number = TemperatureConverter.convert(number, unit, UnitOfTemperature.CELSIUS)
+        return number if -60 < number < 400 else None
+
+    def temperature(self, job: str) -> float | None:
+        """What the probes with this job measure now."""
+        values = [
+            value
+            for probe, its in self.jobs.items()
+            if its == job and (value := self.measure(probe)) is not None
+        ]
+        if not values:
+            return None
+        return sum(values) / len(values) if job == PIT else min(values)
+
+    @callback
+    def async_start(self) -> None:
+        """Begin to follow the probes."""
+        self.entry.async_on_unload(async_track_time_interval(self.hass, self._tick, TICK))
+
+    async def _tick(self, _: datetime | None = None) -> None:
+        async with self._lock:
+            await self._look()
+        self._tell()
+
+    async def _look(self) -> None:
+        """Read the probes and think again."""
+        if (session := self.session) is None:
+            return
+        now = self._now()
+        for probe in self.probes:
+            if (value := self.measure(probe)) is not None:
+                session.read(now, probe, value)
+        if (entity_id := self.entry.options.get(CONF_OUTSIDE)) and (
+            outside := self.measure(entity_id)
+        ) is not None:
+            session.outside(now, outside)
+        await self.hass.async_add_executor_job(session.update, now)
+        await self._announce()
+        if now - self._saved >= SAVE_EVERY:
+            await self.async_save()
+
+    async def _announce(self) -> None:
+        events, self.session.events = self.session.events, []
+        for event in events:
+            for listener in list(self._alerts):
+                listener(event)
+            await async_notify(self, event, self.entry.options.get(CONF_NOTIFY, []))
+
+    # What the cook says
+
+    @property
+    def advice(self) -> Advice | None:
+        """What to do with the vents."""
+        return self.session.advice if self.session else None
+
+    def joint(self, place: str) -> Joint | None:
+        """The meat in this place, while cooking."""
+        return self.session.joints.get(place) if self.session else None
+
+    def cut(self, place: str) -> Cut | None:
+        """The cut chosen for this place."""
+        return CUTS.get(self.meats.get(place, {}).get("cut", NONE))
+
+    # What the cook does
+
+    async def _done(self) -> None:
+        """Something was changed: think again, save, and show it."""
+        await self._look()
+        await self.async_save()
+        self._tell()
+
+    async def async_begin(self) -> None:
+        """Start a cook."""
+        async with self._lock:
+            if self.session:
+                return
+            now = self._now()
+            outside = self.entry.options.get(CONF_OUTSIDE)
+            measured = self.measure(outside) if outside else None
+            self.session = Session.start(
+                now,
+                self.grill.key,
+                self.target,
+                USUAL_OUTSIDE if measured is None else measured,
+                self.vents,
+                self.learnt,
+                self.entry.options.get(CONF_BAND, DEFAULT_BAND),
+            )
+            for place in self.meats:
+                self._put(now, place)
+            self._share_jobs(now)
+            await self._done()
+
+    async def async_end(self) -> None:
+        """Finish the cook, and write it in the diary."""
+        async with self._lock:
+            if (session := self.session) is None:
+                return
+            now = self._now()
+            begun = session.log[0][0]
+            page = self._page(session, begun, now)
+            self.session = None
+            if session.pit.time is not None and now - begun > 3600:
+                usual = self.grill.strength
+                self.learnt = carry_on(session.pit, *(self.learnt or (usual, usual * 0.25)))
+            await _store(self.hass, self.entry.entry_id, page["id"]).async_save({"log": session.log})
+            self.diary = [page, *self.diary][:KEEP]
+            for old in self.diary[KEEP_LOGS:]:
+                if old.pop("log", None):
+                    await _store(self.hass, self.entry.entry_id, old["id"]).async_remove()
+            await self._diary.async_save({"cooks": self.diary})
+            await self._done()
+
+    def _page(self, session: Session, begun: float, now: float) -> dict[str, Any]:
+        """What is worth remembering of a cook."""
+
+        def when(time: float) -> str:
+            return dt_util.utc_from_timestamp(time).isoformat(timespec="seconds")
+
+        reached = next((time for time, air in session.air if air >= session.target - session.band), None)
+        steady = [air for time, air in session.air if reached is not None and time >= reached]
+        moves = [entry for entry in session.log if entry[1] == "vents"]
+        return {
+            "id": dt_util.utc_from_timestamp(begun).strftime("%Y%m%d%H%M%S"),
+            "begun": when(begun),
+            "ended": when(now),
+            "target": session.target,
+            "average": round(sum(steady) / len(steady), 1) if steady else None,
+            "in_range": round(
+                100 * sum(abs(air - session.target) <= session.band for air in steady) / len(steady)
+            )
+            if steady
+            else None,
+            "moves": len(moves),
+            "outside": session.pit.outside,
+            "meats": [
+                {
+                    "cut": joint.cut.key,
+                    "target": joint.target,
+                    "highest": max(value for _, value in joint.core),
+                    "minutes": round(((joint.removed or joint.core[-1][0]) - joint.core[0][0]) / 60),
+                    "removed": joint.removed is not None,
+                }
+                for joint in session.joints.values()
+                if joint.core
+            ],
+            "log": True,
+        }
+
+    async def async_resume(self) -> None:
+        """Go on with the last cook, ended by mistake."""
+        async with self._lock:
+            if self.session or not self.diary or not self.diary[0].get("log"):
+                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="nothing_to_resume")
+            store = _store(self.hass, self.entry.entry_id, self.diary[0]["id"])
+            if not (data := await store.async_load()):
+                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="nothing_to_resume")
+            self.session = await self.hass.async_add_executor_job(Session.replay, data["log"])
+            self.diary = self.diary[1:]
+            await self._diary.async_save({"cooks": self.diary})
+            await self._done()
+            await store.async_remove()
+
+    async def async_log(self, cook: str) -> list[list[Any]] | None:
+        """Everything that happened in a cook of the diary."""
+        if not any(page["id"] == cook and page.get("log") for page in self.diary):
+            return None
+        data = await _store(self.hass, self.entry.entry_id, cook).async_load()
+        return data["log"] if data else None
+
+    async def async_aim(self, target: float) -> None:
+        """Change the temperature of the grill to aim for."""
+        async with self._lock:
+            self.target = target
+            if self.session:
+                self.session.aim(self._now(), target)
+            await self._done()
+
+    async def async_move(self, bottom: float | None = None, top: float | None = None) -> None:
+        """The vents were moved by who cooks."""
+        async with self._lock:
+            # Only positions that the grill knows
+            self.vents = tuple(
+                now if new is None else min(positions, key=lambda value: abs(value - new))
+                for now, new, positions in zip(
+                    self.vents, (bottom, top), (self.grill.bottom, self.grill.top), strict=True
+                )
+            )
+            if self.session:
+                self.session.vents(self._now(), *self.vents)
+            await self._done()
+
+    async def async_follow(self) -> None:
+        """The advice on the vents was followed."""
+        if self.advice:
+            await self.async_move(self.advice.vents.bottom, self.advice.vents.top)
+
+    def _put(self, now: float, place: str) -> None:
+        meat = self.meats[place]
+        self.session.put(now, place, meat["cut"], meat["target"], "", meat["size"])
+
+    def _share_jobs(self, now: float) -> None:
+        """Tell the cook what each probe measures."""
+        for probe, job in self.jobs.items():
+            # A place with no meat has nothing to measure
+            job = job if job == PIT or job in self.session.joints else OFF
+            if self.session.jobs.get(probe, OFF) != job:
+                self.session.assign(now, probe, job)
+
+    async def async_assign(self, probe: str, job: str) -> None:
+        """Change what a probe measures."""
+        async with self._lock:
+            self.jobs[probe] = job
+            if self.session:
+                self._share_jobs(self._now())
+            await self._done()
+
+    async def async_choose(self, place: str, cut: str) -> None:
+        """Choose the meat in a place, or none."""
+        async with self._lock:
+            now = self._now()
+            if cut == NONE:
+                self.meats.pop(place, None)
+                if self.joint(place):
+                    self.session.drop(now, place)
+            else:
+                kind = CUTS[cut]
+                self.meats[place] = {
+                    "cut": cut,
+                    "target": next(iter(kind.doneness.values())),
+                    "size": kind.size,
+                }
+                if self.session:
+                    self._put(now, place)
+            if self.session:
+                self._share_jobs(now)
+            await self._done()
+
+    async def async_adjust(self, place: str, **changes: float) -> None:
+        """Change the target or the size of a piece of meat."""
+        async with self._lock:
+            if place not in self.meats:
+                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_meat")
+            self.meats[place] |= changes
+            if self.session:
+                self._put(self._now(), place)
+            await self._done()
+
+    async def async_mark(self, place: str, what: str, value: bool = True) -> None:
+        """The meat was wrapped or removed, or the other way round."""
+        async with self._lock:
+            if not self.joint(place):
+                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_meat")
+            getattr(self.session, what)(self._now(), place, value)
+            await self._done()
+
+
+async def async_forget(hass: HomeAssistant, entry_id: str) -> None:
+    """Delete everything that was kept of a grill."""
+    diary = ((await _store(hass, entry_id, "diary").async_load()) or {}).get("cooks", [])
+    for name in ("now", "diary", "unreadable", *(page["id"] for page in diary)):
+        await _store(hass, entry_id, name).async_remove()

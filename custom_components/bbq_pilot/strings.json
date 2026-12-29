@@ -1,0 +1,379 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Your grill",
+        "description": "BBQ Pilot advises how to set the vents and tells when the meat is ready. It never moves anything by itself.",
+        "data": {
+          "name": "Name",
+          "grill": "Type"
+        },
+        "data_description": {
+          "grill": "With a vent below and one above."
+        }
+      },
+      "probes": {
+        "title": "Thermometers and alerts",
+        "data": {
+          "probes": "Probes",
+          "outside": "Outside temperature",
+          "notify": "Who to alert",
+          "band": "Tolerance"
+        },
+        "data_description": {
+          "probes": "The temperature sensors of all your thermometers, as many as you want, of any brand. What each one measures is chosen at every cook.",
+          "outside": "Optional: a sensor or a weather service. It makes the forecast of the grill better.",
+          "notify": "Phones with the Home Assistant app also get buttons to answer.",
+          "band": "How far from the target the grill can be before moving the vents."
+        }
+      }
+    },
+    "error": {
+      "no_probes": "Choose at least one probe",
+      "own_probes": "These are made by BBQ Pilot itself: choose the sensors of the thermometer"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Thermometers and alerts",
+        "data": {
+          "probes": "Probes",
+          "outside": "Outside temperature",
+          "notify": "Who to alert",
+          "band": "Tolerance"
+        },
+        "data_description": {
+          "probes": "The temperature sensors of all your thermometers, as many as you want, of any brand. What each one measures is chosen at every cook.",
+          "outside": "Optional: a sensor or a weather service. It makes the forecast of the grill better.",
+          "notify": "Phones with the Home Assistant app also get buttons to answer.",
+          "band": "How far from the target the grill can be before moving the vents."
+        }
+      }
+    },
+    "error": {
+      "no_probes": "Choose at least one probe",
+      "own_probes": "These are made by BBQ Pilot itself: choose the sensors of the thermometer"
+    }
+  },
+  "device": {
+    "meat": {
+      "name": "Meat {number}"
+    }
+  },
+  "entity": {
+    "button": {
+      "followed": {
+        "name": "Vents moved as advised"
+      }
+    },
+    "event": {
+      "alert": {
+        "name": "Alert",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "open": "Open the vents",
+              "close": "Close the vents",
+              "fuel": "Charcoal running out",
+              "lid": "Lid open",
+              "lost_pit": "Grill probe lost",
+              "stalled": "Stall",
+              "wrap": "Time to wrap",
+              "nearly": "Almost ready to take off",
+              "remove": "Take it off",
+              "ready": "Ready to serve",
+              "short": "Below the target",
+              "lost": "Meat probe lost"
+            }
+          }
+        }
+      }
+    },
+    "number": {
+      "target": {
+        "name": "Grill target"
+      },
+      "meat_target": {
+        "name": "Core target"
+      },
+      "size": {
+        "name": "Thickness"
+      }
+    },
+    "select": {
+      "bottom_vent": {
+        "name": "Bottom vent",
+        "state": {
+          "0": "Closed",
+          "10": "10%",
+          "12": "A crack (1/8)",
+          "20": "20%",
+          "25": "A quarter",
+          "35": "35%",
+          "38": "3/8",
+          "50": "Half",
+          "62": "5/8",
+          "75": "Three quarters",
+          "88": "Almost open (7/8)",
+          "100": "Fully open"
+        }
+      },
+      "top_vent": {
+        "name": "Top vent",
+        "state": {
+          "0": "Closed",
+          "10": "10%",
+          "12": "A crack (1/8)",
+          "20": "20%",
+          "25": "A quarter",
+          "35": "35%",
+          "38": "3/8",
+          "50": "Half",
+          "62": "5/8",
+          "75": "Three quarters",
+          "88": "Almost open (7/8)",
+          "100": "Fully open"
+        }
+      },
+      "probe": {
+        "name": "{probe}",
+        "state": {
+          "off": "Not used",
+          "pit": "Grill temperature",
+          "meat_1": "Meat 1",
+          "meat_2": "Meat 2",
+          "meat_3": "Meat 3",
+          "meat_4": "Meat 4",
+          "meat_5": "Meat 5",
+          "meat_6": "Meat 6",
+          "meat_7": "Meat 7",
+          "meat_8": "Meat 8",
+          "meat_9": "Meat 9",
+          "meat_10": "Meat 10",
+          "meat_11": "Meat 11",
+          "meat_12": "Meat 12",
+          "meat_13": "Meat 13",
+          "meat_14": "Meat 14",
+          "meat_15": "Meat 15",
+          "meat_16": "Meat 16",
+          "meat_17": "Meat 17",
+          "meat_18": "Meat 18",
+          "meat_19": "Meat 19",
+          "meat_20": "Meat 20",
+          "meat_21": "Meat 21",
+          "meat_22": "Meat 22",
+          "meat_23": "Meat 23",
+          "meat_24": "Meat 24"
+        }
+      },
+      "cut": {
+        "name": "Cut",
+        "state": {
+          "none": "No meat",
+          "brisket": "Brisket, whole (packer)",
+          "brisket_flat": "Brisket flat",
+          "brisket_point": "Brisket point",
+          "burnt_ends": "Burnt ends",
+          "beef_plate_ribs": "Beef plate ribs (dino ribs)",
+          "beef_back_ribs": "Beef back ribs",
+          "short_ribs": "Short ribs",
+          "chuck_roast": "Chuck roast (pulled beef)",
+          "beef_cheeks": "Beef cheeks",
+          "pastrami": "Pastrami",
+          "pulled_pork": "Pulled pork (Boston butt)",
+          "spare_ribs": "Spare ribs",
+          "baby_back_ribs": "Baby back ribs",
+          "pork_belly": "Pork belly",
+          "pork_belly_burnt_ends": "Pork belly burnt ends",
+          "pork_cheeks": "Pork cheeks",
+          "pork_shank": "Pork shank",
+          "porchetta": "Porchetta",
+          "lamb_shoulder": "Lamb shoulder (pulled lamb)",
+          "lamb_shank": "Lamb shank",
+          "smoked_turkey": "Smoked turkey",
+          "smoked_turkey_breast": "Smoked turkey breast",
+          "smoked_chicken": "Smoked chicken",
+          "smoked_sausage": "Smoked sausage",
+          "meatloaf": "Smoked meatloaf",
+          "roast_beef": "Roast beef",
+          "prime_rib": "Prime rib",
+          "beef_tenderloin": "Whole beef tenderloin",
+          "picanha": "Picanha, whole",
+          "tri_tip": "Tri-tip",
+          "tomahawk": "Tomahawk, reverse seared",
+          "veal_roast": "Veal roast",
+          "pork_loin": "Pork loin",
+          "pork_tenderloin": "Pork tenderloin",
+          "pork_collar": "Pork collar roast",
+          "leg_of_lamb": "Leg of lamb",
+          "rack_of_lamb": "Rack of lamb",
+          "whole_chicken": "Whole chicken",
+          "beer_can_chicken": "Beer can chicken",
+          "turkey": "Whole turkey",
+          "whole_duck": "Whole duck",
+          "guinea_fowl": "Guinea fowl",
+          "rabbit": "Rabbit",
+          "venison_roast": "Venison roast",
+          "wild_boar_roast": "Wild boar roast",
+          "ribeye": "Ribeye",
+          "sirloin": "Sirloin (strip steak)",
+          "fillet": "Fillet steak",
+          "t_bone": "T-bone, porterhouse",
+          "fiorentina": "Fiorentina steak",
+          "flank_steak": "Flank steak",
+          "skirt_steak": "Skirt steak",
+          "flat_iron": "Flat iron",
+          "hanger_steak": "Hanger steak",
+          "burger": "Burger",
+          "beef_skewers": "Beef skewers",
+          "veal_chop": "Veal chop",
+          "pork_chop": "Pork chop",
+          "pork_steak": "Pork neck steak",
+          "iberico_secreto": "Ibérico secreto",
+          "pork_belly_slices": "Pork belly slices",
+          "sausage": "Sausage",
+          "lamb_chops": "Lamb chops",
+          "lamb_skewers": "Lamb skewers",
+          "chicken_breast": "Chicken breast",
+          "chicken_thighs": "Chicken thighs",
+          "chicken_drumsticks": "Chicken drumsticks",
+          "chicken_wings": "Chicken wings",
+          "spatchcock_chicken": "Spatchcock chicken",
+          "chicken_skewers": "Chicken skewers",
+          "turkey_breast_slices": "Turkey breast slices",
+          "duck_breast": "Duck breast",
+          "quail": "Quail",
+          "venison_steak": "Venison steak",
+          "salmon": "Salmon",
+          "tuna": "Tuna steak",
+          "swordfish": "Swordfish",
+          "whole_fish": "Whole fish",
+          "custom": "Something else"
+        }
+      },
+      "doneness": {
+        "name": "Doneness",
+        "state": {
+          "rare": "Rare",
+          "medium_rare": "Medium rare",
+          "medium": "Medium",
+          "medium_well": "Medium well",
+          "well_done": "Well done",
+          "done": "Fully cooked",
+          "tender": "Tender",
+          "sliced": "For slicing",
+          "custom": "Free",
+          "other": "Other temperature"
+        }
+      }
+    },
+    "sensor": {
+      "temperature": {
+        "name": "Temperature"
+      },
+      "forecast": {
+        "name": "Forecast in 30 minutes"
+      },
+      "advice": {
+        "name": "Advice",
+        "state": {
+          "hold": "All good",
+          "open": "Open the vents",
+          "close": "Close the vents",
+          "wait": "Wait",
+          "lid": "Lid open",
+          "heating": "Heating up",
+          "fuel": "Add charcoal",
+          "hot": "Too hot, wait"
+        }
+      },
+      "core": {
+        "name": "Core"
+      },
+      "phase": {
+        "name": "Phase",
+        "state": {
+          "waiting": "Waiting for the probe",
+          "estimating": "Estimating",
+          "cooking": "Cooking",
+          "stalled": "Stall",
+          "nearly": "Almost there",
+          "remove": "Take it off",
+          "resting": "Resting",
+          "ready": "Ready"
+        }
+      },
+      "remove_at": {
+        "name": "Take off at"
+      },
+      "time_left": {
+        "name": "Time left"
+      },
+      "serve_at": {
+        "name": "Serve at"
+      }
+    },
+    "switch": {
+      "cook": {
+        "name": "Cook"
+      },
+      "wrapped": {
+        "name": "Wrapped"
+      },
+      "removed": {
+        "name": "Taken off"
+      }
+    }
+  },
+  "exceptions": {
+    "nothing_to_resume": {
+      "message": "There is no cook to resume, or another one is going on"
+    },
+    "no_meat": {
+      "message": "Choose a cut and start the cook first"
+    },
+    "no_grill": {
+      "message": "This grill isn't set up"
+    },
+    "no_cook": {
+      "message": "This cook isn't in the diary"
+    }
+  },
+  "selector": {
+    "grill": {
+      "options": {
+        "weber_master_touch": "Weber Master-Touch",
+        "kettle": "Other kettle grill",
+        "smoker": "Bullet smoker",
+        "kamado": "Kamado"
+      }
+    }
+  },
+  "services": {
+    "get_diary": {
+      "name": "Read the diary",
+      "description": "Returns the cooks of the past, or everything that happened in one.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Grill",
+          "description": "Whose diary to read."
+        },
+        "cook": {
+          "name": "Cook",
+          "description": "The id of a cook, to get all its readings."
+        }
+      }
+    },
+    "resume_cook": {
+      "name": "Resume the last cook",
+      "description": "Goes on with a cook that was ended by mistake.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Grill",
+          "description": "Which grill."
+        }
+      }
+    }
+  }
+}

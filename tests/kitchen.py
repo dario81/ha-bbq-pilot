@@ -45,33 +45,22 @@ class Slab:
         length = min(seconds, 0.25 * width**2 / 1.4e-7)
         count = max(1, round(seconds / length))
         length = seconds / count
-        edges = [
-            (index / self.LAYERS) ** self.shape for index in range(self.LAYERS + 1)
-        ]
+        edges = [(index / self.LAYERS) ** self.shape for index in range(self.LAYERS + 1)]
         for _ in range(count):
             old = self.layers
             outside = old[-1]
             # Heat in W/m²: warm air and hot metal around, minus the drying
-            heat = (
-                surface * (air - outside)
-                + 0.7 * 5.67e-8 * ((air + 273) ** 4 - (outside + 273) ** 4) * 0.5
-            )
+            heat = surface * (air - outside) + 0.7 * 5.67e-8 * ((air + 273) ** 4 - (outside + 273) ** 4) * 0.5
             left = max(0.0, 1 - self.lost / self.water)
             damp = self.damp * (0.05 if self.wrapped else 1) * min(1.0, left * 2)
             drying = damp * surface * 15.5 * max(0.0, vapour(min(outside, 100)) - 1.6)
-            volume = (
-                sum((edges[i] + edges[i + 1]) / 2 for i in range(self.LAYERS)) * width
-            )
+            volume = sum((edges[i] + edges[i + 1]) / 2 for i in range(self.LAYERS)) * width
             self.lost += drying * length / 2.3e6 / (1050 * volume)
             new = []
             for index, value in enumerate(old):
                 # Conductivity 0.47, heat capacity 3.35 MJ/(m³ K): fat melts around 40°
                 capacity = 3.35e6 * (1 + 0.25 * exp(-(((value - 42) / 9) ** 2)))
-                inward = (
-                    0.47 * (value - old[index - 1]) / width * edges[index]
-                    if index
-                    else 0.0
-                )
+                inward = 0.47 * (value - old[index - 1]) / width * edges[index] if index else 0.0
                 outward = (
                     0.47 * (old[index + 1] - value) / width * edges[index + 1]
                     if index < self.LAYERS - 1
@@ -111,10 +100,7 @@ def steady(temperature: float, swing: float = 6.0):
     """A grill that goes slowly up and down."""
     return lambda now: (
         temperature
-        + swing
-        * exp(-now / 1e9)
-        * (1 if int(now / 1500) % 2 else -1)
-        * min(1.0, sqrt((now % 1500) / 600))
+        + swing * exp(-now / 1e9) * (1 if int(now / 1500) % 2 else -1) * min(1.0, sqrt((now % 1500) / 600))
     )
 
 
@@ -148,30 +134,18 @@ class Kettle:
             b, t = max(0.004, self.bottom * 0.011), max(0.004, self.top * 0.009) * 0.8
             area = 1 / sqrt(1 / b**2 + 1 / t**2)
             warm = max(1.0, self.air - self.outside)
-            draught = sqrt(warm / (self.air + 273)) * (
-                1 + self.wind * (0.4 + 0.3 * self.gust)
-            )
-            wanted = (
-                118 * area * draught * self.strength * (4 if self.lid > 0 else 1) ** 0.5
-            )
+            draught = sqrt(warm / (self.air + 273)) * (1 + self.wind * (0.4 + 0.3 * self.gust))
+            wanted = 118 * area * draught * self.strength * (4 if self.lid > 0 else 1) ** 0.5
             wanted = min(wanted, 1.2) * min(1.0, self.charcoal / 0.5)
             pace = 1500 if wanted > self.burning else 1900
             self.burning += (wanted - self.burning) * 5 / pace
             self.charcoal = max(0.0, self.charcoal - self.burning * 5 / 3600)
             heat = self.burning * 29e6 / 3600 * 0.55  # W
             swap = 22 * (self.air - self.steel)
-            loss = (90 if self.lid > 0 else 1.6 * (1 + 0.4 * self.wind)) * (
-                self.air - self.outside
-            )
+            loss = (90 if self.lid > 0 else 1.6 * (1 + 0.4 * self.wind)) * (self.air - self.outside)
             self.air += (heat * 0.6 - swap - loss) * 5 / 3000
             out = (9.5 * (1 + 0.5 * self.wind)) * (self.steel - self.outside)
-            out += (
-                0.9
-                * 5.67e-8
-                * 1.1
-                * ((self.steel + 273) ** 4 - (self.outside + 273) ** 4)
-                * 0.6
-            )
+            out += 0.9 * 5.67e-8 * 1.1 * ((self.steel + 273) ** 4 - (self.outside + 273) ** 4) * 0.6
             self.steel += (heat * 0.4 + swap - out) * 5 / 6500
             self.lid = max(0.0, self.lid - 5)
 

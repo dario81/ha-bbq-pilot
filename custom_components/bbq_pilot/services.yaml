@@ -1,0 +1,14 @@
+get_diary:
+  fields:
+    config_entry_id: &entry
+      required: true
+      selector:
+        config_entry:
+          integration: bbq_pilot
+    cook:
+      example: "20261224083000"
+      selector:
+        text:
+resume_cook:
+  fields:
+    config_entry_id: *entry

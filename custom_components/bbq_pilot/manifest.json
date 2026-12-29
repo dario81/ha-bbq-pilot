@@ -1,0 +1,13 @@
+{
+  "domain": "bbq_pilot",
+  "name": "BBQ Pilot",
+  "after_dependencies": ["mobile_app", "notify", "weather"],
+  "codeowners": ["@dario81"],
+  "config_flow": true,
+  "documentation": "https://github.com/dario81/ha-bbq-pilot",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/dario81/ha-bbq-pilot/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

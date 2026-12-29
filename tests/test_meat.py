@@ -55,17 +55,13 @@ def test_time_left(key, grill, minutes, damp, tolerance, measured) -> None:
     """From halfway on, the time is right within some part of the whole cook."""
     cut = CUTS[key]
     target = next(iter(cut.doneness.values()))
-    core, air = cook(
-        Slab(cut.radius * 2.1, cut.shape, damp=damp), steady(grill), minutes
-    )
+    core, air = cook(Slab(cut.radius * 2.1, cut.shape, damp=damp), steady(grill), minutes)
     end = when(core, target)
     assert end
     for part in (0.5, 0.7, 0.9):
         plan = left(core, air if measured else None, cut, end * part, target, grill)
         assert plan.remove_in is not None
-        assert plan.remove_in == pytest.approx(
-            end * (1 - part), abs=end * tolerance + 60
-        )
+        assert plan.remove_in == pytest.approx(end * (1 - part), abs=end * tolerance + 60)
         assert plan.earliest <= plan.remove_in <= plan.latest
 
 

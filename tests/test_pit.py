@@ -41,9 +41,7 @@ def cook(target=110.0, hours=8, lids=(), follow=True, learnt=None, **options):
 
 def inside(story, target=110.0, start=90, width=10.0) -> float:
     """Part of the time spent close to the target."""
-    values = [
-        abs(air - target) <= width for minute, air, _, _ in story if minute >= start
-    ]
+    values = [abs(air - target) <= width for minute, air, _, _ in story if minute >= start]
     return sum(values) / len(values)
 
 
@@ -91,9 +89,7 @@ def test_lid() -> None:
     during = [advice for minute, _, advice, _ in story if 201 <= minute <= 206]
     assert any(advice.action == "lid" for advice in during)
     assert not any(moved for minute, *_, moved in story if 201 <= minute <= 212)
-    assert not any(
-        advice.action == "fuel" for minute, _, advice, _ in story if minute < 260
-    )
+    assert not any(advice.action == "fuel" for minute, _, advice, _ in story if minute < 260)
 
 
 def test_charcoal_runs_out() -> None:

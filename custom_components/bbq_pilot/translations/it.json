@@ -1,0 +1,379 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Il tuo BBQ",
+        "description": "BBQ Pilot consiglia come regolare le prese d'aria e dice quando la carne è pronta. Non muove nulla da solo.",
+        "data": {
+          "name": "Nome",
+          "grill": "Tipo"
+        },
+        "data_description": {
+          "grill": "Con una presa sotto e una sopra."
+        }
+      },
+      "probes": {
+        "title": "Termometri e avvisi",
+        "data": {
+          "probes": "Sonde",
+          "outside": "Temperatura esterna",
+          "notify": "Chi avvisare",
+          "band": "Tolleranza"
+        },
+        "data_description": {
+          "probes": "I sensori di temperatura di tutti i tuoi termometri, quanti vuoi e di qualsiasi marca. Che cosa misura ognuno si sceglie a ogni cottura.",
+          "outside": "Facoltativa: un sensore o un servizio meteo. Migliora la previsione del BBQ.",
+          "notify": "I telefoni con l'app di Home Assistant ricevono anche i pulsanti per rispondere.",
+          "band": "Quanto il BBQ può allontanarsi dall'obiettivo prima di toccare le prese."
+        }
+      }
+    },
+    "error": {
+      "no_probes": "Scegli almeno una sonda",
+      "own_probes": "Questi li crea BBQ Pilot stesso: scegli i sensori del termometro"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Termometri e avvisi",
+        "data": {
+          "probes": "Sonde",
+          "outside": "Temperatura esterna",
+          "notify": "Chi avvisare",
+          "band": "Tolleranza"
+        },
+        "data_description": {
+          "probes": "I sensori di temperatura di tutti i tuoi termometri, quanti vuoi e di qualsiasi marca. Che cosa misura ognuno si sceglie a ogni cottura.",
+          "outside": "Facoltativa: un sensore o un servizio meteo. Migliora la previsione del BBQ.",
+          "notify": "I telefoni con l'app di Home Assistant ricevono anche i pulsanti per rispondere.",
+          "band": "Quanto il BBQ può allontanarsi dall'obiettivo prima di toccare le prese."
+        }
+      }
+    },
+    "error": {
+      "no_probes": "Scegli almeno una sonda",
+      "own_probes": "Questi li crea BBQ Pilot stesso: scegli i sensori del termometro"
+    }
+  },
+  "device": {
+    "meat": {
+      "name": "Carne {number}"
+    }
+  },
+  "entity": {
+    "button": {
+      "followed": {
+        "name": "Prese mosse come consigliato"
+      }
+    },
+    "event": {
+      "alert": {
+        "name": "Avviso",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "open": "Aprire le prese",
+              "close": "Chiudere le prese",
+              "fuel": "Carbone in esaurimento",
+              "lid": "Coperchio aperto",
+              "lost_pit": "Sonda del BBQ persa",
+              "stalled": "Stallo",
+              "wrap": "Si può avvolgere",
+              "nearly": "Quasi da togliere",
+              "remove": "Da togliere",
+              "ready": "Pronta da servire",
+              "short": "Sotto l'obiettivo",
+              "lost": "Sonda della carne persa"
+            }
+          }
+        }
+      }
+    },
+    "number": {
+      "target": {
+        "name": "Obiettivo del BBQ"
+      },
+      "meat_target": {
+        "name": "Obiettivo al cuore"
+      },
+      "size": {
+        "name": "Spessore"
+      }
+    },
+    "select": {
+      "bottom_vent": {
+        "name": "Presa sotto",
+        "state": {
+          "0": "Chiusa",
+          "10": "10%",
+          "12": "Una fessura (1/8)",
+          "20": "20%",
+          "25": "Un quarto",
+          "35": "35%",
+          "38": "3/8",
+          "50": "Metà",
+          "62": "5/8",
+          "75": "Tre quarti",
+          "88": "Quasi aperta (7/8)",
+          "100": "Tutta aperta"
+        }
+      },
+      "top_vent": {
+        "name": "Presa sopra",
+        "state": {
+          "0": "Chiusa",
+          "10": "10%",
+          "12": "Una fessura (1/8)",
+          "20": "20%",
+          "25": "Un quarto",
+          "35": "35%",
+          "38": "3/8",
+          "50": "Metà",
+          "62": "5/8",
+          "75": "Tre quarti",
+          "88": "Quasi aperta (7/8)",
+          "100": "Tutta aperta"
+        }
+      },
+      "probe": {
+        "name": "{probe}",
+        "state": {
+          "off": "Non usata",
+          "pit": "Temperatura del BBQ",
+          "meat_1": "Carne 1",
+          "meat_2": "Carne 2",
+          "meat_3": "Carne 3",
+          "meat_4": "Carne 4",
+          "meat_5": "Carne 5",
+          "meat_6": "Carne 6",
+          "meat_7": "Carne 7",
+          "meat_8": "Carne 8",
+          "meat_9": "Carne 9",
+          "meat_10": "Carne 10",
+          "meat_11": "Carne 11",
+          "meat_12": "Carne 12",
+          "meat_13": "Carne 13",
+          "meat_14": "Carne 14",
+          "meat_15": "Carne 15",
+          "meat_16": "Carne 16",
+          "meat_17": "Carne 17",
+          "meat_18": "Carne 18",
+          "meat_19": "Carne 19",
+          "meat_20": "Carne 20",
+          "meat_21": "Carne 21",
+          "meat_22": "Carne 22",
+          "meat_23": "Carne 23",
+          "meat_24": "Carne 24"
+        }
+      },
+      "cut": {
+        "name": "Taglio",
+        "state": {
+          "none": "Nessuna carne",
+          "brisket": "Brisket intero (punta di petto)",
+          "brisket_flat": "Brisket flat (parte magra)",
+          "brisket_point": "Brisket point (parte grassa)",
+          "burnt_ends": "Burnt ends di brisket",
+          "beef_plate_ribs": "Beef ribs giganti (dino ribs)",
+          "beef_back_ribs": "Costine di manzo (back ribs)",
+          "short_ribs": "Short ribs (biancostato)",
+          "chuck_roast": "Pulled beef (cappello del prete, reale)",
+          "beef_cheeks": "Guancia di manzo",
+          "pastrami": "Pastrami",
+          "pulled_pork": "Pulled pork (spalla, coppa)",
+          "spare_ribs": "Spare ribs (costine di pancia)",
+          "baby_back_ribs": "Baby back ribs (costine di lonza)",
+          "pork_belly": "Pancia di maiale intera",
+          "pork_belly_burnt_ends": "Burnt ends di pancia",
+          "pork_cheeks": "Guanciale fresco (guancia di maiale)",
+          "pork_shank": "Stinco di maiale",
+          "porchetta": "Porchetta",
+          "lamb_shoulder": "Spalla d'agnello (pulled lamb)",
+          "lamb_shank": "Stinco d'agnello",
+          "smoked_turkey": "Tacchino affumicato",
+          "smoked_turkey_breast": "Petto di tacchino affumicato",
+          "smoked_chicken": "Pollo affumicato",
+          "smoked_sausage": "Salsiccia affumicata",
+          "meatloaf": "Polpettone affumicato",
+          "roast_beef": "Roast beef",
+          "prime_rib": "Costata intera con osso (prime rib)",
+          "beef_tenderloin": "Filetto di manzo intero",
+          "picanha": "Picanha intera (codone)",
+          "tri_tip": "Tri-tip (spinacino)",
+          "tomahawk": "Tomahawk (reverse searing)",
+          "veal_roast": "Arrosto di vitello",
+          "pork_loin": "Lonza (arista) di maiale",
+          "pork_tenderloin": "Filetto di maiale",
+          "pork_collar": "Coppa di maiale arrosto",
+          "leg_of_lamb": "Cosciotto d'agnello",
+          "rack_of_lamb": "Carré d'agnello",
+          "whole_chicken": "Pollo intero",
+          "beer_can_chicken": "Pollo alla birra (beer can)",
+          "turkey": "Tacchino intero",
+          "whole_duck": "Anatra intera",
+          "guinea_fowl": "Faraona",
+          "rabbit": "Coniglio",
+          "venison_roast": "Arrosto di cervo o capriolo",
+          "wild_boar_roast": "Arrosto di cinghiale",
+          "ribeye": "Costata, ribeye",
+          "sirloin": "Controfiletto, entrecôte",
+          "fillet": "Filetto di manzo a fette",
+          "t_bone": "T-bone, porterhouse",
+          "fiorentina": "Bistecca alla fiorentina",
+          "flank_steak": "Flank steak (bavetta)",
+          "skirt_steak": "Skirt steak (diaframma)",
+          "flat_iron": "Flat iron (cappello del prete a bistecca)",
+          "hanger_steak": "Lombatello (hanger steak)",
+          "burger": "Hamburger",
+          "beef_skewers": "Spiedini di manzo",
+          "veal_chop": "Nodino di vitello",
+          "pork_chop": "Braciola di maiale",
+          "pork_steak": "Capocollo a fette",
+          "iberico_secreto": "Secreto iberico",
+          "pork_belly_slices": "Pancetta fresca a fette",
+          "sausage": "Salsiccia",
+          "lamb_chops": "Costolette d'agnello",
+          "lamb_skewers": "Arrosticini",
+          "chicken_breast": "Petto di pollo",
+          "chicken_thighs": "Sovracosce di pollo",
+          "chicken_drumsticks": "Fusi di pollo",
+          "chicken_wings": "Alette di pollo",
+          "spatchcock_chicken": "Pollo alla diavola (aperto)",
+          "chicken_skewers": "Spiedini di pollo",
+          "turkey_breast_slices": "Fesa di tacchino a fette",
+          "duck_breast": "Petto d'anatra",
+          "quail": "Quaglia",
+          "venison_steak": "Bistecca di cervo",
+          "salmon": "Salmone",
+          "tuna": "Tonno",
+          "swordfish": "Pesce spada",
+          "whole_fish": "Pesce intero",
+          "custom": "Altro (libero)"
+        }
+      },
+      "doneness": {
+        "name": "Cottura",
+        "state": {
+          "rare": "Al sangue",
+          "medium_rare": "Media al sangue",
+          "medium": "Media",
+          "medium_well": "Media ben cotta",
+          "well_done": "Ben cotta",
+          "done": "Cotta",
+          "tender": "Tenera",
+          "sliced": "Da affettare",
+          "custom": "Libera",
+          "other": "Altra temperatura"
+        }
+      }
+    },
+    "sensor": {
+      "temperature": {
+        "name": "Temperatura"
+      },
+      "forecast": {
+        "name": "Previsione tra 30 minuti"
+      },
+      "advice": {
+        "name": "Consiglio",
+        "state": {
+          "hold": "Va bene così",
+          "open": "Apri le prese",
+          "close": "Chiudi le prese",
+          "wait": "Aspetta",
+          "lid": "Coperchio aperto",
+          "heating": "Si sta scaldando",
+          "fuel": "Aggiungi carbone",
+          "hot": "Troppo caldo, aspetta"
+        }
+      },
+      "core": {
+        "name": "Cuore"
+      },
+      "phase": {
+        "name": "Fase",
+        "state": {
+          "waiting": "In attesa della sonda",
+          "estimating": "Sto stimando",
+          "cooking": "In cottura",
+          "stalled": "In stallo",
+          "nearly": "Ci siamo quasi",
+          "remove": "Da togliere",
+          "resting": "A riposo",
+          "ready": "Pronta"
+        }
+      },
+      "remove_at": {
+        "name": "Da togliere alle"
+      },
+      "time_left": {
+        "name": "Tempo rimasto"
+      },
+      "serve_at": {
+        "name": "In tavola alle"
+      }
+    },
+    "switch": {
+      "cook": {
+        "name": "Cottura in corso"
+      },
+      "wrapped": {
+        "name": "Avvolta"
+      },
+      "removed": {
+        "name": "Tolta dal BBQ"
+      }
+    }
+  },
+  "exceptions": {
+    "nothing_to_resume": {
+      "message": "Non c'è una cottura da riprendere, o ce n'è già una in corso"
+    },
+    "no_meat": {
+      "message": "Prima scegli il taglio e avvia la cottura"
+    },
+    "no_grill": {
+      "message": "Questo BBQ non è configurato"
+    },
+    "no_cook": {
+      "message": "Questa cottura non è nel diario"
+    }
+  },
+  "selector": {
+    "grill": {
+      "options": {
+        "weber_master_touch": "Weber Master-Touch",
+        "kettle": "Altro BBQ a sfera (kettle)",
+        "smoker": "Affumicatore verticale (smoker)",
+        "kamado": "Kamado"
+      }
+    }
+  },
+  "services": {
+    "get_diary": {
+      "name": "Leggi il diario",
+      "description": "Restituisce le cotture passate, o tutto quello che è successo in una.",
+      "fields": {
+        "config_entry_id": {
+          "name": "BBQ",
+          "description": "Di quale BBQ leggere il diario."
+        },
+        "cook": {
+          "name": "Cottura",
+          "description": "L'id di una cottura, per avere tutte le sue letture."
+        }
+      }
+    },
+    "resume_cook": {
+      "name": "Riprendi l'ultima cottura",
+      "description": "Continua una cottura terminata per errore.",
+      "fields": {
+        "config_entry_id": {
+          "name": "BBQ",
+          "description": "Quale BBQ."
+        }
+      }
+    }
+  }
+}

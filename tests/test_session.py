@@ -53,15 +53,9 @@ def test_two_meats_and_probes_that_change() -> None:
             cook.update(now)
         if minute == 206:
             # The new probe is somewhere else, but the forecast still holds
-            assert cook.joints["pork"].plan.remove_in == pytest.approx(
-                before.remove_in, rel=0.35
-            )
+            assert cook.joints["pork"].plan.remove_in == pytest.approx(before.remove_in, rel=0.35)
         advice = cook.advice
-        if (
-            advice
-            and advice.action in ("open", "close")
-            and advice.vents != cook.pit.vents
-        ):
+        if advice and advice.action in ("open", "close") and advice.vents != cook.pit.vents:
             kettle.bottom, kettle.top = advice.vents.bottom, advice.vents.top
             cook.vents(now, kettle.bottom, kettle.top)
         for event in cook.events:

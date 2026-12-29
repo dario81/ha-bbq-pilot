@@ -59,11 +59,7 @@ class Cut:
         Not at all when it is cooked until tender, or when it has to be safe
         all the way through: then the target is reached on the grill.
         """
-        if (
-            self.style == LOW
-            or self.doneness in (_GROUND, _LEGS)
-            or self.animal == "fish"
-        ):
+        if self.style == LOW or self.doneness in (_GROUND, _LEGS) or self.animal == "fish":
             return 0.0
         return 3.0 if self.animal == "poultry" else 8.0
 
@@ -167,7 +163,7 @@ _CUTS = (
     Cut("turkey", "poultry", ROAST, _POULTRY, 165, 80, (20, 40), 74),
     Cut("whole_duck", "poultry", ROAST, _LEGS, 160, 58, (15, 25), 74),
     Cut("guinea_fowl", "poultry", ROAST, _POULTRY, 170, 48, (10, 15), 74),
-    Cut("rabbit", "poultry", ROAST, _LEGS, 160, 38, (5, 10), 71),
+    Cut("rabbit", "game", ROAST, _LEGS, 160, 38, (5, 10), 71),
     Cut("venison_roast", "game", ROAST, _GAME, 130, 55, (10, 20), 71),
     Cut("wild_boar_roast", "game", ROAST, _GROUND, 140, 60, (10, 20), 71),
     # Grill

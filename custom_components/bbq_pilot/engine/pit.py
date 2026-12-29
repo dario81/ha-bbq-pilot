@@ -99,11 +99,7 @@ type _Matrix = list[list[float]]
 
 def _times(a: _Matrix, b: _Matrix) -> _Matrix:
     return [
-        [
-            sum(x * y for x, y in zip(row, column, strict=True))
-            for column in zip(*b, strict=True)
-        ]
-        for row in a
+        [sum(x * y for x, y in zip(row, column, strict=True)) for column in zip(*b, strict=True)] for row in a
     ]
 
 
@@ -145,8 +141,7 @@ class Pit:
         self.values = [temperature, max(start, 0.0), strength, 0.0]
         widths = (3.0, 40.0, sure, 20.0)
         self.spread = [
-            [width**2 if row == column else 0.0 for column in range(4)]
-            for row, width in enumerate(widths)
+            [width**2 if row == column else 0.0 for column in range(4)] for row, width in enumerate(widths)
         ]
 
     @property
@@ -170,12 +165,9 @@ class Pit:
             [0.0, 0.0, 0.0, 1.0],
         ]
 
-    def _advance(
-        self, values: list[float], vents: Vents, seconds: float
-    ) -> list[float]:
+    def _advance(self, values: list[float], vents: Vents, seconds: float) -> list[float]:
         moved = [
-            sum(a * b for a, b in zip(row, values, strict=True))
-            for row in self._transition(vents, seconds)
+            sum(a * b for a, b in zip(row, values, strict=True)) for row in self._transition(vents, seconds)
         ]
         # The transition is for degrees above the outside
         body = 1 - exp(-seconds / self.grill.grill_time)
@@ -209,9 +201,7 @@ class Pit:
             self.time += seconds
 
         expected = self.values[TEMPERATURE]
-        if self.lid is None and temperature < expected - max(
-            12.0, 0.1 * (expected - self.outside)
-        ):
+        if self.lid is None and temperature < expected - max(12.0, 0.1 * (expected - self.outside)):
             self.lid = time
             self.lowest = temperature
         if self.lid is not None:
@@ -232,9 +222,7 @@ class Pit:
         total = column[TEMPERATURE] + noise
         wrong = max(-15.0, min(15.0, temperature - expected))
         gain = [value / total for value in column]
-        self.values = [
-            value + part * wrong for value, part in zip(self.values, gain, strict=True)
-        ]
+        self.values = [value + part * wrong for value, part in zip(self.values, gain, strict=True)]
         top = self.spread[TEMPERATURE][:]
         self.spread = [
             [value - gain[row] * top[index] for index, value in enumerate(line)]
@@ -253,11 +241,7 @@ class Pit:
         """Whether it cools down although it gets air."""
         now = self.values[TEMPERATURE]
         known = self.time is not None and self.time - self.begun > 3600
-        recent = (
-            self.closed is not None
-            and self.time is not None
-            and self.time - self.closed < 2400
-        )
+        recent = self.closed is not None and self.time is not None and self.time - self.closed < 2400
         if not known or recent or not self.aim:
             return False
         air = airflow(self.grill, self.vents)
@@ -275,11 +259,7 @@ class Pit:
             and weakens > 30
         )
         # In an hour not even everything open would be enough
-        fading = (
-            weakens > 25
-            and self.settles(Vents(1.0, 1.0)) - weakens < self.aim
-            and now < self.aim + 4
-        )
+        fading = weakens > 25 and self.settles(Vents(1.0, 1.0)) - weakens < self.aim and now < self.aim + 4
         # In the first hours the grill is still being learnt, and seems to change
         sure = self.time is not None and self.time - self.begun > 7200
         return stuck or (sure and (useless or fading))
@@ -304,10 +284,7 @@ class Pit:
 
     def settles(self, vents: Vents | None = None) -> float:
         """Where the temperature would stop with these vents."""
-        level = (
-            self.values[STRENGTH] * airflow(self.grill, vents or self.vents)
-            + self.values[DRIFT]
-        )
+        level = self.values[STRENGTH] * airflow(self.grill, vents or self.vents) + self.values[DRIFT]
         return self.outside + max(0.0, level)
 
 
@@ -335,9 +312,7 @@ PATIENCE = 900.0  # Seconds to wait after moving the vents
 def _positions(grill: Grill, now: Vents, wide: bool) -> Sequence[Vents]:
     """The positions that can be advised: one vent at a time, not too far."""
 
-    def near(
-        steps: tuple[float, ...], value: float, lowest: float, reach: int
-    ) -> list[float]:
+    def near(steps: tuple[float, ...], value: float, lowest: float, reach: int) -> list[float]:
         below = [step for step in steps if step < value - 0.02 and step >= lowest]
         above = [step for step in steps if step > value + 0.02]
         return below[-reach:] + above[:reach]
@@ -346,12 +321,8 @@ def _positions(grill: Grill, now: Vents, wide: bool) -> Sequence[Vents]:
     least_top = 0.0 if wide else 0.25
     top_reach = 2 if len(grill.top) > 6 else 1
     least_bottom = min(step for step in grill.bottom if step > 0)
-    return [
-        Vents(now.bottom, top)
-        for top in near(grill.top, now.top, least_top, top_reach * (1 + wide))
-    ] + [
-        Vents(bottom, now.top)
-        for bottom in near(grill.bottom, now.bottom, least_bottom, 1 + wide)
+    return [Vents(now.bottom, top) for top in near(grill.top, now.top, least_top, top_reach * (1 + wide))] + [
+        Vents(bottom, now.top) for bottom in near(grill.bottom, now.bottom, least_bottom, 1 + wide)
     ]
 
 
@@ -367,9 +338,7 @@ def advise(pit: Pit, target: float, band: float = 8.0) -> Advice:
     def cost(path: Sequence[float], moved: Vents) -> float:
         """How far from the target the next hour is."""
         late = path[9:]
-        away = sum(
-            (value - target) ** 2 * (1.4 if value > target else 1.0) for value in late
-        ) / len(late)
+        away = sum((value - target) ** 2 * (1.4 if value > target else 1.0) for value in late) / len(late)
         # The top vent is for small corrections, the bottom one for the rest
         effort = 0.0
         if moved.top != pit.vents.top:
@@ -381,9 +350,7 @@ def advise(pit: Pit, target: float, band: float = 8.0) -> Advice:
             effort += 35.0 if more != pit.opened else 0.0
         return away + effort
 
-    outside = [
-        index + 1 for index, value in enumerate(curve) if abs(value - target) > band
-    ]
+    outside = [index + 1 for index, value in enumerate(curve) if abs(value - target) > band]
     leaves = outside[0] if outside and abs(now - target) <= band else None
 
     def answer(action: str, vents: Vents | None = None) -> Advice:
@@ -395,9 +362,7 @@ def advise(pit: Pit, target: float, band: float = 8.0) -> Advice:
 
     far = max(abs(value - target) for value in curve[9:])
     urgent = far > 3 * band or max(curve[:20]) > target + 2.5 * band
-    options = _positions(
-        pit.grill, pit.vents, urgent and max(curve) > target + 2.5 * band
-    )
+    options = _positions(pit.grill, pit.vents, urgent and max(curve) > target + 2.5 * band)
     paths = {vents: pit.ahead(HORIZON, vents) for vents in options}
     best = min(options, key=lambda vents: cost(paths[vents], vents))
     holding = cost(curve, pit.vents)
@@ -409,15 +374,9 @@ def advise(pit: Pit, target: float, band: float = 8.0) -> Advice:
     if now < target + band and known < (SETTLE if now < target - 25 else HURRY):
         return answer("heating" if now < target - band else "hold")
     # Not enough lit charcoal: more air isn't going to help, or not for long
-    if (
-        pit.starving is not None
-        and pit.time - pit.starving >= 600
-        and now < target + band
-    ):
+    if pit.starving is not None and pit.time - pit.starving >= 600 and now < target + band:
         meager = airflow(pit.grill, pit.vents) < 0.85
-        return answer(
-            "fuel", Vents(max(pit.vents.bottom, 0.5), 1.0) if meager else None
-        )
+        return answer("fuel", Vents(max(pit.vents.bottom, 0.5), 1.0) if meager else None)
     settled = abs(curve[-1] - target) > band and abs(curve[-1] - now) < band
     if cost(paths[best], best) > holding * 0.85 and settled:
         # One vent isn't enough: look for a new position of both
@@ -433,14 +392,8 @@ def advise(pit: Pit, target: float, band: float = 8.0) -> Advice:
             return answer("hot")
     if cost(paths[best], best) > holding * 0.85:
         # On its way already
-        return answer(
-            "heating" if now < target - band and curve[-1] > now + 4 else "hold"
-        )
-    if (
-        pit.closed is not None
-        and pit.time - pit.closed < PATIENCE
-        and now < target + band
-    ):
+        return answer("heating" if now < target - band and curve[-1] > now + 4 else "hold")
+    if pit.closed is not None and pit.time - pit.closed < PATIENCE and now < target + band:
         # The heat is coming back by itself
         return answer("wait")
     if pit.moved is not None and pit.time - pit.moved < PATIENCE and not urgent:

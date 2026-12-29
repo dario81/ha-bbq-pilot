@@ -32,10 +32,7 @@ ROOM = 22.0
 _EDGES = [index / SHELLS for index in range(SHELLS + 1)]
 # For each shape
 _VOLUMES = [
-    [
-        (outer**size - inner**size) / size
-        for inner, outer in zip(_EDGES, _EDGES[1:], strict=False)
-    ]
+    [(outer**size - inner**size) / size for inner, outer in zip(_EDGES, _EDGES[1:], strict=False)]
     for size in (1, 2, 3)
 ]
 _LINKS = [[edge**shape * SHELLS for edge in _EDGES[1:-1]] for shape in (0, 1, 2)]
@@ -109,9 +106,7 @@ def vapour(temperature: float) -> float:
 _AIR = vapour(12)  # Already in the air
 
 
-def step(
-    meat: Meat, state: State, air: float, seconds: float, wrapped: bool = False
-) -> None:
+def step(meat: Meat, state: State, air: float, seconds: float, wrapped: bool = False) -> None:
     """Move the meat forward in time, in the air at that temperature."""
     # Drying, as a straight line around the last temperature of the surface
     around = min(state.surface, 100.0)
@@ -177,9 +172,7 @@ class Fit:
     guessed_air: bool
 
 
-def _grid(
-    readings: Sequence[Reading], start: float, seconds: float, count: int
-) -> list[float]:
+def _grid(readings: Sequence[Reading], start: float, seconds: float, count: int) -> list[float]:
     """Readings at regular times, each one the average since the one before."""
     times = [time for time, _ in readings]
     result = []
@@ -227,9 +220,7 @@ def _solve(matrix: list[list[float]], known: list[float]) -> list[float]:
         for row in range(size):
             if row != index:
                 factor = rows[row][index] / rows[index][index]
-                rows[row] = [
-                    a - factor * b for a, b in zip(rows[row], rows[index], strict=True)
-                ]
+                rows[row] = [a - factor * b for a, b in zip(rows[row], rows[index], strict=True)]
     return [rows[index][size] / rows[index][index] for index in range(size)]
 
 
@@ -273,9 +264,7 @@ def fit(
     # and the recent ones count more
     chosen = sorted({round(index * count / 45) for index in range(1, 46)} - {0})
     weights = [
-        sqrt(min(1.0, 12 / len(chosen)))
-        * (0.4 + 0.6 * exp((index - count) * seconds / 5400))
-        / _NOISE
+        sqrt(min(1.0, 12 / len(chosen))) * (0.4 + 0.6 * exp((index - count) * seconds / 5400)) / _NOISE
         for index in chosen
     ]
 
@@ -302,8 +291,7 @@ def fit(
             for index, weight in zip(chosen, weights, strict=True)
         )
         return total + sum(
-            ((value - usual) / width) ** 2
-            for value, usual, width in zip(values, centre, spread, strict=True)
+            ((value - usual) / width) ** 2 for value, usual, width in zip(values, centre, spread, strict=True)
         )
 
     size = len(numbers)
@@ -316,9 +304,7 @@ def fit(
         for index in range(size):
             moved = numbers[:]
             moved[index] += 0.02
-            columns.append(
-                [(b - a) / 0.02 for a, b in zip(cores, run(moved)[0], strict=True)]
-            )
+            columns.append([(b - a) / 0.02 for a, b in zip(cores, run(moved)[0], strict=True)])
         matrix = [
             [
                 sum(
@@ -341,10 +327,7 @@ def fit(
         gained = 0.0
         for _ in range(5):
             damped = [
-                [
-                    value * (1 + damping) if row == column else value
-                    for column, value in enumerate(line)
-                ]
+                [value * (1 + damping) if row == column else value for column, value in enumerate(line)]
                 for row, line in enumerate(matrix)
             ]
             move = [max(-0.6, min(0.6, value)) for value in _solve(damped, wanted)]
@@ -366,17 +349,12 @@ def fit(
             break
 
     inverse = [
-        _solve(matrix, [1.0 if row == column else 0.0 for row in range(size)])
-        for column in range(size)
+        _solve(matrix, [1.0 if row == column else 0.0 for row in range(size)]) for column in range(size)
     ]
-    error = sqrt(
-        sum((cores[index] - measured[index]) ** 2 for index in chosen) / len(chosen)
-    )
+    error = sqrt(sum((cores[index] - measured[index]) ** 2 for index in chosen) / len(chosen))
     # What the model still gets wrong is taken from the last readings
     recent = min(count, max(1, round(600 / seconds)))
-    shift = (
-        sum(measured[-index] - cores[-index] for index in range(1, recent + 1)) / recent
-    )
+    shift = sum(measured[-index] - cores[-index] for index in range(1, recent + 1)) / recent
     state.shells = [value + shift for value in state.shells]
     if known is None:
         ahead = exp(numbers[4])
@@ -462,11 +440,7 @@ def _until(
     # The first moment from which the heat already inside does the rest
     local = replace(found, meat=meat)
     low = next(
-        (
-            index
-            for index, state in enumerate(states)
-            if state.core >= target - carryover
-        ),
+        (index for index, state in enumerate(states) if state.core >= target - carryover),
         len(states),
     )
     high = len(states) - 1
@@ -484,21 +458,13 @@ def _until(
     return early, states[: high + 1], length
 
 
-def forecast(
-    found: Fit, target: float, carryover: float = 0.0, wrapped: bool = False
-) -> Forecast:
+def forecast(found: Fit, target: float, carryover: float = 0.0, wrapped: bool = False) -> Forecast:
     """When to take the meat off, so that it reaches the target.
 
     `carryover` is how many degrees early it can be taken off at most.
     """
-    remove_in, states, length = _until(
-        found, found.meat, found.air, target, wrapped, carryover
-    )
-    last = (
-        states[-1]
-        if remove_in is None
-        else states[min(len(states) - 1, round(remove_in / length))]
-    )
+    remove_in, states, length = _until(found, found.meat, found.air, target, wrapped, carryover)
+    last = states[-1] if remove_in is None else states[min(len(states) - 1, round(remove_in / length))]
     after = rest(found, last)
     curve = tuple((index * length, state.core) for index, state in enumerate(states))
 
@@ -528,9 +494,7 @@ def forecast(
         width = sqrt(sum(value**2 for value in changes))
         earliest = max(0.0, remove_in - 1.3 * width)
         latest = min(float(LONGEST), remove_in + 1.3 * width)
-    return Forecast(
-        remove_in, last.core, earliest, latest, after.peak, after.seconds, curve
-    )
+    return Forecast(remove_in, last.core, earliest, latest, after.peak, after.seconds, curve)
 
 
 def stalled(core: Sequence[Reading], found: Fit | None = None) -> bool:

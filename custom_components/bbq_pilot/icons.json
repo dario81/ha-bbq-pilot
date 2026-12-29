@@ -1,0 +1,98 @@
+{
+  "entity": {
+    "button": {
+      "followed": {
+        "default": "mdi:check-circle-outline"
+      }
+    },
+    "event": {
+      "alert": {
+        "default": "mdi:bell-ring-outline"
+      }
+    },
+    "number": {
+      "target": {
+        "default": "mdi:grill"
+      },
+      "meat_target": {
+        "default": "mdi:thermometer-check"
+      },
+      "size": {
+        "default": "mdi:arrow-expand-vertical"
+      }
+    },
+    "select": {
+      "bottom_vent": {
+        "default": "mdi:arrow-up-bold-circle-outline"
+      },
+      "top_vent": {
+        "default": "mdi:arrow-up-bold-circle"
+      },
+      "probe": {
+        "default": "mdi:thermometer-probe"
+      },
+      "cut": {
+        "default": "mdi:food-steak"
+      },
+      "doneness": {
+        "default": "mdi:palette-swatch-outline"
+      }
+    },
+    "sensor": {
+      "temperature": {
+        "default": "mdi:grill"
+      },
+      "forecast": {
+        "default": "mdi:chart-line"
+      },
+      "advice": {
+        "default": "mdi:valve",
+        "state": {
+          "hold": "mdi:check",
+          "fuel": "mdi:fire-alert",
+          "lid": "mdi:pot-steam-outline",
+          "heating": "mdi:fire",
+          "wait": "mdi:timer-sand",
+          "hot": "mdi:thermometer-alert"
+        }
+      },
+      "core": {
+        "default": "mdi:thermometer-probe"
+      },
+      "phase": {
+        "default": "mdi:progress-clock"
+      },
+      "remove_at": {
+        "default": "mdi:clock-end"
+      },
+      "time_left": {
+        "default": "mdi:timer-outline"
+      },
+      "serve_at": {
+        "default": "mdi:silverware-fork-knife"
+      }
+    },
+    "switch": {
+      "cook": {
+        "default": "mdi:grill-outline",
+        "state": {
+          "on": "mdi:grill"
+        }
+      },
+      "wrapped": {
+        "default": "mdi:package-variant-closed"
+      },
+      "removed": {
+        "default": "mdi:tray-arrow-up"
+      }
+    }
+  },
+  "services": {
+    "get_diary": {
+      "service": "mdi:notebook-outline"
+    },
+    "resume_cook": {
+      "service": "mdi:restore"
+    }
+  }
+}

@@ -1,0 +1,129 @@
+"""Vents, probes and meats."""
+
+from __future__ import annotations
+
+from homeassistant.components.select import SelectEntity
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity import EntityCategory
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+
+from .const import NONE
+from .engine.cuts import CUTS
+from .engine.session import OFF, PIT
+from .entity import PilotEntity
+from .pilot import Pilot, PilotEntry
+
+PARALLEL_UPDATES = 0
+OTHER = "other"  # A target that is none of the usual ones
+
+
+async def async_setup_entry(
+    hass: HomeAssistant, entry: PilotEntry, async_add_entities: AddConfigEntryEntitiesCallback
+) -> None:
+    """Add the choices."""
+    pilot = entry.runtime_data
+    async_add_entities(
+        [
+            VentSelect(pilot, "bottom"),
+            VentSelect(pilot, "top"),
+            *(ProbeSelect(pilot, probe) for probe in pilot.probes),
+            *(CutSelect(pilot, "cut", place) for place in pilot.places),
+            *(DonenessSelect(pilot, "doneness", place) for place in pilot.places),
+        ]
+    )
+
+
+class VentSelect(PilotEntity, SelectEntity):
+    """Where a vent is. Nobody can see it, so who cooks has to say it."""
+
+    def __init__(self, pilot: Pilot, which: str) -> None:
+        """List its positions, as percentages."""
+        super().__init__(pilot, f"{which}_vent")
+        self.which = which
+        self._positions = {str(round(value * 100)): value for value in getattr(pilot.grill, which)}
+        self._attr_options = list(self._positions)
+
+    @property
+    def current_option(self) -> str | None:
+        """Where it is now."""
+        now = self.pilot.vents[0 if self.which == "bottom" else 1]
+        return min(self._positions, key=lambda name: abs(self._positions[name] - now))
+
+    async def async_select_option(self, option: str) -> None:
+        """It was moved."""
+        await self.pilot.async_move(**{self.which: self._positions[option]})
+
+
+class ProbeSelect(PilotEntity, SelectEntity):
+    """What a probe measures in this cook."""
+
+    _attr_entity_category = EntityCategory.CONFIG
+
+    def __init__(self, pilot: Pilot, probe: str) -> None:
+        """List what it can measure."""
+        super().__init__(pilot, "probe")
+        self.probe = probe
+        self._attr_unique_id = f"{pilot.entry.entry_id}_{probe}_job"
+        state = pilot.hass.states.get(probe)
+        self._attr_translation_placeholders = {"probe": state.name if state else probe}
+        self._attr_options = [OFF, PIT, *pilot.places]
+
+    @property
+    def current_option(self) -> str | None:
+        """What it measures now."""
+        return self.pilot.jobs[self.probe]
+
+    @property
+    def extra_state_attributes(self) -> dict[str, str]:
+        """Which probe it is."""
+        return {"probe": self.probe}
+
+    async def async_select_option(self, option: str) -> None:
+        """It was put somewhere else."""
+        await self.pilot.async_assign(self.probe, option)
+
+
+class CutSelect(PilotEntity, SelectEntity):
+    """What is being cooked."""
+
+    _attr_options = [NONE, *CUTS]
+
+    @property
+    def current_option(self) -> str | None:
+        """The cut."""
+        return self.pilot.meats.get(self.place, {}).get("cut", NONE)
+
+    async def async_select_option(self, option: str) -> None:
+        """Another cut was chosen."""
+        await self.pilot.async_choose(self.place, option)
+
+
+class DonenessSelect(PilotEntity, SelectEntity):
+    """How it has to be done. The number next to it can be changed freely."""
+
+    @property
+    def _usual(self) -> dict[str, float]:
+        cut = self.pilot.cut(self.place)
+        return cut.doneness if cut else {}
+
+    @property
+    def available(self) -> bool:
+        """There has to be some meat."""
+        return self.pilot.cut(self.place) is not None
+
+    @property
+    def options(self) -> list[str]:
+        """The ways that make sense for this cut."""
+        return [*self._usual, OTHER]
+
+    @property
+    def current_option(self) -> str | None:
+        """The way with this target."""
+        if not (meat := self.pilot.meats.get(self.place)):
+            return None
+        return next((name for name, value in self._usual.items() if value == meat["target"]), OTHER)
+
+    async def async_select_option(self, option: str) -> None:
+        """Set its temperature."""
+        if option != OTHER:
+            await self.pilot.async_adjust(self.place, target=self._usual[option])
