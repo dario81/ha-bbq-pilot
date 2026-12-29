@@ -1,0 +1,182 @@
+"""The times given for the meat, on pretend meat that works in another way."""
+
+from __future__ import annotations
+
+from math import exp
+
+import pytest
+
+from custom_components.bbq_pilot.engine.cuts import CUTS, GRILL, LOW
+from custom_components.bbq_pilot.engine.meat import (
+    Meat,
+    State,
+    beginning,
+    fit,
+    forecast,
+    rest,
+    stalled,
+    step,
+)
+
+from .kitchen import Slab, cook, steady, when
+
+
+def until(readings, time):
+    """What was known at that time."""
+    return [reading for reading in readings if reading[0] <= time]
+
+
+def left(core, air, cut, time, target, grill, wrapped=None):
+    """The forecast that would have been given at that time."""
+    found = fit(
+        until(core, time),
+        until(air, time) if air else None,
+        cut.radius,
+        grill,
+        wrapped,
+        shape=cut.shape,
+    )
+    return forecast(found, target, wrapped=wrapped is not None)
+
+
+@pytest.mark.parametrize(
+    ("key", "grill", "minutes", "damp", "tolerance"),
+    [
+        ("ribeye", 210, 90, 0.12, 0.10),
+        ("picanha", 130, 240, 0.12, 0.10),
+        ("roast_beef", 130, 300, 0.10, 0.12),
+        ("whole_chicken", 180, 240, 0.12, 0.12),
+        ("pulled_pork", 115, 1500, 0.12, 0.15),
+        ("brisket", 115, 1500, 0.10, 0.15),
+    ],
+)
+@pytest.mark.parametrize("measured", [True, False], ids=["grill", "no_grill"])
+def test_time_left(key, grill, minutes, damp, tolerance, measured) -> None:
+    """From halfway on, the time is right within some part of the whole cook."""
+    cut = CUTS[key]
+    target = next(iter(cut.doneness.values()))
+    core, air = cook(
+        Slab(cut.radius * 2.1, cut.shape, damp=damp), steady(grill), minutes
+    )
+    end = when(core, target)
+    assert end
+    for part in (0.5, 0.7, 0.9):
+        plan = left(core, air if measured else None, cut, end * part, target, grill)
+        assert plan.remove_in is not None
+        assert plan.remove_in == pytest.approx(
+            end * (1 - part), abs=end * tolerance + 60
+        )
+        assert plan.earliest <= plan.remove_in <= plan.latest
+
+
+def test_wrapping_shortens_the_cook() -> None:
+    """Wrapped meat doesn't dry, and gets out of the stall."""
+    cut = CUTS["pulled_pork"]
+    meat = Meat.usual(cut.radius, cut.shape)
+
+    def lasts(wrapped: bool) -> int:
+        state = State.even(5)
+        for index in range(3000):
+            step(meat, state, 115, 60, wrapped and state.core > 68)
+            if state.core >= 95:
+                return index
+        return 3000
+
+    # On the pretend meat it saves from 2 to 12 percent
+    assert 0.85 < lasts(True) / lasts(False) < 0.97
+
+
+@pytest.mark.parametrize("key", ["ribeye", "roast_beef", "leg_of_lamb"])
+def test_carryover(key) -> None:
+    """Taken off when told, the core ends up close to the target."""
+    cut = CUTS[key]
+    target = 55.0
+    meat = Slab(cut.radius * 2, cut.shape)
+    core, air = [], []
+    for index in range(1000):
+        now = index * 30.0
+        core.append((now, meat.core))
+        air.append((now, 150.0))
+        meat.cook(150, 30)
+        if index > 20 and meat.layers[0] > 40:
+            found = fit(core, air, cut.radius, 150, shape=cut.shape)
+            plan = forecast(found, target, cut.carryover)
+            if plan.remove_in is not None and plan.remove_in <= 60:
+                break
+    assert meat.layers[0] < target - 1.5
+    after = rest(found)
+    highest = meat.layers[0]
+    for _ in range(90):
+        meat.cook(22, 60, 7)
+        highest = max(highest, meat.layers[0])
+    assert highest == pytest.approx(target, abs=5)
+    assert after.peak == pytest.approx(highest, abs=5)
+
+
+def test_tender_meat_reaches_the_target_on_the_grill() -> None:
+    """Long cooks, minced meat and fish aren't taken off earlier."""
+    for cut in CUTS.values():
+        if cut.style == LOW or cut.animal == "fish" or cut.key in ("burger", "sausage"):
+            assert cut.carryover == 0, cut.key
+        if cut.animal == "poultry":
+            assert cut.carryover <= 3, cut.key
+
+
+def test_cuts() -> None:
+    """The table makes sense."""
+    for cut in CUTS.values():
+        assert 0.005 < cut.radius < 0.1, cut.key
+        assert cut.rest[0] <= cut.rest[1], cut.key
+        assert all(40 <= value <= 100 for value in cut.doneness.values()), cut.key
+        assert max(cut.doneness.values()) < cut.grill, cut.key
+        assert cut.shape in (0, 1, 2)
+        if cut.style == LOW:
+            assert cut.grill <= 140, cut.key
+    assert {cut.animal for cut in CUTS.values()} >= {
+        "beef",
+        "veal",
+        "pork",
+        "lamb",
+        "poultry",
+        "game",
+        "fish",
+    }
+    assert sum(cut.style == LOW for cut in CUTS.values()) >= 20
+    assert sum(cut.style == GRILL for cut in CUTS.values()) >= 20
+    assert min(CUTS["burger"].doneness.values()) >= CUTS["burger"].safe
+
+
+def test_probe_that_was_in_the_air() -> None:
+    """The cook starts when the probe has settled in the cold meat."""
+    readings = [(index * 30.0, 4 + 18 * exp(-index / 5)) for index in range(30)]
+    readings += [(900 + index * 30.0, 4 + index * 0.1) for index in range(30)]
+    assert 15 <= beginning(readings) <= 30
+
+
+def test_stall() -> None:
+    """It is a stall only when it lasts, and where stalls happen."""
+    flat = [(index * 60.0, 68 + index * 0.01) for index in range(60)]
+    assert stalled(flat)
+    assert not stalled(flat[:20])
+    assert not stalled([(time, value - 40) for time, value in flat])
+    assert not stalled([(time, 60 + time / 300) for time, _ in flat])
+
+
+def test_too_cold_a_grill() -> None:
+    """Without enough heat there is no time to give."""
+    core, air = cook(Slab(0.05), lambda _: 60.0, 240)
+    plan = left(core, air, CUTS["picanha"], 14400, 90, 60)
+    assert plan.remove_in is None
+    assert plan.earliest is None
+
+
+def test_steps_dont_matter() -> None:
+    """Long steps give almost the same result as short ones."""
+    meat = Meat.usual(0.05)
+    states = []
+    for length in (15, 120):
+        state = State.even(5)
+        for _ in range(7200 // length):
+            step(meat, state, 120, length)
+        states.append(state.core)
+    assert states[0] == pytest.approx(states[1], abs=0.7)

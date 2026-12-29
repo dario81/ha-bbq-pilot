@@ -1,0 +1,363 @@
+"""A cook: any number of probes, of any thermometer, each with its own job.
+
+Everything that happens is written in a log, in order. Playing the log again
+gives the same cook: after a restart, and later to learn from it.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+from typing import Any
+
+from .cuts import CUTS, Cut
+from .meat import Fit, Forecast, Rest, fit, forecast, rest, stalled
+from .pit import GRILLS, Advice, Pit, Vents, advise
+
+PIT = "pit"
+OFF = "off"
+
+FRESH = 300.0  # Seconds for which a reading is good
+EVERY = 15.0  # Seconds between the readings that are kept
+KNOWN = 8.0  # Degrees that the core has to rise before times are given
+SOON = 300.0  # Seconds before the meat is to be taken off
+WRAP = 68.0  # Core temperature from which long cooks can be wrapped
+
+# Phases of a piece of meat
+WAITING = "waiting"  # No probe in it yet
+ESTIMATING = "estimating"
+COOKING = "cooking"
+STALLED = "stalled"
+NEARLY = "nearly"
+REMOVE = "remove"
+RESTING = "resting"
+READY = "ready"
+
+
+@dataclass(slots=True)
+class Joint:
+    """A piece of meat on the grill."""
+
+    cut: Cut
+    target: float
+    name: str = ""
+    size: float | None = None  # As the size of a cut, when it is known
+    core: list[tuple[float, float]] = field(default_factory=list)
+    wrapped: float | None = None
+    removed: float | None = None
+    phase: str = WAITING
+    found: Fit | None = None
+    plan: Forecast | None = None
+    rest: Rest | None = None
+    highest: float = 0.0  # Since it was taken off
+    stitch: bool = False
+    said: set[str] = field(default_factory=set)
+
+    @property
+    def radius(self) -> float:
+        """How far the core is from the surface."""
+        return self.cut.radius * ((self.size or self.cut.size) / self.cut.size)
+
+    @property
+    def unsafe(self) -> bool:
+        """Whether food agencies ask for more than the target."""
+        return self.target < self.cut.safe
+
+    def add(self, time: float, value: float) -> None:
+        """Take in a temperature of the core."""
+        if self.stitch and self.core:
+            # Another probe, or the same one in another spot: what was measured
+            # before is moved, to keep how fast it went up
+            step = value - self.core[-1][1]
+            if abs(step) > 1:
+                self.core = [(when, before + step) for when, before in self.core]
+        self.stitch = False
+        self.core.append((time, value))
+
+
+@dataclass(frozen=True, slots=True)
+class Event:
+    """Something worth telling."""
+
+    time: float
+    kind: str
+    joint: str | None = None
+
+
+@dataclass(slots=True)
+class Session:
+    """A cook, from lighting the fire to serving."""
+
+    pit: Pit
+    target: float
+    band: float = 8.0
+    # What each probe measures: the grill, a piece of meat (its key) or nothing
+    jobs: dict[str, str] = field(default_factory=dict)
+    joints: dict[str, Joint] = field(default_factory=dict)
+    advice: Advice | None = None
+    events: list[Event] = field(default_factory=list)
+    log: list[list[Any]] = field(default_factory=list)
+    air: list[tuple[float, float]] = field(default_factory=list)
+    latest: dict[str, tuple[float, float]] = field(default_factory=dict)
+    replaying: bool = False
+
+    @classmethod
+    def start(
+        cls,
+        time: float,
+        grill: str = "weber_master_touch",
+        target: float = 110.0,
+        outside: float = 15.0,
+        vents: tuple[float, float] = (1.0, 1.0),
+        learnt: tuple[float, float] | None = None,
+        band: float = 8.0,
+    ) -> Session:
+        """Begin a cook. `learnt` is what `carry_on` gave after the last one."""
+        pit = Pit(GRILLS[grill], Vents(*vents), outside, learnt=learnt)
+        session = cls(pit, target, band)
+        session.log.append(
+            [
+                time,
+                "start",
+                grill,
+                target,
+                outside,
+                list(vents),
+                list(learnt) if learnt else None,
+                band,
+            ]
+        )
+        return session
+
+    @classmethod
+    def replay(cls, log: Iterable[list[Any]]) -> Session:
+        """The same cook again, from its log."""
+        entries = iter(log)
+        time, _, grill, target, outside, vents, learnt, band = next(entries)
+        session = cls.start(
+            time,
+            grill,
+            target,
+            outside,
+            tuple(vents),
+            tuple(learnt) if learnt else None,
+            band,
+        )
+        session.replaying = True
+        last = time
+        for when, action, *values in entries:
+            getattr(session, action)(when, *values)
+            last = when
+        session.replaying = False
+        session.update(last)
+        # They were told the first time
+        session.events.clear()
+        return session
+
+    # What happens
+
+    def put(
+        self,
+        time: float,
+        key: str,
+        cut: str,
+        target: float | None = None,
+        name: str = "",
+        size: float | None = None,
+    ) -> None:
+        """Add a piece of meat, or change how it is to be done."""
+        kind = CUTS[cut]
+        goal = target if target is not None else next(iter(kind.doneness.values()))
+        if joint := self.joints.get(key):
+            joint.cut, joint.target, joint.name, joint.size = kind, goal, name, size
+            joint.said -= {NEARLY, REMOVE}
+        else:
+            self.joints[key] = Joint(kind, goal, name, size)
+        self.log.append([time, "put", key, cut, target, name, size])
+
+    def assign(self, time: float, probe: str, job: str) -> None:
+        """Say what a probe measures, from now on."""
+        if job not in (PIT, OFF) and job not in self.joints:
+            raise ValueError(f"There is no {job} on the grill")
+        for changed in {self.jobs.get(probe), job}:
+            if changed in self.joints:
+                self.joints[changed].stitch = True
+        self.jobs[probe] = job
+        # What it measured until now was something else
+        self.latest.pop(probe, None)
+        self.log.append([time, "assign", probe, job])
+
+    def read(self, time: float, probe: str, value: float) -> None:
+        """Take in a reading. Sockets with no probe give impossible ones."""
+        if not -30 < value < 400 or self.jobs.get(probe, OFF) == OFF:
+            return
+        before = self.latest.get(probe)
+        if before and time - before[0] < EVERY:
+            return
+        self.latest[probe] = (time, value)
+        self.log.append([time, "read", probe, value])
+        if self.jobs[probe] == PIT:
+            around = self._now(time, PIT)
+            mean = sum(around) / len(around)
+            self.air.append((time, mean))
+            self.pit.read(time, mean)
+        elif (joint := self.joints[self.jobs[probe]]).phase != READY:
+            # With more probes in the same meat, the coldest one decides
+            coldest = min(self._now(time, self.jobs[probe]))
+            joint.add(time, coldest)
+            if joint.removed is not None:
+                joint.highest = max(joint.highest, coldest)
+
+    def vents(self, time: float, bottom: float, top: float) -> None:
+        """The vents were moved."""
+        self.pit.move(time, Vents(bottom, top))
+        self.log.append([time, "vents", bottom, top])
+
+    def outside(self, time: float, temperature: float) -> None:
+        """The weather changed."""
+        if abs(temperature - self.pit.outside) >= 0.5:
+            self.pit.outside = temperature
+            self.log.append([time, "outside", temperature])
+
+    def aim(self, time: float, target: float) -> None:
+        """Change the temperature of the grill to aim for."""
+        self.target = target
+        self.log.append([time, "aim", target])
+
+    def wrap(self, time: float, key: str, wrapped: bool = True) -> None:
+        """The meat was wrapped, or unwrapped."""
+        self.joints[key].wrapped = time if wrapped else None
+        self.log.append([time, "wrap", key, wrapped])
+
+    def remove(self, time: float, key: str, removed: bool = True) -> None:
+        """The meat was taken off the grill, or put back."""
+        joint = self.joints[key]
+        if removed and joint.core:
+            if joint.found is None or joint.found.time < joint.core[-1][0] - 60:
+                self._look(key, joint)
+            joint.rest = rest(joint.found) if joint.found else None
+            joint.highest = joint.core[-1][1]
+        joint.removed = time if removed else None
+        joint.phase = RESTING if removed else COOKING
+        self.log.append([time, "remove", key, removed])
+
+    # What to make of it
+
+    def _now(self, time: float, job: str) -> list[float]:
+        """The latest readings of the probes with this job."""
+        return [
+            value
+            for probe, (when, value) in self.latest.items()
+            if self.jobs.get(probe) == job and time - when <= FRESH
+        ]
+
+    def temperature(self, time: float, job: str = PIT) -> float | None:
+        """The temperature now of the grill or of a piece of meat."""
+        values = self._now(time, job)
+        if not values:
+            return None
+        return sum(values) / len(values) if job == PIT else min(values)
+
+    def _tell(self, time: float, kind: str, key: str | None = None) -> None:
+        self.events.append(Event(time, kind, key))
+
+    def _look(self, key: str, joint: Joint) -> None:
+        """Compare the model with the readings of a piece of meat."""
+        if joint.core[-1][0] - joint.core[0][0] < 300:
+            return
+        begun = joint.core[0][0]
+        air = [reading for reading in self.air if reading[0] >= begun]
+        # The grill has to be measured almost all the time
+        enough = (
+            len(air) > 5
+            and air[0][0] - begun < 1200
+            and joint.core[-1][0] - air[-1][0] < 1200
+        )
+        joint.found = fit(
+            joint.core,
+            air if enough else None,
+            joint.radius,
+            self.target,
+            joint.wrapped,
+            joint.found.meat if joint.found else None,
+            joint.cut.shape,
+        )
+
+    def _judge(self, time: float, key: str, joint: Joint) -> None:
+        """Decide what to say about a piece of meat."""
+        if joint.phase == READY:
+            return
+        if joint.removed is not None:
+            passed = time - joint.removed
+            least = joint.cut.rest[0] * 60
+            falling = bool(joint.core) and joint.core[-1][1] < joint.highest - 0.3
+            peaked = joint.rest is None or passed >= joint.rest.seconds
+            if passed >= least and (falling or peaked):
+                joint.phase = READY
+                # It was taken off too early, or cooled down too fast
+                short = joint.core and joint.highest < joint.target - 1.5
+                self._tell(time, "short" if short else READY, key)
+            return
+        if not joint.core or time - joint.core[-1][0] > FRESH:
+            if joint.core and "lost" not in joint.said:
+                joint.said.add("lost")
+                self._tell(time, "lost", key)
+            return
+        joint.said.discard("lost")
+        self._look(key, joint)
+        now = joint.core[-1][1]
+        found = joint.found
+        if found is None:
+            joint.phase = ESTIMATING
+            return
+        # Even a guess is enough when it is almost there
+        if found.risen >= KNOWN or now > joint.target - 12:
+            joint.plan = forecast(
+                found, joint.target, joint.cut.carryover, joint.wrapped is not None
+            )
+            left = joint.plan.remove_in
+        else:
+            joint.plan, left = None, None
+
+        before = joint.phase
+        if now >= joint.target or left == 0:
+            joint.phase = REMOVE
+        elif before == REMOVE and joint.plan and now >= joint.plan.remove_at - 1.5:
+            pass  # A reading a bit lower doesn't change it
+        elif left is not None and left <= SOON:
+            joint.phase = NEARLY
+        elif joint.plan is None:
+            joint.phase = ESTIMATING
+        else:
+            joint.phase = STALLED if stalled(joint.core) else COOKING
+        for phase in (NEARLY, REMOVE, STALLED):
+            if joint.phase == phase and phase not in joint.said:
+                joint.said.add(phase)
+                self._tell(time, phase, key)
+        if (
+            joint.cut.wrap_rest
+            and joint.wrapped is None
+            and WRAP <= now < joint.target - 10
+            and "wrap" not in joint.said
+        ):
+            joint.said.add("wrap")
+            self._tell(time, "wrap", key)
+
+    def update(self, time: float) -> None:
+        """Work everything out again. Once a minute is enough."""
+        if self.replaying:
+            return
+        if self._now(time, PIT):
+            before = self.advice.action if self.advice else None
+            self.advice = advise(self.pit, self.target, self.band)
+            if self.advice.action != before and self.advice.action in (
+                "open",
+                "close",
+                "fuel",
+                "lid",
+            ):
+                self._tell(time, self.advice.action)
+        else:
+            self.advice = None
+        for key, joint in self.joints.items():
+            self._judge(time, key, joint)
