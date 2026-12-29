@@ -18,15 +18,13 @@
           "probes": "Probes",
           "outside": "Outside temperature",
           "notify": "Who to alert",
-          "band": "Tolerance",
-          "regulate": "Vent to regulate"
+          "band": "Tolerance"
         },
         "data_description": {
           "probes": "The temperature sensors of all your thermometers, as many as you want, of any brand. What each one measures is chosen at every cook.",
           "outside": "Optional: a sensor or a weather service. It makes the forecast of the grill better.",
           "notify": "Phones with the Home Assistant app also get buttons to answer.",
-          "band": "How far from the target the grill can be before moving the vents.",
-          "regulate": "Which vent follows the temperature. The other one stays where you put it, and moves only when that isn't enough."
+          "band": "How far from the target the grill can be before moving the vents."
         }
       }
     },
@@ -43,15 +41,13 @@
           "probes": "Probes",
           "outside": "Outside temperature",
           "notify": "Who to alert",
-          "band": "Tolerance",
-          "regulate": "Vent to regulate"
+          "band": "Tolerance"
         },
         "data_description": {
           "probes": "The temperature sensors of all your thermometers, as many as you want, of any brand. What each one measures is chosen at every cook.",
           "outside": "Optional: a sensor or a weather service. It makes the forecast of the grill better.",
           "notify": "Phones with the Home Assistant app also get buttons to answer.",
-          "band": "How far from the target the grill can be before moving the vents.",
-          "regulate": "Which vent follows the temperature. The other one stays where you put it, and moves only when that isn't enough."
+          "band": "How far from the target the grill can be before moving the vents."
         }
       }
     },
@@ -88,7 +84,8 @@
               "remove": "Take it off",
               "ready": "Ready to serve",
               "short": "Below the target",
-              "lost": "Meat probe lost"
+              "lost": "Meat probe lost",
+              "change": "Set the vents for the strategy"
             }
           }
         }
@@ -154,6 +151,15 @@
           "75": "3/4",
           "88": "7/8",
           "100": "Fully open"
+        }
+      },
+      "strategy": {
+        "name": "Vent strategy",
+        "state": {
+          "bottom": "Bottom vent, with the top at 1/4",
+          "bottom_open": "Bottom vent, with the top open",
+          "weber": "Weber: top vent, with the bottom open",
+          "both": "Both vents"
         }
       },
       "probe": {
@@ -305,7 +311,8 @@
           "lid": "Lid open",
           "heating": "Heating up",
           "fuel": "Add charcoal",
-          "hot": "Too hot, wait"
+          "hot": "Too hot, wait",
+          "change": "Set the vents for the strategy"
         }
       },
       "core": {
@@ -367,13 +374,6 @@
         "kettle": "Other kettle grill",
         "smoker": "Bullet smoker",
         "kamado": "Kamado"
-      }
-    },
-    "regulate": {
-      "options": {
-        "bottom": "The bottom one, with the top one still",
-        "top": "The top one, with the bottom one open (Weber's advice)",
-        "both": "Both"
       }
     }
   },

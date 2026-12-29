@@ -9,6 +9,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import NONE
 from .engine.cuts import CUTS
+from .engine.pit import STRATEGIES
 from .engine.session import OFF, PIT
 from .entity import PilotEntity
 from .pilot import Pilot, PilotEntry
@@ -26,6 +27,7 @@ async def async_setup_entry(
         [
             VentSelect(pilot, "bottom"),
             VentSelect(pilot, "top"),
+            StrategySelect(pilot, "strategy"),
             *(ProbeSelect(pilot, probe) for probe in pilot.probes),
             *(CutSelect(pilot, "cut", place) for place in pilot.places),
             *(DonenessSelect(pilot, "doneness", place) for place in pilot.places),
@@ -52,6 +54,21 @@ class VentSelect(PilotEntity, SelectEntity):
     async def async_select_option(self, option: str) -> None:
         """It was moved."""
         await self.pilot.async_move(**{self.which: self._positions[option]})
+
+
+class StrategySelect(PilotEntity, SelectEntity):
+    """Which vent follows the temperature, and where the other one stays."""
+
+    _attr_options = list(STRATEGIES)
+
+    @property
+    def current_option(self) -> str | None:
+        """The way that is used now."""
+        return self.pilot.strategy
+
+    async def async_select_option(self, option: str) -> None:
+        """Another way was chosen."""
+        await self.pilot.async_strategy(option)
 
 
 class ProbeSelect(PilotEntity, SelectEntity):

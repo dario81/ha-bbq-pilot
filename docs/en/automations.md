@@ -12,9 +12,10 @@ the page of the integration.
 | `switch.bbq_cook` | Starts and ends the cook |
 | `sensor.bbq_temperature` | Temperature read by the grill probe |
 | `sensor.bbq_forecast_in_30_minutes` | Where it will be in half an hour if you change nothing |
-| `sensor.bbq_advice` | `hold`, `open`, `close`, `wait`, `lid`, `heating`, `fuel`, `hot`. Attributes: advised positions `bottom` and `top` (0–100), expected temperature if you follow it `if_followed`, minutes before it leaves the range `leaves_range_in` |
+| `sensor.bbq_advice` | `hold`, `open`, `close`, `wait`, `lid`, `heating`, `fuel`, `hot`, `change`. Attributes: advised positions `bottom` and `top` (0–100), expected temperature if you follow it `if_followed`, minutes before it leaves the range `leaves_range_in` |
 | `number.bbq_grill_target` | Temperature to keep |
 | `select.bbq_bottom_vent`, `select.bbq_top_vent` | Current position of the vents |
+| `select.bbq_vent_strategy` | Strategy: `bottom`, `bottom_open`, `weber`, `both` |
 | `button.bbq_vents_moved_as_advised` | Marks the vents as set to the advised position |
 | `event.bbq_alert` | The last alert |
 
@@ -42,6 +43,7 @@ If you chose who to alert, there is nothing else to do: alerts arrive by themsel
 | Type | When |
 |---|---|
 | `open`, `close` | The vents should be opened or closed |
+| `change` | The vents should be set as the chosen strategy needs |
 | `fuel` | The charcoal seems to be running out |
 | `lid` | The lid is open |
 | `lost_pit`, `lost` | The probe of the grill, or of a piece of meat, hasn't answered for 5 minutes |

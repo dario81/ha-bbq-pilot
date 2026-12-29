@@ -9,6 +9,7 @@ const TEXT = {
     wait: "Aspetta", waitText: "Il BBQ sta ancora reagendo. Ci vogliono circa 15 minuti.",
     lid: "Coperchio aperto", lidText: "Non conto queste letture. Chiudilo appena puoi.",
     heating: "Si sta scaldando", heatingText: "Lascia le prese come sono: {soon}° tra mezz'ora.",
+    change: "Imposta le prese", changeText: "Servono così per la strategia scelta: {then}° tra mezz'ora.", strategy: "Strategia", unfit: "Con una sola presa non resta a {n}°: se serve muovo anche l'altra.",
     fuel: "Aggiungi carbone", fuelText: "Con questo carbone non arriva all'obiettivo.",
     hot: "Troppo caldo", hotText: "Le prese non bastano: tieni chiuso il coperchio e aspetta.",
     reading: "Leggo le sonde…", readingText: "Il primo consiglio arriva dopo qualche minuto.",
@@ -41,6 +42,7 @@ const TEXT = {
     wait: "Wait", waitText: "The grill is still reacting. It takes about 15 minutes.",
     lid: "Lid open", lidText: "These readings don't count. Close it as soon as you can.",
     heating: "Heating up", heatingText: "Leave the vents as they are: {soon}° in half an hour.",
+    change: "Set the vents", changeText: "The strategy you chose needs them this way: {then}° in half an hour.", strategy: "Strategy", unfit: "One vent isn't enough to stay at {n}°: if needed, the other one moves too.",
     fuel: "Add charcoal", fuelText: "With this charcoal it doesn't get to the target.",
     hot: "Too hot", hotText: "The vents aren't enough: keep the lid closed and wait.",
     reading: "Reading the probes…", readingText: "The first advice comes after a few minutes.",
@@ -68,7 +70,7 @@ const TEXT = {
 const DOMAIN = "bbq_pilot";
 const PHASE = { waiting: "waitingP", estimating: "estimatingP", cooking: "cooking", stalled: "stalled", nearly: "nearly", remove: "removeP", resting: "resting", ready: "readyP" };
 const STYLES = { low_and_slow: "low_and_slow", roast: "roast", grill: "grill_" };
-const TONE = { hold: "good", open: "act", close: "act", fuel: "alarm", hot: "act", nearly: "act", remove: "alarm", ready: "good" };
+const TONE = { hold: "good", open: "act", close: "act", change: "act", fuel: "alarm", hot: "act", nearly: "act", remove: "alarm", ready: "good" };
 
 export const language = (hass) => ((hass?.locale?.language || hass?.language || "en").startsWith("it") ? "it" : "en");
 export const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, name) => values[name]);
@@ -356,7 +358,7 @@ export class BbqPilotCard extends Base {
     const fact = (label, value) => `<div class="fact">${label}<b>${value}</b></div>`;
     return `<div class="big"><div class="huge">${this._deg(d.temperature)}°</div>${a ? fact(t.inHalf, `${this._deg(a.soon)}°`) : ""}${d.running && d.outside !== undefined ? fact(t.outside, `${this._deg(d.outside)}°`) : ""}</div>
       <div class="line"><span class="grow">${t.aim}</span>${this._stepper("target", d.target, 5)}</div>
-      ${this._advice(t, d)}<div class="vents">${vents}</div>${pick}${d.air?.length > 1 ? this._plot({ label: t.chartGrill, past: d.air, next: a?.curve ?? [], aim: d.target, band: d.band, kind: "pit", moves: d.moves }) : ""}`;
+      ${this._advice(t, d)}<div class="vents">${vents}</div>${pick}<label class="field"><span>${t.strategy}</span><select data-pick="strategy:all">${d.strategies.map((key) => `<option value="${key}"${key === d.strategy ? " selected" : ""}>${escape(this._option("strategy", key))}</option>`).join("")}</select>${a && !a.fits ? `<span>${fill(t.unfit, { n: this._deg(d.target) })}</span>` : ""}</label>${d.air?.length > 1 ? this._plot({ label: t.chartGrill, past: d.air, next: a?.curve ?? [], aim: d.target, band: d.band, kind: "pit", moves: d.moves }) : ""}`;
   }
 
   _stepper(what, value, step, unit = "°") {
@@ -431,7 +433,8 @@ export class BbqPilotCard extends Base {
     return `<details class="full"${open ? " open" : ""}><summary>${t.diary}</summary>${d.running ? "" : `<button data-do="resume">${t.resume}</button>`}${d.diary.map((page) => {
       const day = new Date(page.begun).toLocaleDateString(lang, { day: "numeric", month: "long", year: "numeric" });
       const facts = [lasts((new Date(page.ended) - new Date(page.begun)) / 1000), page.average === null ? "" : `${t.average} ${this._deg(page.average)}° (${t.target} ${this._deg(page.target)}°)`, page.in_range === null ? "" : `${page.in_range}% ${t.inRange}`, `${page.moves} ${t.moves}`];
-      return `<div class="page"><b>${page.meats.map((m) => `${cut(m.cut)} ${this._deg(m.highest)}°`).join(", ") || t.grill}</b><div class="small soft">${day}: ${facts.filter(Boolean).join(", ")}</div></div>`;
+      const ways = (page.strategies ?? []).map((way) => `${escape(this._option("strategy", way.strategy))}: ${lasts(way.minutes * 60)}${way.in_range === null ? "" : `, ${way.in_range}% ${t.inRange}`}, ${way.moves} ${t.moves}`);
+      return `<div class="page"><b>${page.meats.map((m) => `${cut(m.cut)} ${this._deg(m.highest)}°`).join(", ") || t.grill}</b><div class="small soft">${day}: ${facts.filter(Boolean).join(", ")}${ways.map((way) => `<br>${way}`).join("")}</div></div>`;
     }).join("")}</details>`;
   }
 
@@ -549,7 +552,8 @@ export class BbqPilotCard extends Base {
       this._call("select", "select_option", `${name}_cut`, { option: select.value });
       if (this._adding) this._editing = name;
       this._adding = false;
-    } else if (what === "probe") this._call("select", "select_option", `${name}_job`, { option: select.value });
+    } else if (what === "strategy") this._call("select", "select_option", "strategy", { option: select.value });
+    else if (what === "probe") this._call("select", "select_option", `${name}_job`, { option: select.value });
     select.blur();
   }
 }

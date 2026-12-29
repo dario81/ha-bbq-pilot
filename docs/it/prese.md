@@ -5,13 +5,37 @@
 L'aria entra da sotto, alimenta il carbone ed esce da sopra. Deve passare da entrambe le prese, quindi comanda la più
 chiusa: con quella sopra a un quarto, per esempio, aprire quella sotto oltre la metà non cambia quasi nulla.
 
-## Tre modi, tutti validi
+## Le strategie
 
-| Presa da regolare | Come si usa | Chi lo consiglia |
-|---|---|---|
-| **Quella sotto** (scelta iniziale) | Quella sopra resta ferma, aperta o a un quarto. Quella sotto si muove di pochissimo | Molti appassionati di BBQ a sfera |
-| **Quella sopra** | Quella sotto resta aperta. Quella sopra lavora tra un quarto e un ottavo | [Weber](https://amer.weber.com/en-us/blogs/burning-questions/how-to-control-the-temperature-of-your-charcoal-grill) |
-| **Tutte e due** | Si muove quella che serve di più | |
+Si scelgono nella scheda, sotto le due prese.
+
+| Strategia | Presa che si regola | L'altra presa | Quando sceglierla |
+|---|---|---|---|
+| **Presa sotto, con sopra a 1/4** (scelta iniziale) | Sotto, di pochissimo | Sopra ferma a 1/4 | Low & slow, se hai la mano per i piccoli ritocchi |
+| **Presa sotto, con sopra aperta** | Sotto, di pochissimo | Sopra tutta aperta | Se vuoi che il fumo esca liberamente. È la più usata da chi scrive nei forum |
+| **Weber: presa sopra, con sotto aperta** | Sopra, tra 1/4 e 1/8 nel low & slow | Sotto tutta aperta | Se la leva sotto è dura o imprecisa. La consiglia [Weber](https://amer.weber.com/en-us/blogs/burning-questions/how-to-control-the-temperature-of-your-charcoal-grill) |
+| **Tutte e due** | Quella che serve di più | Dove la metti tu | Se non vuoi vincoli |
+
+La presa ferma si muove solo quando l'altra non basta, per esempio per arrivare a 200 °C. In quel caso la scheda avvisa.
+
+### Cambiare strategia durante la cottura
+
+<img src="../images/it/strategia.png" alt="Passaggio alla strategia Weber a cottura avviata" width="320" align="right">
+
+Scegli la nuova strategia nella scheda. BBQ Pilot calcola dove mettere **entrambe** le prese per restare vicino
+all'obiettivo e te lo dice con **Imposta le prese**. Muovile una subito dopo l'altra e premi **Fatto, le ho mosse**.
+Nelle cotture simulate il passaggio sposta la temperatura di pochi gradi.
+
+Se il BBQ si sta ancora scaldando, il consiglio arriva quando si avvicina all'obiettivo: prima serve tutta l'aria.
+
+A fine cottura il diario mostra, per ogni strategia usata almeno 10 minuti, durata, tempo nella fascia e mosse. Per un
+confronto onesto usa la stessa strategia per tutta la cottura e ripeti la prova: vento e carbone contano molto.
+
+Nelle automazioni si usa `select.bbq_strategia_delle_prese`, con i valori `bottom`, `bottom_open`, `weber` e `both`.
+
+<br clear="right">
+
+### Che cosa dicono le guide
 
 Le guide Weber non sono tutte uguali: per il
 [Master-Touch Plus](https://anz.weber.com/blogs/grill-skills/master-touch-plus-low-and-slow-cooking) si porta la leva
@@ -19,8 +43,6 @@ sotto sulla posizione per affumicare e poi si regola quella sopra; con il
 [metodo snake](https://anz.weber.com/blogs/grill-skills/57cm-kettle-charcoal-barbecue-setup-low-and-slow-cooking-snake-method)
 si chiude a metà quella sopra. Chi regola da sotto parla di aperture minime:
 [3–4,5 mm](https://tvwbb.com/threads/22.58598) sui BBQ One-Touch per circa 120 °C.
-
-Scegli un modo e mantienilo per tutta la cottura: è più facile capire l'effetto di ogni mossa.
 
 ## Quanto vale ogni posizione
 

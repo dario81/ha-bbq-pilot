@@ -5,13 +5,37 @@
 Air comes in from below, feeds the charcoal and goes out at the top. It has to pass both vents, so the most closed one
 decides: with the top vent at a quarter, for example, opening the bottom one beyond half hardly changes anything.
 
-## Three ways, all of them good
+## The strategies
 
-| Vent to regulate | How it works | Who suggests it |
-|---|---|---|
-| **The bottom one** (initial choice) | The top one stays still, open or at a quarter. The bottom one moves by very little | Many kettle enthusiasts |
-| **The top one** | The bottom one stays open. The top one works between a quarter and an eighth | [Weber](https://amer.weber.com/en-us/blogs/burning-questions/how-to-control-the-temperature-of-your-charcoal-grill) |
-| **Both** | Whichever helps most is moved | |
+You choose them in the card, below the two vents.
+
+| Strategy | Vent that is regulated | The other vent | When to choose it |
+|---|---|---|---|
+| **Bottom vent, with the top at 1/4** (initial choice) | Bottom, by very little | Top still at 1/4 | Low & slow, if you have a hand for small touches |
+| **Bottom vent, with the top open** | Bottom, by very little | Top fully open | If you want the smoke to leave freely. It is the most common one in forums |
+| **Weber: top vent, with the bottom open** | Top, between 1/4 and 1/8 for low & slow | Bottom fully open | If the bottom lever is stiff or imprecise. [Weber](https://amer.weber.com/en-us/blogs/burning-questions/how-to-control-the-temperature-of-your-charcoal-grill) suggests it |
+| **Both vents** | Whichever helps most | Where you put it | If you don't want constraints |
+
+The still vent moves only when the other one isn't enough, for example to reach 200 °C. The card tells you when that is so.
+
+### Changing strategy during a cook
+
+<img src="../images/en/strategia.png" alt="Changing to the Weber strategy during a cook" width="320" align="right">
+
+Choose the new strategy in the card. BBQ Pilot works out where to put **both** vents to stay close to the target, and
+tells you with **Set the vents**. Move them one right after the other and press **Done, I moved them**. In simulated cooks
+the change moves the temperature by a few degrees.
+
+If the grill is still heating up, the advice comes when it gets close to the target: before that it needs all the air.
+
+At the end the diary shows, for each strategy used for at least 10 minutes, its length, time in the range and moves. For
+a fair comparison use the same strategy for a whole cook and repeat the test: wind and charcoal matter a lot.
+
+In automations use `select.bbq_vent_strategy`, with the values `bottom`, `bottom_open`, `weber` and `both`.
+
+<br clear="right">
+
+### What the guides say
 
 Weber's guides are not all the same: for the
 [Master-Touch Plus](https://anz.weber.com/blogs/grill-skills/master-touch-plus-low-and-slow-cooking) the bottom lever
@@ -19,8 +43,6 @@ goes to the smoking position and then the top vent is regulated; with the
 [snake method](https://anz.weber.com/blogs/grill-skills/57cm-kettle-charcoal-barbecue-setup-low-and-slow-cooking-snake-method)
 the top vent is closed halfway. Those who regulate from below talk about tiny openings:
 [3–4.5 mm](https://tvwbb.com/threads/22.58598) on One-Touch kettles for about 120 °C.
-
-Choose one way and keep it for the whole cook: it is easier to understand the effect of each move.
 
 ## What each position is worth
 

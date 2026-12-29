@@ -25,7 +25,7 @@ one connection at a time: keep the manufacturer's app closed.
 
 1. Light the charcoal and set the vents.
 2. Tell the card the real position of both vents: the advice starts from there. If you don't know where to begin, read
-   [how to set the vents](vents.md).
+   [how to set the vents](vents.md). Choose the strategy too: you can change it during the cook.
 3. Press **Start the cook**, then put the meat on, with the probe in the middle of the thickest part, away from bone and fat.
 
 If the grill is still cold, advice comes after about ten minutes of readings.
@@ -42,6 +42,7 @@ matters is that the card knows how they really are.
 |---|---|
 | All good | Nothing |
 | Open the vents, Close the vents | Move them to the positions shown |
+| Set the vents | Move both of them where shown: the strategy you chose needs them that way |
 | Wait | You have just moved the vents or closed the lid: it takes about 15 minutes to see the effect |
 | Lid open | Close it: advice starts again by itself |
 | Heating up | Nothing, it is already rising |

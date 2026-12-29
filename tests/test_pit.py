@@ -5,10 +5,8 @@ from __future__ import annotations
 import pytest
 
 from custom_components.bbq_pilot.engine.pit import (
-    BOTH,
-    BOTTOM,
     GRILLS,
-    TOP,
+    STRATEGIES,
     Pit,
     Vents,
     advise,
@@ -22,21 +20,31 @@ WEBER = GRILLS["weber_master_touch"]
 
 
 def cook(
-    target=110.0, hours=8, lids=(), follow=True, learnt=None, regulate=BOTTOM, vents=(1, 0.25), **options
+    target=110.0,
+    hours=8,
+    lids=(),
+    follow=True,
+    learnt=None,
+    strategy="bottom",
+    vents=(1, 0.25),
+    switch=None,
+    **options,
 ):
     """Cook doing what is advised. Return everything that happened, by minute."""
     kettle = Kettle(**options)
     kettle.run(900)
     kettle.bottom, kettle.top = vents
-    pit = Pit(WEBER, Vents(*vents), kettle.outside, learnt=learnt, regulate=regulate)
+    pit = Pit(WEBER, Vents(*vents), kettle.outside, learnt=learnt, strategy=strategy)
     story = []
     for minute in range(hours * 60):
         now = minute * 60.0
+        if switch and minute == switch[0]:
+            pit.strategy = switch[1]
         if minute in lids:
             kettle.lid = 90
         pit.read(now, kettle.reading)
         advice = advise(pit, target)
-        moved = advice.action in ("open", "close", "fuel") and advice.vents != pit.vents
+        moved = advice.action in ("open", "close", "change", "fuel") and advice.vents != pit.vents
         if follow and moved:
             kettle.bottom, kettle.top = advice.vents.bottom, advice.vents.top
             pit.move(now, advice.vents)
@@ -62,12 +70,11 @@ def inside(story, target=110.0, start=90, width=10.0) -> float:
     ],
     ids=["mild", "winter", "summer", "strong", "wind"],
 )
-@pytest.mark.parametrize(
-    ("regulate", "vents"), [(BOTTOM, (1, 0.25)), (BOTTOM, (1, 1)), (TOP, (1, 1)), (BOTH, (1, 1))]
-)
-def test_low_and_slow(options, regulate, vents) -> None:
+@pytest.mark.parametrize("vents", [(1, 1), (0.25, 0.25)], ids=["open", "quarter"])
+@pytest.mark.parametrize("strategy", STRATEGIES)
+def test_low_and_slow(options, strategy, vents) -> None:
     """The temperature stays where it is wanted, with few moves."""
-    story, _ = cook(charcoal=5, regulate=regulate, vents=vents, **options)
+    story, _ = cook(charcoal=5, strategy=strategy, vents=vents, **options)
     assert inside(story) > 0.85
     assert sum(moved for *_, moved in story) <= 16
     assert max(air for minute, air, _, _ in story if minute > 60) < 130
@@ -80,8 +87,30 @@ def test_one_vent_stays_still() -> None:
     moves = [(before[2], after[2]) for before, after in zip(story, story[1:], strict=False) if before[3]]
     assert moves
     assert all(advice.vents.top == 0.25 for advice, _ in moves)
-    story, _ = cook(charcoal=5, vents=(1, 0.5), regulate=TOP)
+    story, _ = cook(charcoal=5, vents=(1, 0.5), strategy="weber")
     assert all(advice.vents.bottom == 1 for _, _, advice, moved in story if moved)
+
+
+@pytest.mark.parametrize("after", STRATEGIES)
+@pytest.mark.parametrize("before", STRATEGIES)
+def test_change_of_strategy(before, after) -> None:
+    """In the middle of a cook the vents go where they have to, and it stays as warm as before."""
+    story, pit = cook(charcoal=5, vents=(1, 1), strategy=before, switch=(200, after))
+    told = [minute for minute, _, advice, _ in story if advice.action == "change" and minute >= 200]
+    if (still := pit.still) is not None:
+        assert (pit.vents.bottom if after == "weber" else pit.vents.top) == still
+    if after == before or after == "both":
+        assert not told
+    assert len(told) <= 1  # Done once, it isn't asked again
+    assert all(abs(air - 110) <= 13 for minute, air, *_ in story if 200 <= minute <= 320)
+
+
+def test_hot_cook() -> None:
+    """When one vent can't make it hot enough, the strategy gives way."""
+    story, _ = cook(target=200, hours=3, charcoal=5)
+    assert any(advice.vents.top > 0.25 for *_, advice, _ in story)
+    assert inside(story, 200, width=15) > 0.8
+    assert not story[-1][2].fits
 
 
 @pytest.mark.parametrize(

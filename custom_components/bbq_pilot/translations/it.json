@@ -18,15 +18,13 @@
           "probes": "Sonde",
           "outside": "Temperatura esterna",
           "notify": "Chi avvisare",
-          "band": "Tolleranza",
-          "regulate": "Presa da regolare"
+          "band": "Tolleranza"
         },
         "data_description": {
           "probes": "I sensori di temperatura di tutti i tuoi termometri, quanti vuoi e di qualsiasi marca. Che cosa misura ognuno si sceglie a ogni cottura.",
           "outside": "Facoltativa: un sensore o un servizio meteo. Migliora la previsione del BBQ.",
           "notify": "I telefoni con l'app di Home Assistant ricevono anche i pulsanti per rispondere.",
-          "band": "Quanto il BBQ può allontanarsi dall'obiettivo prima di toccare le prese.",
-          "regulate": "Quale presa segue la temperatura. L'altra resta dove la metti, e si muove solo se non basta."
+          "band": "Quanto il BBQ può allontanarsi dall'obiettivo prima di toccare le prese."
         }
       }
     },
@@ -43,15 +41,13 @@
           "probes": "Sonde",
           "outside": "Temperatura esterna",
           "notify": "Chi avvisare",
-          "band": "Tolleranza",
-          "regulate": "Presa da regolare"
+          "band": "Tolleranza"
         },
         "data_description": {
           "probes": "I sensori di temperatura di tutti i tuoi termometri, quanti vuoi e di qualsiasi marca. Che cosa misura ognuno si sceglie a ogni cottura.",
           "outside": "Facoltativa: un sensore o un servizio meteo. Migliora la previsione del BBQ.",
           "notify": "I telefoni con l'app di Home Assistant ricevono anche i pulsanti per rispondere.",
-          "band": "Quanto il BBQ può allontanarsi dall'obiettivo prima di toccare le prese.",
-          "regulate": "Quale presa segue la temperatura. L'altra resta dove la metti, e si muove solo se non basta."
+          "band": "Quanto il BBQ può allontanarsi dall'obiettivo prima di toccare le prese."
         }
       }
     },
@@ -88,7 +84,8 @@
               "remove": "Da togliere",
               "ready": "Pronta da servire",
               "short": "Sotto l'obiettivo",
-              "lost": "Sonda della carne persa"
+              "lost": "Sonda della carne persa",
+              "change": "Impostare le prese per la strategia"
             }
           }
         }
@@ -154,6 +151,15 @@
           "75": "3/4",
           "88": "7/8",
           "100": "Tutta aperta"
+        }
+      },
+      "strategy": {
+        "name": "Strategia delle prese",
+        "state": {
+          "bottom": "Presa sotto, con sopra a 1/4",
+          "bottom_open": "Presa sotto, con sopra aperta",
+          "weber": "Weber: presa sopra, con sotto aperta",
+          "both": "Tutte e due"
         }
       },
       "probe": {
@@ -305,7 +311,8 @@
           "lid": "Coperchio aperto",
           "heating": "Si sta scaldando",
           "fuel": "Aggiungi carbone",
-          "hot": "Troppo caldo, aspetta"
+          "hot": "Troppo caldo, aspetta",
+          "change": "Imposta le prese per la strategia"
         }
       },
       "core": {
@@ -367,13 +374,6 @@
         "kettle": "Altro BBQ a sfera (kettle)",
         "smoker": "Affumicatore verticale (smoker)",
         "kamado": "Kamado"
-      }
-    },
-    "regulate": {
-      "options": {
-        "bottom": "Quella sotto, con quella sopra ferma",
-        "top": "Quella sopra, con quella sotto aperta (consigliato da Weber)",
-        "both": "Tutte e due"
       }
     }
   },

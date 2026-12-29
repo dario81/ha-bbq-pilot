@@ -12,7 +12,7 @@ from typing import Any
 
 from .cuts import CUTS, Cut
 from .meat import Fit, Forecast, Rest, fit, forecast, rest, stalled
-from .pit import BOTTOM, GRILLS, Advice, Pit, Vents, advise
+from .pit import GRILLS, USUAL, Advice, Pit, Vents, advise
 
 PIT = "pit"
 OFF = "off"
@@ -112,10 +112,10 @@ class Session:
         vents: tuple[float, float] = (1.0, 1.0),
         learnt: tuple[float, float] | None = None,
         band: float = 8.0,
-        regulate: str = BOTTOM,
+        strategy: str = USUAL,
     ) -> Session:
         """Begin a cook. `learnt` is what `carry_on` gave after the last one."""
-        pit = Pit(GRILLS[grill], Vents(*vents), outside, learnt=learnt, regulate=regulate)
+        pit = Pit(GRILLS[grill], Vents(*vents), outside, learnt=learnt, strategy=strategy)
         session = cls(pit, target, band)
         session.log.append(
             [
@@ -127,7 +127,7 @@ class Session:
                 list(vents),
                 list(learnt) if learnt else None,
                 band,
-                regulate,
+                strategy,
             ]
         )
         return session
@@ -136,7 +136,7 @@ class Session:
     def replay(cls, log: Iterable[list[Any]]) -> Session:
         """The same cook again, from its log."""
         entries = iter(log)
-        time, _, grill, target, outside, vents, learnt, band, *regulate = next(entries)
+        time, _, grill, target, outside, vents, learnt, band, *strategy = next(entries)
         session = cls.start(
             time,
             grill,
@@ -145,7 +145,7 @@ class Session:
             tuple(vents),
             tuple(learnt) if learnt else None,
             band,
-            *regulate,
+            *strategy,
         )
         session.replaying = True
         last = time
@@ -228,6 +228,11 @@ class Session:
         """The vents were moved."""
         self.pit.move(time, Vents(bottom, top))
         self.log.append([time, "vents", bottom, top])
+
+    def strategy(self, time: float, strategy: str) -> None:
+        """The vents are going to be used in another way."""
+        self.pit.strategy = strategy
+        self.log.append([time, "strategy", strategy])
 
     def outside(self, time: float, temperature: float) -> None:
         """The weather changed."""
@@ -364,6 +369,7 @@ class Session:
             if self.advice.action != before and self.advice.action in (
                 "open",
                 "close",
+                "change",
                 "fuel",
                 "lid",
             ):

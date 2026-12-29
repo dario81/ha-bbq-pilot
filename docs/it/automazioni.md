@@ -12,9 +12,10 @@ li trovi nella pagina dell'integrazione.
 | `switch.bbq_cottura_in_corso` | Inizia e termina la cottura |
 | `sensor.bbq_temperatura` | Temperatura letta dalla sonda del BBQ |
 | `sensor.bbq_previsione_tra_30_minuti` | Dove sarà tra mezz'ora se non tocchi nulla |
-| `sensor.bbq_consiglio` | `hold`, `open`, `close`, `wait`, `lid`, `heating`, `fuel`, `hot`. Attributi: posizioni consigliate `bottom` e `top` (0–100), temperatura prevista se lo segui `if_followed`, minuti prima di uscire dalla fascia `leaves_range_in` |
+| `sensor.bbq_consiglio` | `hold`, `open`, `close`, `wait`, `lid`, `heating`, `fuel`, `hot`, `change`. Attributi: posizioni consigliate `bottom` e `top` (0–100), temperatura prevista se lo segui `if_followed`, minuti prima di uscire dalla fascia `leaves_range_in` |
 | `number.bbq_obiettivo_del_bbq` | Temperatura da mantenere |
 | `select.bbq_presa_sotto`, `select.bbq_presa_sopra` | Posizione attuale delle prese |
+| `select.bbq_strategia_delle_prese` | Strategia: `bottom`, `bottom_open`, `weber`, `both` |
 | `button.bbq_prese_mosse_come_consigliato` | Segna le prese nella posizione consigliata |
 | `event.bbq_avviso` | L'ultimo avviso |
 
@@ -42,6 +43,7 @@ quando servono. Lo stesso avviso non si ripete prima di 10 minuti.
 | Tipo | Quando |
 |---|---|
 | `open`, `close` | Le prese vanno aperte o chiuse |
+| `change` | Le prese vanno messe come vuole la strategia scelta |
 | `fuel` | Il carbone sembra finire |
 | `lid` | Il coperchio è aperto |
 | `lost_pit`, `lost` | La sonda del BBQ, o di una carne, non risponde da 5 minuti |

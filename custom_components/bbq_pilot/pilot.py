@@ -24,7 +24,6 @@ from .const import (
     CONF_NOTIFY,
     CONF_OUTSIDE,
     CONF_PROBES,
-    CONF_REGULATE,
     DEFAULT_BAND,
     DEFAULT_TARGET,
     DOMAIN,
@@ -32,7 +31,7 @@ from .const import (
     USUAL_OUTSIDE,
 )
 from .engine.cuts import CUTS, Cut
-from .engine.pit import BOTTOM, GRILLS, Advice, carry_on
+from .engine.pit import GRILLS, STRATEGIES, USUAL, Advice, carry_on
 from .engine.session import OFF, PIT, Event, Joint, Session
 from .notifications import async_notify
 
@@ -67,6 +66,7 @@ class Pilot:
         self.device_id = ""  # Of the grill, for the places of the meat
         self.target = DEFAULT_TARGET
         self.vents = (1.0, 1.0)
+        self.strategy = USUAL
         self.jobs: dict[str, str] = {}
         self.meats: dict[str, dict[str, Any]] = {}
         self.learnt: tuple[float, float] | None = None
@@ -87,6 +87,7 @@ class Pilot:
         data = await self._store.async_load() or {}
         self.target = data.get("target", DEFAULT_TARGET)
         self.vents = tuple(data.get("vents", (1.0, 1.0)))
+        self.strategy = data["strategy"] if data.get("strategy") in STRATEGIES else USUAL
         self.learnt = tuple(data["learnt"]) if data.get("learnt") else None
         self.meats = {key: meat for key, meat in data.get("meats", {}).items() if key in self.places}
         # At first: one for the grill, and the others each in its own meat
@@ -105,7 +106,6 @@ class Pilot:
             else:
                 now = self._now()
                 self.session.band = self.entry.options.get(CONF_BAND, DEFAULT_BAND)
-                self.session.pit.regulate = self.entry.options.get(CONF_REGULATE, BOTTOM)
                 for probe in list(self.session.jobs):
                     if probe not in self.probes:
                         self.session.assign(now, probe, OFF)
@@ -119,6 +119,7 @@ class Pilot:
         return {
             "target": self.target,
             "vents": list(self.vents),
+            "strategy": self.strategy,
             "jobs": dict(self.jobs),
             "meats": {key: dict(meat) for key, meat in self.meats.items()},
             "learnt": list(self.learnt) if self.learnt else None,
@@ -256,7 +257,7 @@ class Pilot:
                 self.vents,
                 self.learnt,
                 self.entry.options.get(CONF_BAND, DEFAULT_BAND),
-                self.entry.options.get(CONF_REGULATE, BOTTOM),
+                self.strategy,
             )
             for place in self.meats:
                 self._put(now, place)
@@ -283,6 +284,31 @@ class Pilot:
             await self._diary.async_save({"cooks": self.diary})
             await self._done()
 
+    @staticmethod
+    def _strategies(session: Session, now: float, reached: float | None) -> list[dict[str, Any]]:
+        """How each way to use the vents went, to compare them."""
+        changes = [(session.log[0][0], session.log[0][8] if len(session.log[0]) > 8 else USUAL)]
+        changes += [(entry[0], entry[2]) for entry in session.log if entry[1] == "strategy"]
+        result = []
+        for (since, name), (until, _) in zip(changes, [*changes[1:], (now, "")], strict=True):
+            if until - since < 600:
+                continue  # Only passing by
+            air = [
+                value
+                for time, value in session.air
+                if reached is not None and max(since, reached) <= time < until
+            ]
+            near = sum(abs(value - session.target) <= session.band for value in air)
+            result.append(
+                {
+                    "strategy": name,
+                    "minutes": round((until - since) / 60),
+                    "in_range": round(100 * near / len(air)) if air else None,
+                    "moves": sum(entry[1] == "vents" and since <= entry[0] < until for entry in session.log),
+                }
+            )
+        return result
+
     def _page(self, session: Session, begun: float, now: float) -> dict[str, Any]:
         """What is worth remembering of a cook."""
 
@@ -304,6 +330,7 @@ class Pilot:
             if steady
             else None,
             "moves": len(moves),
+            "strategies": self._strategies(session, now, reached),
             "outside": session.pit.outside,
             "meats": [
                 {
@@ -360,6 +387,15 @@ class Pilot:
             )
             if self.session:
                 self.session.vents(self._now(), *self.vents)
+            await self._done()
+
+    async def async_strategy(self, strategy: str) -> None:
+        """Use the vents in another way, also in the middle of a cook."""
+        async with self._lock:
+            if strategy != self.strategy:
+                self.strategy = strategy
+                if self.session:
+                    self.session.strategy(self._now(), strategy)
             await self._done()
 
     async def async_follow(self) -> None:

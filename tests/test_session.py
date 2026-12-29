@@ -55,7 +55,7 @@ def test_two_meats_and_probes_that_change() -> None:
             # The new probe is somewhere else, but the forecast still holds
             assert cook.joints["pork"].plan.remove_in == pytest.approx(before.remove_in, rel=0.35)
         advice = cook.advice
-        if advice and advice.action in ("open", "close") and advice.vents != cook.pit.vents:
+        if advice and advice.action in ("open", "close", "change") and advice.vents != cook.pit.vents:
             kettle.bottom, kettle.top = advice.vents.bottom, advice.vents.top
             cook.vents(now, kettle.bottom, kettle.top)
         for event in cook.events:
@@ -90,9 +90,9 @@ def test_two_meats_and_probes_that_change() -> None:
     assert again.pit.vents == cook.pit.vents
     assert again.joints["pork"].phase == READY
     assert again.events == []
-    # Also a cook that was started before the vent to regulate could be chosen
+    # Also a cook that was started before the strategy could be chosen
     old = Session.replay([cook.log[0][:8], *cook.log[1:50]])
-    assert old.pit.regulate == "bottom"
+    assert old.pit.strategy == "bottom"
 
 
 def test_many_probes() -> None:

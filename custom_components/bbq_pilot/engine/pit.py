@@ -23,7 +23,27 @@ LOOK = 30  # Minutes ahead that are told
 
 # Which vent follows the temperature, while the other one stays where it is
 BOTTOM, TOP, BOTH = "bottom", "top", "both"
-REGULATE = (BOTTOM, TOP, BOTH)
+
+
+@dataclass(frozen=True, slots=True)
+class Strategy:
+    """A way to use the two vents."""
+
+    regulate: str
+    still: float | None = None  # Where the other vent stays
+
+
+STRATEGIES = {
+    # The bottom vent moves by a hair, the top one is a quarter open
+    "bottom": Strategy(BOTTOM, 0.25),
+    # The same with the top one open: smoke never stagnates
+    "bottom_open": Strategy(BOTTOM, 1.0),
+    # What Weber suggests
+    "weber": Strategy(TOP, 1.0),
+    # Whichever helps most
+    "both": Strategy(BOTH),
+}
+USUAL = "bottom"
 
 # Half the opening gives much more than half the heat. With this curve a kettle
 # gets as hot as Weber says with the top vent fully open, half, a quarter and an
@@ -115,7 +135,7 @@ class Pit:
     outside: float = 15.0
     # Strength found in the cooks before, and how far off it can be
     learnt: tuple[float, float] | None = None
-    regulate: str = BOTTOM
+    strategy: str = USUAL
     time: float | None = None
     begun: float = 0.0
     aim: float = 0.0  # The temperature that is wanted
@@ -254,6 +274,19 @@ class Pit:
             self.best = [*self.best[-11:], (time, self.settles(Vents(1.0, 1.0)))]
 
     @property
+    def regulate(self) -> str:
+        """Which vent follows the temperature."""
+        return STRATEGIES[self.strategy].regulate
+
+    @property
+    def still(self) -> float | None:
+        """Where the other vent has to stay."""
+        if (place := STRATEGIES[self.strategy].still) is None:
+            return None
+        steps = self.grill.top if self.regulate == BOTTOM else self.grill.bottom
+        return min(steps, key=lambda step: abs(step - place))
+
+    @property
     def widest(self) -> Vents:
         """As open as they get, without touching the vent that stays still."""
         return Vents(1.0, max(self.vents.top, 0.25) if self.regulate == BOTTOM else 1.0)
@@ -318,7 +351,8 @@ class Advice:
     """What to do now, and why."""
 
     # hold, close, open, wait, lid, heating, fuel (it needs charcoal),
-    # hot (it has too much, and the vents can't help)
+    # hot (it has too much, and the vents can't help),
+    # change (put both vents as the strategy wants)
     action: str
     vents: Vents  # Where to put them: the present ones when there's nothing to do
     now: float
@@ -326,6 +360,7 @@ class Advice:
     then: float  # In half an hour, following the advice
     leaves_in: int | None  # Minutes until it leaves the range, touching nothing
     curve: tuple[float, ...]  # The next minutes, touching nothing
+    fits: bool  # Whether the strategy can keep this target with one vent
 
 
 SETTLE = 600.0  # Seconds of readings before the first advice, while still cold
@@ -363,15 +398,35 @@ def _positions(grill: Grill, now: Vents, wide: bool) -> Sequence[Vents]:
     )
 
 
-def _enough(pit: Pit, target: float, slack: float) -> bool:
-    """Whether the vent that is regulated can do it alone, wherever it is now."""
-    if pit.regulate == BOTH:
-        return False
+def _range(pit: Pit, still: float) -> list[Vents]:
+    """All the positions of the vent that is regulated, with the other one there."""
     if pit.regulate == BOTTOM:
-        least, most = Vents(pit.grill.bottom[1], pit.vents.top), Vents(1.0, pit.vents.top)
-    else:
-        least, most = Vents(pit.vents.bottom, max(0.125, pit.grill.top[0])), Vents(pit.vents.bottom, 1.0)
+        return [Vents(step, still) for step in pit.grill.bottom if step > 0]
+    return [Vents(still, step) for step in pit.grill.top if step >= 0.125]
+
+
+def _enough(pit: Pit, target: float, slack: float, still: float) -> bool:
+    """Whether the vent that is regulated can do it alone, with the other one there."""
+    least, *_, most = _range(pit, still)
     return pit.settles(least) <= target + slack and pit.settles(most) >= target - slack
+
+
+def _change(pit: Pit, target: float, band: float, curve: Sequence[float]) -> Vents | None:
+    """Where to put both vents, when the still one isn't where the strategy wants it."""
+    still = pit.still
+    known = pit.time - pit.begun
+    place = pit.vents.top if pit.regulate == BOTTOM else pit.vents.bottom
+    if still is None or abs(place - still) < 0.02 or known < HURRY:
+        return None
+    # While it heats up it needs all the air, and for hot cooks one vent isn't enough
+    if max(pit.temperature, *curve) < target - band or not _enough(pit, target, band / 2, still):
+        return None
+
+    def away(vents: Vents) -> float:
+        late = pit.ahead(HORIZON, vents)[9:]
+        return sum((value - target) ** 2 for value in late) / len(late)
+
+    return min(_range(pit, still), key=away)
 
 
 def advise(pit: Pit, target: float, band: float = 8.0) -> Advice:
@@ -398,9 +453,11 @@ def advise(pit: Pit, target: float, band: float = 8.0) -> Advice:
     outside = [index + 1 for index, value in enumerate(curve) if abs(value - target) > band]
     leaves = outside[0] if outside and abs(now - target) <= band else None
 
+    fits = pit.still is None or _enough(pit, target, band / 2, pit.still)
+
     def answer(action: str, vents: Vents | None = None) -> Advice:
         then = pit.ahead(LOOK, vents)[-1] if vents else soon
-        return Advice(action, vents or pit.vents, now, soon, then, leaves, tuple(curve))
+        return Advice(action, vents or pit.vents, now, soon, then, leaves, tuple(curve), fits)
 
     if pit.lid is not None:
         return answer("lid")
@@ -408,14 +465,18 @@ def advise(pit: Pit, target: float, band: float = 8.0) -> Advice:
     far = max(abs(value - target) for value in curve[9:])
     urgent = far > 3 * band or max(curve[:20]) > target + 2.5 * band
     options = _positions(pit.grill, pit.vents, urgent and max(curve) > target + 2.5 * band)
-    alone = _enough(pit, target, band / 2)
+    place = pit.vents.top if pit.regulate == BOTTOM else pit.vents.bottom
+    alone = pit.regulate != BOTH and _enough(pit, target, band * 0.75, place)
     if alone:
         still = "top" if pit.regulate == BOTTOM else "bottom"
-        options = [move for move in options if getattr(move, still) == getattr(pit.vents, still)]
+        options = [move for move in options if getattr(move, still) == place]
     paths = {vents: pit.ahead(HORIZON, vents) for vents in options}
     best = min(options, key=lambda vents: cost(paths[vents], vents))
     holding = cost(curve, pit.vents)
 
+    starves = pit.starving is not None and pit.time - pit.starving >= 600 and now < target + band
+    if not starves and (change := _change(pit, target, band, curve)):
+        return answer("change", change)
     if far <= band:
         return answer("hold")
     # The first minutes don't tell enough
@@ -423,7 +484,7 @@ def advise(pit: Pit, target: float, band: float = 8.0) -> Advice:
     if now < target + band and known < (SETTLE if now < target - 25 else HURRY):
         return answer("heating" if now < target - band else "hold")
     # Not enough lit charcoal: more air isn't going to help, or not for long
-    if pit.starving is not None and pit.time - pit.starving >= 600 and now < target + band:
+    if starves:
         more = Vents(max(pit.vents.bottom, 0.5), pit.widest.top)
         meager = airflow(pit.grill, pit.vents) < 0.85 * airflow(pit.grill, more)
         return answer("fuel", more if meager else None)
@@ -462,4 +523,15 @@ def carry_on(pit: Pit, strength: float, sure: float) -> tuple[float, float]:
     return mean, max(12.0, sqrt(1 / (weight + before)) * 1.2)
 
 
-__all__ = ["GRILLS", "Advice", "Grill", "Pit", "Vents", "advise", "airflow", "carry_on"]
+__all__ = [
+    "GRILLS",
+    "STRATEGIES",
+    "USUAL",
+    "Advice",
+    "Grill",
+    "Pit",
+    "Vents",
+    "advise",
+    "airflow",
+    "carry_on",
+]

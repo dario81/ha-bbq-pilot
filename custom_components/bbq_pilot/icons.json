@@ -28,6 +28,9 @@
       "top_vent": {
         "default": "mdi:arrow-up-bold-circle"
       },
+      "strategy": {
+        "default": "mdi:strategy"
+      },
       "probe": {
         "default": "mdi:thermometer-probe"
       },

@@ -13,7 +13,7 @@ estimates four things that can't be measured directly:
 - what the vents don't explain, such as wind or charcoal burning away.
 
 With these it works out the next hour for every possible position of the vents, and picks the one that stays closest
-to the target. It moves only the vent that you chose to regulate, as long as that is enough, and it avoids telling you to
+to the target. It moves only the vent that the chosen strategy regulates, as long as that is enough, and it avoids telling you to
 go straight back. What each position is worth is explained in [How to set the vents](vents.md). After a move it waits 15 minutes, unless the temperature is running away.
 
 **The outside temperature** matters because the fire heats up from there: with the same charcoal and the same vents,
@@ -38,10 +38,12 @@ cooks may go worse.
 
 | What | Result in simulations |
 |---|---|
-| Time within 10 °C of the target, following the advice and opening the lid twice | 90% in the typical cook, 69% in the worst |
-| Moves of the vents in 8 hours, regulating the bottom one | 4 in the typical cook, 13 at most |
-| Forecast of the grill at 30 minutes, touching nothing | typical error of 1.2 °C |
+| Time within 10 °C of the target, following the advice and opening the lid twice | about 90% in the typical cook, 77% in the worst |
+| Moves of the vents in 8 hours | 4 or 5 in the typical cook, 14 at most |
+| Forecast of the grill at 30 minutes, touching nothing | typical error between 1.1 and 1.4 °C |
 | When to take the meat off, from halfway through | error from 2 to 12% of the whole length |
+
+The four strategies give almost the same results in simulations: only the diary can tell which one is best on your grill.
 
 Known limits:
 

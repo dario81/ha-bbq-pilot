@@ -10,6 +10,10 @@ MESSAGES = {
             "The grill is heating up",
             "{now} °C now, {soon} °C in half an hour. {moves}Then wait 15 minutes.",
         ),
+        "change": (
+            "Vents: time to set your strategy",
+            "{now} °C now. {moves}Then wait 15 minutes.",
+        ),
         "fuel": (
             "The charcoal is running out",
             "{now} °C now, {target} °C wanted. {moves}Add lit charcoal.",
@@ -52,6 +56,10 @@ MESSAGES = {
         "close": (
             "Il BBQ si sta scaldando troppo",
             "Ora {now} °C, tra mezz'ora {soon} °C. {moves}Poi aspetta 15 minuti.",
+        ),
+        "change": (
+            "Prese: imposta la strategia scelta",
+            "Ora {now} °C. {moves}Poi aspetta 15 minuti.",
         ),
         "fuel": (
             "Il carbone sta finendo",

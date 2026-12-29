@@ -34,7 +34,7 @@ from .entity import PilotEntity
 from .pilot import Pilot, PilotEntry
 
 PARALLEL_UPDATES = 0
-ACTIONS = ["hold", "open", "close", "wait", "lid", "heating", "fuel", "hot"]
+ACTIONS = ["hold", "open", "close", "wait", "lid", "heating", "fuel", "hot", "change"]
 PHASES = [WAITING, ESTIMATING, COOKING, STALLED, NEARLY, REMOVE, RESTING, READY]
 
 
@@ -54,6 +54,7 @@ def _advice(pilot: Pilot, _: str | None) -> dict[str, Any]:
         "top": round(advice.vents.top * 100),
         "if_followed": round(advice.then, 1),
         "leaves_range_in": advice.leaves_in,
+        "strategy_fits": advice.fits,
     }
 
 

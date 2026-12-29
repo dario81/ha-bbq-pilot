@@ -14,6 +14,7 @@ PARALLEL_UPDATES = 0
 KINDS = [
     "open",
     "close",
+    "change",
     "fuel",
     "lid",
     "lost_pit",

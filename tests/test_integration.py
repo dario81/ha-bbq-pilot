@@ -79,7 +79,6 @@ async def test_config_flow(hass) -> None:
     await hass.async_block_till_done()
     entry = done["result"]
     assert (entry.title, entry.data, entry.options["band"]) == ("Weber", {"grill": "weber_master_touch"}, 6)
-    assert entry.options["regulate"] == "bottom"
 
     many = [f"sensor.p{index}" for index in range(9)]
     for probe in many:
@@ -139,7 +138,7 @@ async def test_whole_cook(hass, grill, freezer) -> None:
     titles = [call.data["title"] for call in sent]
     about = [title for title in titles if title.startswith("Picanha intera")]
     assert [title.split(": ")[1] for title in about] == ["ci siamo quasi", "togli adesso", "pronto"]
-    assert any(title.startswith("Il BBQ") for title in titles)
+    assert any(title.startswith("Prese: ") for title in titles)
     phase = hass.states.get(entity(hass, grill, "phase", "meat_1"))
     assert 57 < phase.attributes["highest"] < 65
 
@@ -150,6 +149,7 @@ async def test_whole_cook(hass, grill, freezer) -> None:
     (page,) = diary["cooks"]
     assert page["meats"][0]["cut"] == "picanha"
     assert page["moves"] >= 1
+    assert [way["strategy"] for way in page["strategies"]] == ["bottom"]
     assert grill.runtime_data.learnt
     log = await hass.services.async_call(
         DOMAIN,
@@ -188,6 +188,8 @@ async def test_changes_while_cooking(hass, grill, freezer) -> None:
     await choose(hass, grill, "bottom_vent", "25")
     await choose(hass, grill, "top_vent", "62")
     assert (pilot.session.pit.vents.bottom, pilot.session.pit.vents.top) == (0.25, 0.625)
+    await choose(hass, grill, "strategy", "weber")
+    assert (pilot.strategy, pilot.session.pit.strategy) == ("weber", "weber")
     await do(hass, "switch", "turn_on", entity(hass, grill, "wrapped", "meat_1"))
     assert pilot.joint("meat_1").wrapped
     # A thermometer that turns off
@@ -223,7 +225,7 @@ async def test_every_alert(hass, grill) -> None:
             await async_notify(pilot, Event(0, kind, meat), grill.options["notify"])
     await hass.async_block_till_done()
     # Moves of the vents are told only when there are some, and the lid never
-    assert len(sent) == 2 * (len(KINDS) - 3)
+    assert len(sent) == 2 * (len(KINDS) - 4)
     assert not any("{" in call.data["message"] + call.data["title"] for call in sent)
     # An old answer does no harm
     for action in ("vents.x.y", "remove.meat_9", "what", "remove"):

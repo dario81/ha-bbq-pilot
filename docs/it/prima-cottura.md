@@ -25,7 +25,7 @@ Bluetooth accettano un solo collegamento alla volta: tieni chiusa l'app del prod
 
 1. Accendi il carbone e sistema le prese.
 2. Indica nella scheda la posizione vera delle due prese: i consigli partono da lì. Se non sai da dove cominciare, leggi
-   [come regolare le prese d'aria](prese.md).
+   [come regolare le prese d'aria](prese.md). Scegli anche la strategia: potrai cambiarla durante la cottura.
 3. Premi **Avvia la cottura**, poi metti la carne con la sonda al centro della parte più spessa, lontano dall'osso e dal grasso.
 
 Se il BBQ è ancora freddo, i consigli arrivano dopo una decina di minuti di letture.
@@ -42,6 +42,7 @@ solo che la scheda sappia come stanno davvero.
 |---|---|
 | Va bene così | Niente |
 | Apri le prese, Chiudi le prese | Portale alle posizioni indicate |
+| Imposta le prese | Porta entrambe dove indicato: servono così per la strategia scelta |
 | Aspetta | Hai appena mosso le prese o chiuso il coperchio: servono circa 15 minuti per vedere l'effetto |
 | Coperchio aperto | Chiudilo: i consigli riprendono da soli |
 | Si sta scaldando | Niente, sta già salendo |

@@ -18,7 +18,7 @@ already in Home Assistant.
 ## What it does
 
 - **Grill temperature**: it suggests the one that suits the cut, forecasts where it will be in half an hour and advises
-  how far to move the vents. You choose whether to regulate the bottom one, the top one or both. It recognises an open lid and warns you when the charcoal seems to be running out.
+  how far to move the vents. It has four strategies, and you can change them even during a cook. It recognises an open lid and warns you when the charcoal seems to be running out.
 - **Meat**: when to take it off, with a margin, at what temperature, how long to rest it and when to serve it.
 - **As many probes as you want**, even from different thermometers. At every cook you choose what each one measures: the grill or a piece of meat.
 - **78 cuts ready to use**, from American low & slow to grilling, plus a free one. [Full list](docs/en/cuts.md)
@@ -62,10 +62,9 @@ accurate.
 | Probes | The temperature sensors of all your thermometers. What each one measures is chosen at every cook |
 | Outside temperature | Optional: a sensor or a weather service. Without it, 15 °C is assumed |
 | Who to alert | Optional. Phones with the Home Assistant app also get buttons to answer |
-| Vent to regulate | The bottom one (initial choice), the top one or both. The other one stays where you put it, and moves only when that isn't enough |
 | Tolerance | How far the grill can be from the target before you get advice, from 4 to 20 °C. It starts at 8 °C |
 
-You can change probes, alerts, the vent to regulate and the tolerance at any time, even during a cook, with the gear of the integration.
+You can change probes, alerts and tolerance at any time, even during a cook, with the gear of the integration.
 
 ## The card
 

@@ -18,6 +18,7 @@ from homeassistant.loader import async_get_integration
 
 from .const import DOMAIN
 from .engine.cuts import CUTS
+from .engine.pit import STRATEGIES
 from .engine.session import PIT, Joint
 from .pilot import Pilot
 
@@ -115,6 +116,8 @@ def snapshot(pilot: Pilot) -> dict[str, Any]:
         "target": pilot.target,
         "band": session.band if session else pilot.entry.options.get("band"),
         "vents": list(pilot.vents),
+        "strategy": pilot.strategy,
+        "strategies": list(STRATEGIES),
         "positions": [list(pilot.grill.bottom), list(pilot.grill.top)],
         "temperature": pilot.temperature(PIT),
         "places": pilot.places,
@@ -147,6 +150,7 @@ def snapshot(pilot: Pilot) -> dict[str, Any]:
             "soon": advice.soon,
             "then": advice.then,
             "leaves_in": advice.leaves_in,
+            "fits": advice.fits,
             "curve": [
                 [round(last + minute * 60), round(value, 1)]
                 for minute, value in enumerate(advice.curve)

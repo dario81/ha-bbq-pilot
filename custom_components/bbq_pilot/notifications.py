@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 
 ANSWERED = "mobile_app_notification_action"
 URGENT = {"remove", "nearly", "fuel", "lost", "lost_pit"}
-MOVES = {"open", "close", "fuel"}
+MOVES = {"open", "close", "change", "fuel"}
 AGAIN = 600.0  # Seconds before saying the same thing again
 
 
