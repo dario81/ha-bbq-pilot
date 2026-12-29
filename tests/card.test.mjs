@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { axis, fill, hours, language, lasts, order, vent } from "../custom_components/bbq_pilot/frontend/bbq-pilot-card.js";
+import { axis, fill, hours, language, lasts, order, short, vent } from "../custom_components/bbq_pilot/frontend/bbq-pilot-card.js";
 
 test("the advice names the vent to move", () => {
   const t = { open: "both", openOne: ["bottom, a touch", "bottom", "top, a touch", "top"], hold: "fine" };
@@ -10,6 +10,13 @@ test("the advice names the vent to move", () => {
   assert.equal(order(t, "open", [1, 0.125], [1, 0.1875]), "top, a touch");
   assert.equal(order(t, "open", [0.125, 0.25], [0.5, 1]), "both");
   assert.equal(order(t, "hold", [0.125, 0.25], [0.125, 0.25]), "fine");
+});
+
+test("names of the probes lose the words they share", () => {
+  assert.deepEqual(short(["IHT-2PB 1259 Temperature Probe 1", "IHT-2PB 1259 Temperature Probe 2", "iBBQ 94EC Temperature Probe 1"]), ["IHT-2PB 1259 · 1", "IHT-2PB 1259 · 2", "iBBQ 94EC · 1"]);
+  assert.deepEqual(short(["Probe 1", "Probe 2"]), ["Probe 1", "Probe 2"]);
+  assert.deepEqual(short(["Grill probe"]), ["Grill probe"]);
+  assert.deepEqual(short(["Left probe", "Left probe"]), ["Left probe", "Left probe"]);
 });
 
 test("durations", () => {

@@ -90,6 +90,13 @@ export const axis = (values, count = 3) => {
   return { from, to, steps: Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => from + i * step) };
 };
 
+/** The names of the probes without the words they all have, when what is left still tells them apart. */
+export const short = (names) => {
+  const words = names.map((name) => name.split(/\s+/)), common = (word) => words.every((list) => list.includes(word));
+  const cut = words.map((list) => list.map((word) => (common(word) ? "" : word)).join(" ").trim().replace(/\s{2,}/g, " · "));
+  return names.length > 1 && new Set(cut).size === names.length && cut.every((name) => /\p{L}{2}/u.test(name)) ? cut : names;
+};
+
 /** Round times of the day for an axis, not more than the space allows. */
 export const hours = (from, to, most = 5) => {
   const step = [900, 1800, 3600, 7200, 10800, 14400, 21600, 43200].find((n) => (to - from) / n <= most) ?? 86400;
@@ -106,7 +113,7 @@ const STYLE = `
 ha-card{overflow:hidden;color:var(--primary-text-color);font-size:15px;line-height:21px}
 .in{padding:16px;display:grid;gap:20px}
 
-.col{display:contents}.last{order:1}.full{order:2}.err.full{order:0}
+.left,.col{display:contents}.last{order:1}.full{order:2}.err.full{order:0}
 section{min-width:0;display:grid;gap:12px;align-content:start}
 h2{font-size:20px;line-height:26px;font-weight:600;margin:0}h3{font-size:16px;line-height:22px;font-weight:600;margin:0}
 .head,.line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.head>:first-child,.grow{flex:1 1 0;min-width:0}
@@ -136,7 +143,9 @@ select{padding:0 12px;width:100%;max-width:100%;text-overflow:ellipsis}select op
 .probe{display:grid;grid-template-columns:1fr auto minmax(120px,40%);align-items:center;gap:12px}.probe .v{font-weight:600;font-variant-numeric:tabular-nums}.probe .n{overflow-wrap:anywhere;line-height:19px}
 .page{padding:10px 0;border-top:1px solid var(--divider-color)}.err{color:var(--alarm)}
 details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;font-size:16px}
-@container (min-width:760px){.in{padding:24px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:32px}.col{display:grid;gap:28px;align-content:start;min-width:0}.head.all,.full{grid-column:1/-1}.huge{font-size:76px;line-height:68px}.plot{height:220px}}
+@container (min-width:760px){.in{padding:24px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:32px}.left,.col{display:grid;gap:28px;align-content:start;min-width:0}.head.all,.err.full{grid-column:1/-1}.huge{font-size:76px;line-height:68px}.plot{height:220px}}
+@container (min-width:1100px){.in{padding:18px 24px;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 24px}.left{display:contents}.col{gap:20px}.huge{font-size:64px;line-height:60px}.plot{height:200px}.meat{padding:14px 16px;gap:10px}
+.busy .diary,.pick .say,.pick .way,.many .plot,.edit .meat:not(.on),.on>:not(.head,.form){display:none}.pages{max-height:250px;overflow-y:auto}}
 @media (prefers-reduced-motion:no-preference){button{transition:background .15s}}
 `;
 
@@ -316,7 +325,8 @@ export class BbqPilotCard extends Base {
     }
     const focus = this.shadowRoot.activeElement?.dataset?.do, open = this.shadowRoot.querySelector("details")?.open;
     this._plots = [];
-    box.innerHTML = `${this._head(t, d)}<div class="col"><section>${this._grill(t, d)}</section><section class="last">${this._probes(t, d)}</section></div><div class="col"><section>${this._meats(t, d)}</section></div>${this._diary(t, d, open)}`;
+    const grill = this._grill(t, d), chart = this._chart(t, d);
+    box.innerHTML = `${this._head(t, d)}<div class="left"><div class="col"><section class="${this._vent ? "pick" : ""}">${grill}</section></div><div class="col${d.running ? " busy" : ""}">${chart ? `<section>${chart}</section>` : ""}<section class="last">${this._probes(t, d)}</section>${this._diary(t, d, open)}</div></div><div class="col"><section class="${d.meats.length > 1 ? "many" : ""}${d.meats.some((m) => m.place === this._editing) ? " edit" : ""}">${this._meats(t, d)}</section></div>`;
     if (focus) this.shadowRoot.querySelector(`[data-do="${CSS.escape(focus)}"]`)?.focus();
   }
 
@@ -358,7 +368,11 @@ export class BbqPilotCard extends Base {
     const fact = (label, value) => `<div class="fact">${label}<b>${value}</b></div>`;
     return `<div class="big"><div class="huge">${this._deg(d.temperature)}°</div>${a ? fact(t.inHalf, `${this._deg(a.soon)}°`) : ""}${d.running && d.outside !== undefined ? fact(t.outside, `${this._deg(d.outside)}°`) : ""}</div>
       <div class="line"><span class="grow">${t.aim}</span>${this._stepper("target", d.target, 5)}</div>
-      ${this._advice(t, d)}<div class="vents">${vents}</div>${pick}<label class="field"><span>${t.strategy}</span><select data-pick="strategy:all">${d.strategies.map((key) => `<option value="${key}"${key === d.strategy ? " selected" : ""}>${escape(this._option("strategy", key))}</option>`).join("")}</select>${a && !a.fits ? `<span>${fill(t.unfit, { n: this._deg(d.target) })}</span>` : ""}</label>${d.air?.length > 1 ? this._plot({ label: t.chartGrill, past: d.air, next: a?.curve ?? [], aim: d.target, band: d.band, kind: "pit", moves: d.moves }) : ""}`;
+      ${this._advice(t, d)}<div class="vents">${vents}</div>${pick}<label class="field way"><span>${t.strategy}</span><select data-pick="strategy:all">${d.strategies.map((key) => `<option value="${key}"${key === d.strategy ? " selected" : ""}>${escape(this._option("strategy", key))}</option>`).join("")}</select>${a && !a.fits ? `<span>${fill(t.unfit, { n: this._deg(d.target) })}</span>` : ""}</label>`;
+  }
+
+  _chart(t, d) {
+    return d.air?.length > 1 ? this._plot({ label: t.chartGrill, past: d.air, next: d.advice?.curve ?? [], aim: d.target, band: d.band, kind: "pit", moves: d.moves }) : "";
   }
 
   _stepper(what, value, step, unit = "°") {
@@ -401,8 +415,8 @@ export class BbqPilotCard extends Base {
     else if (!probed) notes.push(t.noMeatProbe);
     if (m.thin) notes.push(t.indicative);
     const tone = TONE[m.phase] ?? "";
-    return `<article class="meat"><div class="head"><div><h3>${escape(this._option(`${m.place}_cut`, m.cut))}</h3><div class="small"><span class="soft">${fill(t.meat, { n: number })}</span>${m.phase ? ` <span class="tag ${tone}">${t[PHASE[m.phase]]}</span>` : ""}</div></div><button class="plain" data-do="edit:${m.place}" aria-expanded="${editing}">${editing ? t.close_ : t.edit}</button></div>
-      ${m.removed ? "" : `<div class="line small"><span class="grow">${fill(t.advised, { n: this._deg(m.grill) })}</span>${m.grill === d.target ? "" : `<button data-do="heat:${m.grill}">${fill(t.set, { n: this._deg(m.grill) })}</button>`}</div>`}
+    return `<article class="meat${editing ? " on" : ""}"><div class="head"><div><h3>${escape(this._option(`${m.place}_cut`, m.cut))}</h3><div class="small"><span class="soft">${fill(t.meat, { n: number })}${d.running && !m.removed ? `, ${fill(t.advised, { n: this._deg(m.grill) })}` : ""}</span>${m.phase ? ` <span class="tag ${tone}">${t[PHASE[m.phase]]}</span>` : ""}</div></div><button class="plain" data-do="edit:${m.place}" aria-expanded="${editing}">${editing ? t.close_ : t.edit}</button></div>
+      ${m.removed || d.running ? "" : `<div class="line small"><span class="grow">${fill(t.advised, { n: this._deg(m.grill) })}</span>${m.grill === d.target ? "" : `<button data-do="heat:${m.grill}">${fill(t.set, { n: this._deg(m.grill) })}</button>`}</div>`}
       <div class="pair">${big}${deg}</div>${notes.length ? `<div class="small">${notes.map((n) => `<div>${n}</div>`).join("")}</div>` : ""}
       ${m.history?.length > 1 ? this._plot({ label: t.chartMeat, past: m.history, next: m.curve ?? [], aim: m.target, kind: "core", low: true }) : ""}
       ${d.running && m.history?.length ? `<div class="line">${m.removed ? `<button data-do="mark:${m.place}:removed:off">${t.back}</button>` : `<button class="${m.phase === "remove" ? "main" : ""}" data-do="mark:${m.place}:removed:on">${t.took}</button>${m.wrap_rest || m.wrapped ? `<button data-do="mark:${m.place}:wrapped:${m.wrapped ? "off" : "on"}">${m.wrapped ? t.unwrap : t.wrap}</button>` : ""}`}</div>` : ""}
@@ -424,22 +438,23 @@ export class BbqPilotCard extends Base {
       const meat = d.meats.find((m) => m.place === job), label = fill(t.meat, { n: job.split("_")[1] });
       return meat ? `${label}: ${this._option(`${job}_cut`, meat.cut)}` : label;
     };
-    return `<h3>${t.probes}</h3>${d.probes.map((p) => `<div class="probe"><span class="n">${escape(p.name)}</span><span class="v">${p.value === null ? `<span class="soft small">${t.noReading}</span>` : `${this._deg(p.value)}°`}</span><select aria-label="${escape(p.name)}" data-pick="probe:${escape(p.probe)}">${jobs.map((job) => `<option value="${job}"${job === p.job ? " selected" : ""}>${escape(name(job))}</option>`).join("")}</select></div>`).join("")}`;
+    const names = short(d.probes.map((p) => p.name));
+    return `<h3>${t.probes}</h3>${d.probes.map((p, i) => `<div class="probe"><span class="n">${escape(names[i])}</span><span class="v">${p.value === null ? `<span class="soft" role="img" aria-label="${t.noReading}" title="${t.noReading}">–°</span>` : `${this._deg(p.value)}°`}</span><select aria-label="${escape(p.name)}" data-pick="probe:${escape(p.probe)}">${jobs.map((job) => `<option value="${job}"${job === p.job ? " selected" : ""}>${escape(name(job))}</option>`).join("")}</select></div>`).join("")}`;
   }
 
   _diary(t, d, open) {
     if (this._config.diary === false || !d.diary.length) return "";
     const cut = (key) => escape(this._option("meat_1_cut", key)), lang = language(this._hass);
-    return `<details class="full"${open ? " open" : ""}><summary>${t.diary}</summary>${d.running ? "" : `<button data-do="resume">${t.resume}</button>`}${d.diary.map((page) => {
+    return `<details class="full diary"${open ? " open" : ""}><summary>${t.diary}</summary>${d.running ? "" : `<button data-do="resume">${t.resume}</button>`}<div class="pages">${d.diary.map((page) => {
       const day = new Date(page.begun).toLocaleDateString(lang, { day: "numeric", month: "long", year: "numeric" });
       const facts = [lasts((new Date(page.ended) - new Date(page.begun)) / 1000), page.average === null ? "" : `${t.average} ${this._deg(page.average)}° (${t.target} ${this._deg(page.target)}°)`, page.in_range === null ? "" : `${page.in_range}% ${t.inRange}`, `${page.moves} ${t.moves}`];
       const ways = (page.strategies ?? []).map((way) => `${escape(this._option("strategy", way.strategy))}: ${lasts(way.minutes * 60)}${way.in_range === null ? "" : `, ${way.in_range}% ${t.inRange}`}, ${way.moves} ${t.moves}`);
       return `<div class="page"><b>${page.meats.map((m) => `${cut(m.cut)} ${this._deg(m.highest)}°`).join(", ") || t.grill}</b><div class="small soft">${day}: ${facts.filter(Boolean).join(", ")}${ways.map((way) => `<br>${way}`).join("")}</div></div>`;
-    }).join("")}</details>`;
+    }).join("")}</div></details>`;
   }
 
   _plot({ label, past, next, aim, band, kind, low, moves = [] }) {
-    const width = Math.max(240, Math.round(this._plotWidth())), height = low ? 130 : (this._width >= 760 ? 220 : 180);
+    const width = Math.max(240, Math.round(this._plotWidth(low))), height = low ? 130 : this._width >= 1100 ? 200 : this._width >= 760 ? 220 : 180;
     const left = 34, right = 10, top = 10, bottom = 22, last = past.at(-1), all = [...past, ...next];
     const from = past[0][0], to = Math.max(all.at(-1)[0], from + 600);
     const y = axis([...all.map((p) => p[1]), aim - (band ?? 0), aim + (band ?? 0)].map((v) => (this._fahrenheit ? v * 1.8 + 32 : v)));
@@ -458,9 +473,10 @@ export class BbqPilotCard extends Base {
       <circle class="dot ${kind}" cx="${X(last[0])}" cy="${Y(last[1])}" r="5"/></svg></div>`;
   }
 
-  _plotWidth() {
-    const width = this._width || this.clientWidth || 360, wide = width >= 760;
-    return this._plots.length ? (wide ? (width - 80) / 2 : width - 32) - 32 : wide ? (width - 80) / 2 : width - 32;
+  /** As the columns of the style: the chart of a meat is inside its box. */
+  _plotWidth(inside) {
+    const width = this._width || this.clientWidth || 360;
+    return (width >= 1100 ? (width - 96) / 3 : width >= 760 ? (width - 80) / 2 : width - 32) - (inside ? 32 : 0);
   }
 
   // Acting
