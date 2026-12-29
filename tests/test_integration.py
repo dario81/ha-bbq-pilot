@@ -50,10 +50,12 @@ async def tick(hass, freezer, seconds=30):
     await hass.async_block_till_done(wait_background_tasks=True)
 
 
-async def test_setup(hass, grill) -> None:
+async def test_setup(hass, caplog, grill) -> None:
     """Every probe has its job, and there is a place for each one."""
     devices = dr.async_entries_for_config_entry(dr.async_get(hass), grill.entry_id)
     assert sorted(device.name for device in devices) == ["BBQ", "Carne 1", "Carne 2", "Carne 3"]
+    assert "will stop working" not in caplog.text
+    assert len({device.via_device_id for device in devices}) == 2
     assert grill.runtime_data.jobs == dict(zip(PROBES, ["pit", "meat_1", "meat_2"], strict=True))
     assert hass.states.get(entity(hass, grill, "cook")).state == "off"
     # The temperatures are there also when not cooking

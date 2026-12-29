@@ -44,6 +44,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: PilotEntry) -> bool:
         model=entry.data["grill"],
         manufacturer="BBQ Pilot",
     )
+    pilot.device_id = device.id
     # Places that are no longer there, with fewer probes
     known = {(DOMAIN, entry.entry_id)} | {(DOMAIN, f"{entry.entry_id}_{place}") for place in pilot.places}
     for old in dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id):

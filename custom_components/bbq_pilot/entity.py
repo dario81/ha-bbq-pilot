@@ -28,7 +28,7 @@ class PilotEntity(Entity):
                 identifiers={(DOMAIN, f"{entry_id}_{place}")},
                 translation_key="meat",
                 translation_placeholders={"number": place.removeprefix("meat_")},
-                via_device=(DOMAIN, entry_id),
+                via_device_id=pilot.device_id,
             )
         else:
             self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, entry_id)})

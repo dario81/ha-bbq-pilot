@@ -63,6 +63,7 @@ class Pilot:
         # Every probe could be in a different piece of meat
         self.places = [f"meat_{index + 1}" for index in range(max(1, len(self.probes)))]
         self.session: Session | None = None
+        self.device_id = ""  # Of the grill, for the places of the meat
         self.target = DEFAULT_TARGET
         self.vents = (1.0, 1.0)
         self.jobs: dict[str, str] = {}
