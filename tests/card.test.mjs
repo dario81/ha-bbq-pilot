@@ -1,0 +1,41 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { axis, fill, hours, language, lasts, vent } from "../custom_components/bbq_pilot/frontend/bbq-pilot-card.js";
+
+test("durations", () => {
+  assert.equal(lasts(95 * 60), "1 h 35");
+  assert.equal(lasts(7200), "2 h");
+  assert.equal(lasts(-5), "0 min");
+});
+
+test("axis holds all the values with round steps", () => {
+  for (const values of [[84, 118, 102], [3, 95], [110, 110], [-8, 20], [180, 246]]) {
+    const { from, to, steps } = axis(values);
+    assert.ok(from <= Math.min(...values) && to >= Math.max(...values));
+    assert.ok(steps.length >= 2 && steps.length <= 6, `${values}: ${steps}`);
+    assert.equal(steps.at(-1), to);
+  }
+});
+
+test("hours are round and not too many", () => {
+  const from = Date.UTC(2026, 11, 27, 8, 7) / 1000;
+  for (const long of [900, 3600, 6 * 3600, 20 * 3600]) {
+    const marks = hours(from, from + long);
+    assert.ok(marks.length <= 6, `${long}: ${marks.length}`);
+    for (const time of marks) assert.equal(new Date(time * 1000).getMinutes() % 15, 0);
+  }
+});
+
+test("vents show the advised position only when it changes", () => {
+  assert.ok(!vent(0.5, 0.5).includes("wanted"));
+  assert.ok(vent(0.5, 0.25).includes("wanted"));
+  assert.ok(vent(0.5, 0).includes("wanted"));
+  assert.ok(!vent(0).includes("air"));
+});
+
+test("texts", () => {
+  assert.equal(language({ locale: { language: "it-IT" } }), "it");
+  assert.equal(language({ language: "de" }), "en");
+  assert.equal(fill("{a} – {b}", { a: 1, b: 2 }), "1 – 2");
+});

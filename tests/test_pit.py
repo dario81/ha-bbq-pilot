@@ -92,6 +92,19 @@ def test_lid() -> None:
     assert not any(advice.action == "fuel" for minute, _, advice, _ in story if minute < 260)
 
 
+def test_probe_put_in_later() -> None:
+    """It was still on the table when the cook was started."""
+    kettle = Kettle(charcoal=5)
+    kettle.run(1500)
+    pit = Pit(WEBER, Vents(1, 1), 15)
+    for index in range(80):
+        pit.read(index * 30.0, 20 if index < 10 else kettle.reading)
+        kettle.run(30)
+        if index > 14:
+            assert pit.temperature == pytest.approx(kettle.air, abs=12)
+            assert pit.lid is None
+
+
 def test_charcoal_runs_out() -> None:
     """It says so, around the time when it starts getting cold."""
     story, _ = cook(charcoal=1.5)

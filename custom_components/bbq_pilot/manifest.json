@@ -4,10 +4,11 @@
   "after_dependencies": ["mobile_app", "notify", "weather"],
   "codeowners": ["@dario81"],
   "config_flow": true,
+  "dependencies": ["frontend", "http", "websocket_api"],
   "documentation": "https://github.com/dario81/ha-bbq-pilot",
   "integration_type": "service",
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/dario81/ha-bbq-pilot/issues",
   "requirements": [],
-  "version": "0.1.1"
+  "version": "0.2.0"
 }

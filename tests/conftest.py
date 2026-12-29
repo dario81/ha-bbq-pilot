@@ -1,5 +1,7 @@
 """Pretend thermometers and phones."""
 
+from unittest.mock import patch
+
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -10,9 +12,14 @@ PROBES = ["sensor.ink_1", "sensor.ink_2", "sensor.other_1"]
 
 @pytest.fixture(autouse=True)
 def custom_integrations(request):
-    """Let Home Assistant find this one."""
-    if "hass" in request.fixturenames:
-        request.getfixturevalue("enable_custom_integrations")
+    """Let Home Assistant find this one, without its web interface."""
+    if "hass" not in request.fixturenames:
+        yield
+        return
+    request.getfixturevalue("enable_custom_integrations")
+    request.getfixturevalue("hass").config.components.add("frontend")
+    with patch("custom_components.bbq_pilot.card.add_extra_js_url") as loaded:
+        yield loaded
 
 
 def show(hass, probe, value, unit="°C"):

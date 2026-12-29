@@ -127,17 +127,21 @@ class Pit:
     # What the grill could reach with everything open, every five minutes
     best: list[tuple[float, float]] = field(default_factory=list)
     lowest: float = 0.0  # Temperature reached with the lid open
+    recent: list[tuple[float, float]] = field(default_factory=list)  # Readings
     closed: float | None = None  # When it was closed again
     starving: float | None = None  # Since when the charcoal seems not enough
 
     def begin(self, time: float, temperature: float) -> None:
         """Start from the first reading."""
-        strength, sure = self.learnt or (
-            self.grill.strength,
-            self.grill.strength * 0.25,
-        )
+        if self.time is not None and self.time - self.begun > 3600:
+            strength, sure = self.strength
+        else:
+            strength, sure = self.learnt or (self.grill.strength, self.grill.strength * 0.25)
         start = temperature - self.outside
         self.time = self.begun = time
+        self.lid = self.starving = None
+        self.best = []
+        self.recent = [(time, temperature)]
         self.values = [temperature, max(start, 0.0), strength, 0.0]
         widths = (3.0, 40.0, sure, 20.0)
         self.spread = [
@@ -201,7 +205,18 @@ class Pit:
             self.time += seconds
 
         expected = self.values[TEMPERATURE]
-        if self.lid is None and temperature < expected - max(12.0, 0.1 * (expected - self.outside)):
+        self.recent = [
+            *((when, value) for when, value in self.recent if time - when <= 240),
+            (time, temperature),
+        ]
+        if self.lid is None and temperature > expected + 30:
+            # No fire is that fast: the probe was somewhere else until now
+            self.begin(time, temperature)
+            return
+        # Being wrong isn't enough: with an open lid the readings do fall
+        drop = max(12.0, 0.1 * (expected - self.outside))
+        falls = temperature < max(value for _, value in self.recent) - 0.7 * drop
+        if self.lid is None and falls and temperature < expected - drop:
             self.lid = time
             self.lowest = temperature
         if self.lid is not None:

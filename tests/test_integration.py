@@ -232,6 +232,34 @@ async def test_every_alert(hass, grill) -> None:
     await hass.async_block_till_done()
 
 
+async def test_card(hass, grill, freezer, hass_ws_client) -> None:
+    """The card gets everything, and again at every change."""
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": f"{DOMAIN}/subscribe"})
+    assert (await client.receive_json())["success"]
+    first = (await client.receive_json())["event"]
+    assert not first["running"]
+    assert first["meats"] == []
+    assert first["entities"]["meat_1_cut"] == entity(hass, grill, "cut", "meat_1")
+    await choose(hass, grill, "cut", "picanha", "meat_1")
+    assert (await client.receive_json())["event"]["meats"][0]["cut"] == "picanha"
+    await do(hass, "switch", "turn_on", entity(hass, grill, "cook"))
+    for minute in range(20):
+        show(hass, PROBES[0], 100 + minute)
+        show(hass, PROBES[1], 10 + minute)
+        await tick(hass, freezer, 60)
+    # The pretend time closes the connections
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": f"{DOMAIN}/subscribe", "entry_id": grill.entry_id})
+    assert (await client.receive_json())["success"]
+    last = (await client.receive_json())["event"]
+    assert last["advice"]["curve"][0][1] == pytest.approx(119, abs=3)
+    assert last["meats"][0]["history"][-1][1] == 29
+    assert last["meats"][0]["curve"][-1][0] == pytest.approx(last["meats"][0]["remove_at"], abs=300)
+    await client.send_json_auto_id({"type": f"{DOMAIN}/subscribe", "entry_id": "no"})
+    assert not (await client.receive_json())["success"]
+
+
 async def test_diagnostics(hass, grill) -> None:
     """Neither the names of the probes nor the phones are in it."""
     await choose(hass, grill, "cut", "brisket", "meat_1")
