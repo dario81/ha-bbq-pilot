@@ -12,7 +12,7 @@ from typing import Any
 
 from .cuts import CUTS, Cut
 from .meat import Fit, Forecast, Rest, fit, forecast, rest, stalled
-from .pit import GRILLS, Advice, Pit, Vents, advise
+from .pit import BOTTOM, GRILLS, Advice, Pit, Vents, advise
 
 PIT = "pit"
 OFF = "off"
@@ -112,9 +112,10 @@ class Session:
         vents: tuple[float, float] = (1.0, 1.0),
         learnt: tuple[float, float] | None = None,
         band: float = 8.0,
+        regulate: str = BOTTOM,
     ) -> Session:
         """Begin a cook. `learnt` is what `carry_on` gave after the last one."""
-        pit = Pit(GRILLS[grill], Vents(*vents), outside, learnt=learnt)
+        pit = Pit(GRILLS[grill], Vents(*vents), outside, learnt=learnt, regulate=regulate)
         session = cls(pit, target, band)
         session.log.append(
             [
@@ -126,6 +127,7 @@ class Session:
                 list(vents),
                 list(learnt) if learnt else None,
                 band,
+                regulate,
             ]
         )
         return session
@@ -134,7 +136,7 @@ class Session:
     def replay(cls, log: Iterable[list[Any]]) -> Session:
         """The same cook again, from its log."""
         entries = iter(log)
-        time, _, grill, target, outside, vents, learnt, band = next(entries)
+        time, _, grill, target, outside, vents, learnt, band, *regulate = next(entries)
         session = cls.start(
             time,
             grill,
@@ -143,6 +145,7 @@ class Session:
             tuple(vents),
             tuple(learnt) if learnt else None,
             band,
+            *regulate,
         )
         session.replaying = True
         last = time

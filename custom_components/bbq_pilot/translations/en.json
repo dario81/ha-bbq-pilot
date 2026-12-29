@@ -18,13 +18,15 @@
           "probes": "Probes",
           "outside": "Outside temperature",
           "notify": "Who to alert",
-          "band": "Tolerance"
+          "band": "Tolerance",
+          "regulate": "Vent to regulate"
         },
         "data_description": {
           "probes": "The temperature sensors of all your thermometers, as many as you want, of any brand. What each one measures is chosen at every cook.",
           "outside": "Optional: a sensor or a weather service. It makes the forecast of the grill better.",
           "notify": "Phones with the Home Assistant app also get buttons to answer.",
-          "band": "How far from the target the grill can be before moving the vents."
+          "band": "How far from the target the grill can be before moving the vents.",
+          "regulate": "Which vent follows the temperature. The other one stays where you put it, and moves only when that isn't enough."
         }
       }
     },
@@ -41,13 +43,15 @@
           "probes": "Probes",
           "outside": "Outside temperature",
           "notify": "Who to alert",
-          "band": "Tolerance"
+          "band": "Tolerance",
+          "regulate": "Vent to regulate"
         },
         "data_description": {
           "probes": "The temperature sensors of all your thermometers, as many as you want, of any brand. What each one measures is chosen at every cook.",
           "outside": "Optional: a sensor or a weather service. It makes the forecast of the grill better.",
           "notify": "Phones with the Home Assistant app also get buttons to answer.",
-          "band": "How far from the target the grill can be before moving the vents."
+          "band": "How far from the target the grill can be before moving the vents.",
+          "regulate": "Which vent follows the temperature. The other one stays where you put it, and moves only when that isn't enough."
         }
       }
     },
@@ -106,16 +110,24 @@
         "name": "Bottom vent",
         "state": {
           "0": "Closed",
+          "5": "5%",
+          "6": "1/16",
+          "9": "Just under 1/8",
           "10": "10%",
-          "12": "A crack (1/8)",
+          "12": "1/8",
+          "15": "15%",
+          "16": "Just over 1/8",
+          "19": "3/16",
           "20": "20%",
-          "25": "A quarter",
+          "22": "Just under 1/4",
+          "25": "1/4",
+          "31": "5/16",
           "35": "35%",
           "38": "3/8",
           "50": "Half",
           "62": "5/8",
-          "75": "Three quarters",
-          "88": "Almost open (7/8)",
+          "75": "3/4",
+          "88": "7/8",
           "100": "Fully open"
         }
       },
@@ -123,16 +135,24 @@
         "name": "Top vent",
         "state": {
           "0": "Closed",
+          "5": "5%",
+          "6": "1/16",
+          "9": "Just under 1/8",
           "10": "10%",
-          "12": "A crack (1/8)",
+          "12": "1/8",
+          "15": "15%",
+          "16": "Just over 1/8",
+          "19": "3/16",
           "20": "20%",
-          "25": "A quarter",
+          "22": "Just under 1/4",
+          "25": "1/4",
+          "31": "5/16",
           "35": "35%",
           "38": "3/8",
           "50": "Half",
           "62": "5/8",
-          "75": "Three quarters",
-          "88": "Almost open (7/8)",
+          "75": "3/4",
+          "88": "7/8",
           "100": "Fully open"
         }
       },
@@ -347,6 +367,13 @@
         "kettle": "Other kettle grill",
         "smoker": "Bullet smoker",
         "kamado": "Kamado"
+      }
+    },
+    "regulate": {
+      "options": {
+        "bottom": "The bottom one, with the top one still",
+        "top": "The top one, with the bottom one open (Weber's advice)",
+        "both": "Both"
       }
     }
   },

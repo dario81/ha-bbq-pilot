@@ -17,14 +17,15 @@ Bluetooth accettano un solo collegamento alla volta: tieni chiusa l'app del prod
 3. Premi **Aggiungi una carne**, poi scegli taglio e cottura. La temperatura al cuore si può ritoccare.
 4. Misura lo spessore. Per un pezzo piatto è lo spessore nel punto più alto; per uno rotondo è il diametro moltiplicato
    per 0,65. Un cilindro di 13 cm, per esempio, vale circa 85 mm.
-5. Imposta l'obiettivo del BBQ. Per le cotture low & slow si parte da 110 °C.
+5. Sotto il nome del taglio trovi la temperatura consigliata per il BBQ: premi **Imposta** per usarla come obiettivo.
 
 <br clear="right">
 
 ## Avvio
 
 1. Accendi il carbone e sistema le prese.
-2. Indica nella scheda la posizione vera delle due prese: i consigli partono da lì.
+2. Indica nella scheda la posizione vera delle due prese: i consigli partono da lì. Se non sai da dove cominciare, leggi
+   [come regolare le prese d'aria](prese.md).
 3. Premi **Avvia la cottura**, poi metti la carne con la sonda al centro della parte più spessa, lontano dall'osso e dal grasso.
 
 Se il BBQ è ancora freddo, i consigli arrivano dopo una decina di minuti di letture.
@@ -34,7 +35,7 @@ Se il BBQ è ancora freddo, i consigli arrivano dopo una decina di minuti di let
 <img src="../images/it/telefono-bbq.png" alt="Consiglio di chiudere un po' la presa sopra" width="320" align="right">
 
 La linea tratteggiata è la previsione, la fascia verde è la tolleranza. Quando la temperatura sta per uscirne arriva
-un consiglio. Muovi le prese e premi **Fatto, le ho mosse**. Se le metti in un'altra posizione, scegli quella: conta
+un consiglio. Muovi la presa indicata e premi **Fatto, le ho mosse**. Se le metti in un'altra posizione, scegli quella: conta
 solo che la scheda sappia come stanno davvero.
 
 | Consiglio | Che cosa fare |

@@ -79,6 +79,7 @@ async def test_config_flow(hass) -> None:
     await hass.async_block_till_done()
     entry = done["result"]
     assert (entry.title, entry.data, entry.options["band"]) == ("Weber", {"grill": "weber_master_touch"}, 6)
+    assert entry.options["regulate"] == "bottom"
 
     many = [f"sensor.p{index}" for index in range(9)]
     for probe in many:
@@ -242,7 +243,9 @@ async def test_card(hass, grill, freezer, hass_ws_client) -> None:
     assert first["meats"] == []
     assert first["entities"]["meat_1_cut"] == entity(hass, grill, "cut", "meat_1")
     await choose(hass, grill, "cut", "picanha", "meat_1")
-    assert (await client.receive_json())["event"]["meats"][0]["cut"] == "picanha"
+    meat = (await client.receive_json())["event"]["meats"][0]
+    # With the temperature of the grill that suits it
+    assert (meat["cut"], meat["grill"]) == ("picanha", 130)
     await do(hass, "switch", "turn_on", entity(hass, grill, "cook"))
     for minute in range(20):
         show(hass, PROBES[0], 100 + minute)

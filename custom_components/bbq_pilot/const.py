@@ -7,6 +7,7 @@ CONF_GRILL = "grill"
 CONF_NOTIFY = "notify"
 CONF_OUTSIDE = "outside"
 CONF_PROBES = "probes"
+CONF_REGULATE = "regulate"
 
 DEFAULT_BAND = 8
 DEFAULT_TARGET = 110.0

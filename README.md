@@ -17,7 +17,8 @@ presente in Home Assistant.
 
 ## Che cosa offre
 
-- **Temperatura del BBQ**: prevede dove sarà tra mezz'ora e consiglia di quanto aprire o chiudere ogni presa.
+- **Temperatura del BBQ**: suggerisce quella adatta al taglio, prevede dove sarà tra mezz'ora e consiglia di quanto
+  muovere le prese. Scegli tu se regolare quella sotto, quella sopra o entrambe.
   Riconosce il coperchio aperto e avvisa quando il carbone sembra finire.
 - **Carne**: ora in cui toglierla, con un margine, temperatura a cui toglierla, riposo e ora in cui servirla.
 - **Quante sonde vuoi**, anche di termometri diversi. A ogni cottura scegli cosa misura ognuna: il BBQ o una carne.
@@ -62,9 +63,10 @@ meno precisi.
 | Sonde | I sensori di temperatura di tutti i tuoi termometri. Il compito di ognuna si sceglie a ogni cottura |
 | Temperatura esterna | Facoltativa: un sensore o un servizio meteo. Se manca, si usano 15 °C |
 | Chi avvisare | Facoltativo. I telefoni con l'app di Home Assistant ricevono anche i pulsanti per rispondere |
+| Presa da regolare | Quella sotto (scelta iniziale), quella sopra o entrambe. L'altra resta dove la metti e si muove solo se non basta |
 | Tolleranza | Di quanto il BBQ può allontanarsi dall'obiettivo prima di un consiglio, da 4 a 20 °C. All'inizio è 8 °C |
 
-Sonde, avvisi e tolleranza si cambiano quando vuoi, anche durante una cottura, con l'ingranaggio dell'integrazione.
+Sonde, avvisi, presa da regolare e tolleranza si cambiano quando vuoi, anche durante una cottura, con l'ingranaggio dell'integrazione.
 
 ## La scheda
 
@@ -83,6 +85,7 @@ type: custom:bbq-pilot-card
 ## Guide
 
 - [La prima cottura, passo per passo](docs/it/prima-cottura.md)
+- [Come regolare le prese d'aria](docs/it/prese.md)
 - [I tagli: temperature, misure e riposo](docs/it/tagli.md)
 - [Entità, avvisi e automazioni](docs/it/automazioni.md)
 - [Come funzionano i calcoli e quanto sono precisi](docs/it/calcoli.md)

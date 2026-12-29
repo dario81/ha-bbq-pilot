@@ -59,6 +59,7 @@ def _meat(pilot: Pilot, place: str) -> dict[str, Any]:
         "place": place,
         **meat,
         "usual_size": cut.size,
+        "grill": cut.grill,
         "doneness": cut.doneness,
         "safe": cut.safe,
         "rest": list(cut.rest),

@@ -24,6 +24,7 @@ from .const import (
     CONF_NOTIFY,
     CONF_OUTSIDE,
     CONF_PROBES,
+    CONF_REGULATE,
     DEFAULT_BAND,
     DEFAULT_TARGET,
     DOMAIN,
@@ -31,7 +32,7 @@ from .const import (
     USUAL_OUTSIDE,
 )
 from .engine.cuts import CUTS, Cut
-from .engine.pit import GRILLS, Advice, carry_on
+from .engine.pit import BOTTOM, GRILLS, Advice, carry_on
 from .engine.session import OFF, PIT, Event, Joint, Session
 from .notifications import async_notify
 
@@ -104,6 +105,7 @@ class Pilot:
             else:
                 now = self._now()
                 self.session.band = self.entry.options.get(CONF_BAND, DEFAULT_BAND)
+                self.session.pit.regulate = self.entry.options.get(CONF_REGULATE, BOTTOM)
                 for probe in list(self.session.jobs):
                     if probe not in self.probes:
                         self.session.assign(now, probe, OFF)
@@ -254,6 +256,7 @@ class Pilot:
                 self.vents,
                 self.learnt,
                 self.entry.options.get(CONF_BAND, DEFAULT_BAND),
+                self.entry.options.get(CONF_REGULATE, BOTTOM),
             )
             for place in self.meats:
                 self._put(now, place)

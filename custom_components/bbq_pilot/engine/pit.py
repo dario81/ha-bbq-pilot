@@ -21,6 +21,15 @@ STEP = 60.0
 HORIZON = 60  # Minutes to look ahead
 LOOK = 30  # Minutes ahead that are told
 
+# Which vent follows the temperature, while the other one stays where it is
+BOTTOM, TOP, BOTH = "bottom", "top", "both"
+REGULATE = (BOTTOM, TOP, BOTH)
+
+# Half the opening gives much more than half the heat. With this curve a kettle
+# gets as hot as Weber says with the top vent fully open, half, a quarter and an
+# eighth open, and as those who cook on it say with the bottom one barely open.
+CURVE = 0.55
+
 
 @dataclass(frozen=True, slots=True)
 class Grill:
@@ -41,32 +50,23 @@ class Grill:
     grill_time: float
 
 
-_QUARTERS = (0.0, 0.25, 0.5, 0.75, 1.0)
-_EIGHTHS = tuple(index / 8 for index in range(9))
+# Below a quarter a hair is worth ten degrees, above it hardly anything
+_BOTTOM = (0.0, 1 / 16, 3 / 32, 1 / 8, 5 / 32, 3 / 16, 7 / 32, 1 / 4, 5 / 16, 3 / 8, 1 / 2, 3 / 4, 1.0)
+_TOP = (0.0, 1 / 8, 3 / 16, 1 / 4, 3 / 8, 1 / 2, 5 / 8, 3 / 4, 7 / 8, 1.0)
 
 GRILLS: dict[str, Grill] = {
     grill.key: grill
     for grill in (
-        # Bottom positions of the One-Touch lever: a crack, smoking, half, open
-        Grill(
-            "weber_master_touch",
-            (0.0, 0.12, 0.25, 0.5, 1.0),
-            _EIGHTHS,
-            1.3,
-            0.05,
-            175,
-            1500,
-            420,
-        ),
-        Grill("kettle", _QUARTERS, _EIGHTHS, 1.2, 0.06, 175, 1500, 420),
-        Grill("smoker", _QUARTERS, _EIGHTHS[2:], 1.0, 0.04, 140, 1800, 900),
+        Grill("weber_master_touch", _BOTTOM, _TOP, 1.3, 0.05, 230, 1500, 420),
+        Grill("kettle", _BOTTOM, _TOP, 1.2, 0.06, 230, 1500, 420),
+        Grill("smoker", _BOTTOM, _TOP[3:], 1.0, 0.04, 185, 1800, 900),
         Grill(
             "kamado",
-            (0.0, 0.1, 0.2, 0.35, 0.5, 1.0),
-            (0.0, 0.1, 0.2, 0.35, 0.5, 1.0),
+            (0.0, 0.05, 0.1, 0.15, 0.2, 0.35, 0.5, 1.0),
+            (0.0, 0.05, 0.1, 0.15, 0.2, 0.35, 0.5, 1.0),
             1.2,
             0.02,
-            260,
+            340,
             1500,
             1500,
         ),
@@ -83,7 +83,7 @@ class Vents:
 
 
 def airflow(grill: Grill, vents: Vents) -> float:
-    """Air through the grill, compared to everything open.
+    """Heat that the air through the grill makes, compared to everything open.
 
     It has to pass both vents, so the most closed one decides.
     """
@@ -91,7 +91,7 @@ def airflow(grill: Grill, vents: Vents) -> float:
     top = max(1e-3, vents.top)
     through = 1 / sqrt(1 / bottom**2 + 1 / top**2)
     most = 1 / sqrt(1 / grill.bottom_size**2 + 1)
-    return grill.leak + (1 - grill.leak) * through / most
+    return grill.leak + (1 - grill.leak) * (through / most) ** CURVE
 
 
 type _Matrix = list[list[float]]
@@ -115,6 +115,7 @@ class Pit:
     outside: float = 15.0
     # Strength found in the cooks before, and how far off it can be
     learnt: tuple[float, float] | None = None
+    regulate: str = BOTTOM
     time: float | None = None
     begun: float = 0.0
     aim: float = 0.0  # The temperature that is wanted
@@ -252,6 +253,11 @@ class Pit:
         if not self.best or time - self.best[-1][0] >= 300:
             self.best = [*self.best[-11:], (time, self.settles(Vents(1.0, 1.0)))]
 
+    @property
+    def widest(self) -> Vents:
+        """As open as they get, without touching the vent that stays still."""
+        return Vents(1.0, max(self.vents.top, 0.25) if self.regulate == BOTTOM else 1.0)
+
     def _starves(self) -> bool:
         """Whether it cools down although it gets air."""
         now = self.values[TEMPERATURE]
@@ -259,7 +265,8 @@ class Pit:
         recent = self.closed is not None and self.time is not None and self.time - self.closed < 2400
         if not known or recent or not self.aim:
             return False
-        air = airflow(self.grill, self.vents)
+        most = self.widest
+        air = airflow(self.grill, self.vents) / airflow(self.grill, most)
         ahead = self.ahead(HORIZON)[-1]
         # Almost everything is open, and it isn't enough
         stuck = air > 0.85 and max(now, ahead) < self.aim - 4 and ahead < now + 3
@@ -274,7 +281,7 @@ class Pit:
             and weakens > 30
         )
         # In an hour not even everything open would be enough
-        fading = weakens > 25 and self.settles(Vents(1.0, 1.0)) - weakens < self.aim and now < self.aim + 4
+        fading = weakens > 25 and self.settles(most) - weakens < self.aim and now < self.aim + 4
         # In the first hours the grill is still being learnt, and seems to change
         sure = self.time is not None and self.time - self.begun > 7200
         return stuck or (sure and (useless or fading))
@@ -290,11 +297,14 @@ class Pit:
 
     def ahead(self, minutes: int, vents: Vents | None = None) -> list[float]:
         """The temperature in each of the next minutes, with these vents."""
-        values = self.values[:]
+        now, fire, strength, drift = self.values
+        (cools, warms, *_), (_, keeps, *_), *_ = self._transition(vents or self.vents, STEP)
+        level = strength * airflow(self.grill, vents or self.vents) + drift
         result = []
         for _ in range(minutes):
-            values = self._advance(values, vents or self.vents, STEP)
-            result.append(values[TEMPERATURE])
+            now = cools * now + warms * (fire + self.outside)
+            fire = keeps * fire + (1 - keeps) * level
+            result.append(now)
         return result
 
     def settles(self, vents: Vents | None = None) -> float:
@@ -324,21 +334,44 @@ BACK = 3600.0  # Seconds in which moving the vents back is a sign of nerves
 PATIENCE = 900.0  # Seconds to wait after moving the vents
 
 
+# How much better the next hour has to be to move the bottom vent, and the top one
+EFFORT = {BOTTOM: (6.0, 60.0), TOP: (60.0, 6.0), BOTH: (20.0, 6.0)}
+
+
 def _positions(grill: Grill, now: Vents, wide: bool) -> Sequence[Vents]:
-    """The positions that can be advised: one vent at a time, not too far."""
+    """The positions that can be advised: one vent at a time, not too far.
 
-    def near(steps: tuple[float, ...], value: float, lowest: float, reach: int) -> list[float]:
-        below = [step for step in steps if step < value - 0.02 and step >= lowest]
-        above = [step for step in steps if step > value + 0.02]
-        return below[-reach:] + above[:reach]
+    What counts isn't how far the lever goes, but how much the heat changes.
+    """
+    air = airflow(grill, now)
 
-    # A fire without air dies, and closed vents make bitter smoke
-    least_top = 0.0 if wide else 0.25
-    top_reach = 2 if len(grill.top) > 6 else 1
-    least_bottom = min(step for step in grill.bottom if step > 0)
-    return [Vents(now.bottom, top) for top in near(grill.top, now.top, least_top, top_reach * (1 + wide))] + [
-        Vents(bottom, now.top) for bottom in near(grill.bottom, now.bottom, least_bottom, 1 + wide)
-    ]
+    def near(moves: list[Vents], which: str) -> list[Vents]:
+        value = getattr(now, which)
+        below = [move for move in moves if getattr(move, which) < value - 0.02]
+        above = [move for move in moves if getattr(move, which) > value + 0.02]
+        return [
+            move
+            for move in moves
+            if move in below[-1:] + above[:1] or abs(airflow(grill, move) - air) <= (0.35 if wide else 0.12)
+            if move != now
+        ]
+
+    # A fire without air dies, and a closed top vent makes bitter smoke
+    least_top = 0.0 if wide else 0.125
+    return near([Vents(now.bottom, top) for top in grill.top if top >= least_top], "top") + near(
+        [Vents(bottom, now.top) for bottom in grill.bottom if bottom > 0], "bottom"
+    )
+
+
+def _enough(pit: Pit, target: float, slack: float) -> bool:
+    """Whether the vent that is regulated can do it alone, wherever it is now."""
+    if pit.regulate == BOTH:
+        return False
+    if pit.regulate == BOTTOM:
+        least, most = Vents(pit.grill.bottom[1], pit.vents.top), Vents(1.0, pit.vents.top)
+    else:
+        least, most = Vents(pit.vents.bottom, max(0.125, pit.grill.top[0])), Vents(pit.vents.bottom, 1.0)
+    return pit.settles(least) <= target + slack and pit.settles(most) >= target - slack
 
 
 def advise(pit: Pit, target: float, band: float = 8.0) -> Advice:
@@ -354,12 +387,9 @@ def advise(pit: Pit, target: float, band: float = 8.0) -> Advice:
         """How far from the target the next hour is."""
         late = path[9:]
         away = sum((value - target) ** 2 * (1.4 if value > target else 1.0) for value in late) / len(late)
-        # The top vent is for small corrections, the bottom one for the rest
-        effort = 0.0
-        if moved.top != pit.vents.top:
-            effort = 6.0
-        if moved.bottom != pit.vents.bottom:
-            effort = 20.0
+        # One vent follows the temperature. The other one only when that isn't enough
+        bottom, top = EFFORT[pit.regulate]
+        effort = bottom * (moved.bottom != pit.vents.bottom) + top * (moved.top != pit.vents.top)
         if effort and pit.moved is not None and pit.time - pit.moved < BACK:
             more = airflow(pit.grill, moved) > airflow(pit.grill, pit.vents)
             effort += 35.0 if more != pit.opened else 0.0
@@ -378,6 +408,10 @@ def advise(pit: Pit, target: float, band: float = 8.0) -> Advice:
     far = max(abs(value - target) for value in curve[9:])
     urgent = far > 3 * band or max(curve[:20]) > target + 2.5 * band
     options = _positions(pit.grill, pit.vents, urgent and max(curve) > target + 2.5 * band)
+    alone = _enough(pit, target, band / 2)
+    if alone:
+        still = "top" if pit.regulate == BOTTOM else "bottom"
+        options = [move for move in options if getattr(move, still) == getattr(pit.vents, still)]
     paths = {vents: pit.ahead(HORIZON, vents) for vents in options}
     best = min(options, key=lambda vents: cost(paths[vents], vents))
     holding = cost(curve, pit.vents)
@@ -390,16 +424,17 @@ def advise(pit: Pit, target: float, band: float = 8.0) -> Advice:
         return answer("heating" if now < target - band else "hold")
     # Not enough lit charcoal: more air isn't going to help, or not for long
     if pit.starving is not None and pit.time - pit.starving >= 600 and now < target + band:
-        meager = airflow(pit.grill, pit.vents) < 0.85
-        return answer("fuel", Vents(max(pit.vents.bottom, 0.5), 1.0) if meager else None)
+        more = Vents(max(pit.vents.bottom, 0.5), pit.widest.top)
+        meager = airflow(pit.grill, pit.vents) < 0.85 * airflow(pit.grill, more)
+        return answer("fuel", more if meager else None)
     settled = abs(curve[-1] - target) > band and abs(curve[-1] - now) < band
-    if cost(paths[best], best) > holding * 0.85 and settled:
+    if cost(paths[best], best) > holding * 0.85 and settled and not alone:
         # One vent isn't enough: look for a new position of both
         both = [
             Vents(bottom, top)
             for bottom in pit.grill.bottom
             for top in pit.grill.top
-            if bottom > 0 and top >= 0.25
+            if bottom > 0 and top >= 0.125
         ]
         paths |= {vents: pit.ahead(HORIZON, vents) for vents in both}
         best = min(both, key=lambda vents: cost(paths[vents], vents))

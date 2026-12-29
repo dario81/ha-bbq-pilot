@@ -13,8 +13,8 @@ minuto quattro cose che non si possono misurare direttamente:
 - quello che le prese non spiegano, come il vento o il carbone che si consuma.
 
 Con questi dati calcola l'ora successiva per ogni posizione possibile delle prese e sceglie quella che resta più
-vicina all'obiettivo. A parità di risultato preferisce la presa sopra, adatta alle piccole correzioni, e non
-consiglia di tornare subito indietro. Dopo una mossa aspetta 15 minuti, a meno che la temperatura stia scappando.
+vicina all'obiettivo. Muove solo la presa che hai scelto di regolare, finché basta, e non consiglia di tornare subito
+indietro. Quanto vale ogni posizione è spiegato in [Come regolare le prese d'aria](prese.md). Dopo una mossa aspetta 15 minuti, a meno che la temperatura stia scappando.
 
 **La temperatura esterna** conta perché il fuoco scalda a partire da quella: con lo stesso carbone e le stesse prese,
 in inverno il BBQ arriva più in basso.
@@ -38,8 +38,9 @@ imprecise. Le cotture vere possono andare peggio.
 
 | Che cosa | Risultato nelle simulazioni |
 |---|---|
-| Tempo entro 10 °C dall'obiettivo, seguendo i consigli | 93% nella cottura tipica |
-| Previsione del BBQ a 30 minuti | errore tipico di 2,9 °C |
+| Tempo entro 10 °C dall'obiettivo, seguendo i consigli e aprendo due volte il coperchio | 90% nella cottura tipica, 69% nella peggiore |
+| Mosse delle prese in 8 ore, regolando quella sotto | 4 nella cottura tipica, 13 al massimo |
+| Previsione del BBQ a 30 minuti, senza toccare nulla | errore tipico di 1,2 °C |
 | Ora in cui togliere la carne, da metà cottura | errore dal 2 al 12% della durata totale |
 
 Limiti noti:

@@ -29,10 +29,11 @@ from .const import (
     CONF_NOTIFY,
     CONF_OUTSIDE,
     CONF_PROBES,
+    CONF_REGULATE,
     DEFAULT_BAND,
     DOMAIN,
 )
-from .engine.pit import GRILLS
+from .engine.pit import BOTTOM, GRILLS, REGULATE
 from .pilot import PilotEntry
 
 NOT_PHONES = {"notify", "send_message", "persistent_notification"}
@@ -64,6 +65,9 @@ def _options(hass: HomeAssistant) -> vol.Schema:
                 SelectSelectorConfig(
                     options=phones, multiple=True, custom_value=True, mode=SelectSelectorMode.DROPDOWN
                 )
+            ),
+            vol.Required(CONF_REGULATE, default=BOTTOM): SelectSelector(
+                SelectSelectorConfig(options=list(REGULATE), translation_key="regulate")
             ),
             vol.Required(CONF_BAND, default=DEFAULT_BAND): NumberSelector(
                 NumberSelectorConfig(

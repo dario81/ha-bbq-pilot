@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { axis, fill, hours, language, lasts, vent } from "../custom_components/bbq_pilot/frontend/bbq-pilot-card.js";
+import { axis, fill, hours, language, lasts, order, vent } from "../custom_components/bbq_pilot/frontend/bbq-pilot-card.js";
+
+test("the advice names the vent to move", () => {
+  const t = { open: "both", openOne: ["bottom, a touch", "bottom", "top, a touch", "top"], hold: "fine" };
+  assert.equal(order(t, "open", [0.125, 0.25], [0.15625, 0.25]), "bottom, a touch");
+  assert.equal(order(t, "open", [0.125, 0.25], [0.5, 0.25]), "bottom");
+  assert.equal(order(t, "open", [1, 0.125], [1, 0.1875]), "top, a touch");
+  assert.equal(order(t, "open", [0.125, 0.25], [0.5, 1]), "both");
+  assert.equal(order(t, "hold", [0.125, 0.25], [0.125, 0.25]), "fine");
+});
 
 test("durations", () => {
   assert.equal(lasts(95 * 60), "1 h 35");

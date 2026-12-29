@@ -5,7 +5,7 @@ const TEXT = {
     start: "Avvia la cottura", end: "Termina", sure: "Tocca ancora per terminare", since: "In cottura da {t}",
     grill: "BBQ", target: "obiettivo", aim: "Obiettivo del BBQ", inHalf: "Tra 30 minuti", outside: "Fuori", noProbe: "Nessuna sonda sul BBQ: senza non posso dare consigli sulle prese.",
     hold: "Va bene così", holdText: "La temperatura resta nella fascia. Non toccare le prese.",
-    open: "Apri le prese", close: "Chiudi le prese", moveText: "Senza interventi: {soon}° tra mezz'ora. Così: {then}°.",
+    open: "Apri le prese", close: "Chiudi le prese", openOne: ["Apri appena la presa sotto", "Apri la presa sotto", "Apri appena la presa sopra", "Apri la presa sopra"], closeOne: ["Chiudi appena la presa sotto", "Chiudi la presa sotto", "Chiudi appena la presa sopra", "Chiudi la presa sopra"], moveText: "Senza interventi: {soon}° tra mezz'ora. Così: {then}°.",
     wait: "Aspetta", waitText: "Il BBQ sta ancora reagendo. Ci vogliono circa 15 minuti.",
     lid: "Coperchio aperto", lidText: "Non conto queste letture. Chiudilo appena puoi.",
     heating: "Si sta scaldando", heatingText: "Lascia le prese come sono: {soon}° tra mezz'ora.",
@@ -21,6 +21,7 @@ const TEXT = {
     noMeatProbe: "Nessuna sonda in questa carne: assegnane una qui sotto.", waiting: "Aspetto la prima lettura.",
     wrap: "L'ho avvolta", unwrap: "Tolto l'incarto", took: "L'ho tolta", back: "Rimessa sul BBQ", rests: "Riposo: da {a} a {b} minuti, {how}",
     wrapped: "nell'incarto, al caldo", covered: "coperta con alluminio", highest: "massimo {n}°", edit: "Modifica", close_: "Chiudi",
+    advised: "BBQ consigliato: {n}°", set: "Imposta {n}°",
     doneness: "Cottura", core: "Al cuore", size: "Spessore", safe: "Sotto i {n}° consigliati dalle agenzie alimentari.", indicative: "Taglio sottile: guarda la temperatura, i tempi sono indicativi.",
     guessed: "Senza sonda sul BBQ i tempi sono meno precisi.", probes: "Sonde", off: "Non usata", pit: "BBQ", meat: "Carne {n}", noReading: "nessuna lettura",
     diary: "Cotture passate", inRange: "nella fascia", average: "media", moves: "mosse", resume: "Riprendi l'ultima",
@@ -36,7 +37,7 @@ const TEXT = {
     start: "Start the cook", end: "End", sure: "Tap again to end", since: "Cooking for {t}",
     grill: "Grill", target: "target", aim: "Grill target", inHalf: "In 30 minutes", outside: "Outside", noProbe: "No probe on the grill: without it there is no advice on the vents.",
     hold: "All good", holdText: "The temperature stays in range. Leave the vents alone.",
-    open: "Open the vents", close: "Close the vents", moveText: "If nothing changes: {soon}° in half an hour. This way: {then}°.",
+    open: "Open the vents", close: "Close the vents", openOne: ["Open the bottom vent a touch", "Open the bottom vent", "Open the top vent a touch", "Open the top vent"], closeOne: ["Close the bottom vent a touch", "Close the bottom vent", "Close the top vent a touch", "Close the top vent"], moveText: "If nothing changes: {soon}° in half an hour. This way: {then}°.",
     wait: "Wait", waitText: "The grill is still reacting. It takes about 15 minutes.",
     lid: "Lid open", lidText: "These readings don't count. Close it as soon as you can.",
     heating: "Heating up", heatingText: "Leave the vents as they are: {soon}° in half an hour.",
@@ -52,6 +53,7 @@ const TEXT = {
     noMeatProbe: "No probe in this meat: assign one below.", waiting: "Waiting for the first reading.",
     wrap: "I wrapped it", unwrap: "I unwrapped it", took: "I took it off", back: "Back on the grill", rests: "Rest: {a} to {b} minutes, {how}",
     wrapped: "wrapped, somewhere warm", covered: "covered with foil", highest: "highest {n}°", edit: "Edit", close_: "Close",
+    advised: "Suggested grill temperature: {n}°", set: "Set {n}°",
     doneness: "Doneness", core: "Core", size: "Thickness", safe: "Below the {n}° that food agencies advise.", indicative: "Thin cut: watch the temperature, times are indicative.",
     guessed: "Without a probe on the grill, times are less precise.", probes: "Probes", off: "Not used", pit: "Grill", meat: "Meat {n}", noReading: "no reading",
     diary: "Past cooks", inRange: "in range", average: "average", moves: "moves", resume: "Resume the last one",
@@ -119,7 +121,7 @@ select{padding:0 12px;width:100%;max-width:100%;text-overflow:ellipsis}select op
 .good strong,.tag.good{color:var(--good)}.act strong,.tag.act{color:var(--act)}.alarm strong,.tag.alarm{color:var(--alarm)}
 .vents{display:grid;grid-template-columns:1fr 1fr;gap:12px}.vent{display:flex;align-items:center;gap:12px;text-align:left;padding:10px 12px;min-height:76px;line-height:19px;font-weight:400;border-radius:16px;background:rgba(127,127,127,.1)}
 .vent svg{width:52px;height:52px;flex:none}.vent b{display:block;font-weight:600}.vent.move{box-shadow:inset 0 0 0 2px var(--act)}.vent.pick{box-shadow:inset 0 0 0 2px var(--primary-color)}
-.disc{fill:none;stroke:currentColor;stroke-width:2}.hole{fill:currentColor;opacity:.16}.air{fill:var(--line)}.wanted{fill:none;stroke:var(--act);stroke-width:2;stroke-dasharray:3 2}
+.disc{fill:none;stroke:currentColor;stroke-width:2}.hole{fill:currentColor;opacity:.16}.air{fill:var(--line)}.wanted{fill:none;stroke:var(--act);stroke-width:1.5}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{padding:0 14px}.chips button[aria-pressed=true]{background:var(--primary-color);color:var(--text-primary-color,#fff)}
 .plot{position:relative;height:180px}.plot.low{height:130px}.plot svg{display:block;width:100%;height:100%;overflow:visible}.plot text{fill:var(--secondary-text-color);font-size:12px}
 .rule{stroke:var(--divider-color);stroke-width:1}.zone{fill:var(--good);opacity:.13}.aim{stroke:var(--good);stroke-width:1.5}.now{stroke:var(--secondary-text-color);stroke-width:1;stroke-dasharray:2 3}
@@ -148,6 +150,13 @@ export const vent = (now, wanted) => {
   };
   const holes = [0, 90, 180, 270], draw = (name, part) => (part > 0 ? holes.map((c) => `<path class="${name}" d="${slice(c, part)}"/>`).join("") : "");
   return `<svg viewBox="0 0 52 52" aria-hidden="true"><circle class="disc" cx="26" cy="26" r="24"/>${draw("hole", 1)}${draw("air", now)}${wanted === undefined || wanted === now ? "" : draw("wanted", wanted) || '<circle class="wanted" cx="26" cy="26" r="21"/>'}</svg>`;
+};
+
+/** What to do with the vents, in a few words: which one, and whether it is only a touch. */
+export const order = (t, action, now, to) => {
+  const moved = [0, 1].filter((i) => Math.abs(now[i] - to[i]) > 0.001);
+  if (moved.length !== 1 || !t[`${action}One`]) return t[action];
+  return t[`${action}One`][moved[0] * 2 + (Math.abs(now[moved[0]] - to[moved[0]]) > 0.07 ? 1 : 0)];
 };
 
 export class BbqPilotCard extends Base {
@@ -328,7 +337,7 @@ export class BbqPilotCard extends Base {
     const hasProbe = d.probes.some((p) => p.job === "pit");
     if (d.running && !hasProbe) return `<div class="say">${t.noProbe}</div>`;
     const text = fill(t[key === "open" || key === "close" ? "moveText" : `${key}Text`], { soon: this._deg(a?.soon), then: this._deg(a?.then) });
-    return `<div class="say ${TONE[key] ?? ""}" aria-live="polite"><div><strong>${t[key]}</strong><div>${text}${more}</div></div>${moves ? `<button class="main" data-do="followed">${t.done}</button>` : ""}</div>`;
+    return `<div class="say ${TONE[key] ?? ""}" aria-live="polite"><div><strong>${a ? order(t, key, d.vents, a.vents) : t[key]}</strong><div>${text}${more}</div></div>${moves ? `<button class="main" data-do="followed">${t.done}</button>` : ""}</div>`;
   }
 
   _grill(t, d) {
@@ -391,6 +400,7 @@ export class BbqPilotCard extends Base {
     if (m.thin) notes.push(t.indicative);
     const tone = TONE[m.phase] ?? "";
     return `<article class="meat"><div class="head"><div><h3>${escape(this._option(`${m.place}_cut`, m.cut))}</h3><div class="small"><span class="soft">${fill(t.meat, { n: number })}</span>${m.phase ? ` <span class="tag ${tone}">${t[PHASE[m.phase]]}</span>` : ""}</div></div><button class="plain" data-do="edit:${m.place}" aria-expanded="${editing}">${editing ? t.close_ : t.edit}</button></div>
+      ${m.removed ? "" : `<div class="line small"><span class="grow">${fill(t.advised, { n: this._deg(m.grill) })}</span>${m.grill === d.target ? "" : `<button data-do="heat:${m.grill}">${fill(t.set, { n: this._deg(m.grill) })}</button>`}</div>`}
       <div class="pair">${big}${deg}</div>${notes.length ? `<div class="small">${notes.map((n) => `<div>${n}</div>`).join("")}</div>` : ""}
       ${m.history?.length > 1 ? this._plot({ label: t.chartMeat, past: m.history, next: m.curve ?? [], aim: m.target, kind: "core", low: true }) : ""}
       ${d.running && m.history?.length ? `<div class="line">${m.removed ? `<button data-do="mark:${m.place}:removed:off">${t.back}</button>` : `<button class="${m.phase === "remove" ? "main" : ""}" data-do="mark:${m.place}:removed:on">${t.took}</button>${m.wrap_rest || m.wrapped ? `<button data-do="mark:${m.place}:wrapped:${m.wrapped ? "off" : "on"}">${m.wrapped ? t.unwrap : t.wrap}</button>` : ""}`}</div>` : ""}
@@ -493,6 +503,7 @@ export class BbqPilotCard extends Base {
       this._call("select", "select_option", `${rest[0]}_vent`, { option: rest[1] });
       this._vent = undefined;
     } else if (what === "step") this._step(rest[0], +rest[1]);
+    else if (what === "heat") this._send("target", (d.target = +rest[0]));
     else if (what === "add") this._adding = true;
     else if (what === "edit") this._editing = this._editing === rest[0] ? undefined : rest[0];
     else if (what === "done") this._call("select", "select_option", `${rest[0]}_doneness`, { option: rest[1] });
@@ -510,11 +521,15 @@ export class BbqPilotCard extends Base {
     const field = !meat ? "target" : what.endsWith("_size") ? "size" : "target", owner = meat ?? d;
     const [least, most] = !meat ? [70, 300] : field === "size" ? [8, 200] : [35, 105];
     owner[field] = Math.min(most, Math.max(least, Math.round(owner[field] / Math.abs(step)) * Math.abs(step) + step));
-    const value = owner[field], key = what;
+    this._send(what, owner[field], field === "size");
+  }
+
+  /** Set a number, a moment later. */
+  _send(key, value, size = false) {
     this._later ??= {};
     clearTimeout(this._later[key]);
     // The number helpers speak the unit of the user
-    const sent = field === "size" || !this._fahrenheit ? value : value * 1.8 + 32;
+    const sent = size || !this._fahrenheit ? value : value * 1.8 + 32;
     this._later[key] = setTimeout(() => this._call("number", "set_value", key, { value: sent }), 700);
   }
 

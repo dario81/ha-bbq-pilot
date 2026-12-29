@@ -17,14 +17,15 @@ one connection at a time: keep the manufacturer's app closed.
 3. Press **Add some meat**, then choose the cut and the doneness. You can adjust the core temperature.
 4. Measure the thickness. For a flat piece it is the thickness at its highest point; for a round one it is the diameter
    times 0.65. A 13 cm cylinder, for example, counts as about 85 mm.
-5. Set the grill target. Low & slow cooks start from 110 °C.
+5. Under the name of the cut you find the suggested grill temperature: press **Set** to use it as the target.
 
 <br clear="right">
 
 ## Starting
 
 1. Light the charcoal and set the vents.
-2. Tell the card the real position of both vents: the advice starts from there.
+2. Tell the card the real position of both vents: the advice starts from there. If you don't know where to begin, read
+   [how to set the vents](vents.md).
 3. Press **Start the cook**, then put the meat on, with the probe in the middle of the thickest part, away from bone and fat.
 
 If the grill is still cold, advice comes after about ten minutes of readings.
@@ -34,7 +35,7 @@ If the grill is still cold, advice comes after about ten minutes of readings.
 <img src="../images/en/telefono-bbq.png" alt="Advice to close the top vent a little" width="320" align="right">
 
 The dotted line is the forecast, the green band is the tolerance. When the temperature is about to leave it, you get
-advice. Move the vents and press **Done, I moved them**. If you set them differently, choose that position: what
+advice. Move the vent it names and press **Done, I moved them**. If you set them differently, choose that position: what
 matters is that the card knows how they really are.
 
 | Advice | What to do |

@@ -98,6 +98,7 @@ def _meat(pilot: Pilot, place: str | None) -> dict[str, Any]:
     if not (cut := pilot.cut(place)):
         return {}
     more: dict[str, Any] = {
+        "grill_temperature": cut.grill,
         "rest_minutes": list(cut.rest),
         "rest_wrapped": cut.wrap_rest,
         "below_safe": pilot.meats[place]["target"] < cut.safe,

@@ -5,7 +5,7 @@
 Sono i valori di partenza, tutti modificabili dalla scheda. La prima cottura indicata è quella proposta.
 
 - **Al cuore**: temperatura a cui servire la carne, in °C.
-- **BBQ**: temperatura consueta del BBQ per quel taglio. È indicativa: l'obiettivo del BBQ lo imposti tu.
+- **BBQ**: temperatura consueta del BBQ per quel taglio. La scheda la propone quando scegli il taglio.
 - **Misura**: spessore di un pezzo piatto, oppure diametro × 0,65 di uno rotondo. Cambiala con quella del tuo pezzo.
 - **Riposo**: minimo e massimo consigliati.
 - **USDA**: temperatura al cuore indicata dall'agenzia statunitense. Sotto questo valore la scheda avvisa.

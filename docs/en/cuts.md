@@ -5,7 +5,7 @@
 These are starting values, and you can change them all from the card. The first doneness is the suggested one.
 
 - **Core**: temperature to serve the meat at, in °C.
-- **Grill**: usual temperature of the grill for that cut. It is a guide: you set the grill target yourself.
+- **Grill**: usual temperature of the grill for that cut. The card suggests it when you choose the cut.
 - **Size**: thickness of a flat piece, or diameter × 0.65 of a round one. Change it to match your piece.
 - **Rest**: shortest and longest suggested.
 - **USDA**: core temperature given by the US agency. Below it, the card warns you.

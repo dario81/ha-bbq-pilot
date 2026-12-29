@@ -90,6 +90,9 @@ def test_two_meats_and_probes_that_change() -> None:
     assert again.pit.vents == cook.pit.vents
     assert again.joints["pork"].phase == READY
     assert again.events == []
+    # Also a cook that was started before the vent to regulate could be chosen
+    old = Session.replay([cook.log[0][:8], *cook.log[1:50]])
+    assert old.pit.regulate == "bottom"
 
 
 def test_many_probes() -> None:

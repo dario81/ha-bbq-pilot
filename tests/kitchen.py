@@ -104,6 +104,11 @@ def steady(temperature: float, swing: float = 6.0):
     )
 
 
+# So that it gets as hot as Weber says for each position of the top vent, and as
+# forums say for a bottom vent that is barely open
+PULL, CURVE = 10.2, 0.45
+
+
 class Kettle:
     """A kettle grill with charcoal that burns down."""
 
@@ -131,11 +136,11 @@ class Kettle:
         """Move forward in time, a few seconds at a time."""
         for _ in range(round(seconds / 5)):
             self.gust += -self.gust * 5 / 900 + self.random.gauss(0, 1) * sqrt(10 / 900)
-            b, t = max(0.004, self.bottom * 0.011), max(0.004, self.top * 0.009) * 0.8
+            b, t = 0.0004 + self.bottom * 0.011, (0.0004 + self.top * 0.009) * 0.8
             area = 1 / sqrt(1 / b**2 + 1 / t**2)
             warm = max(1.0, self.air - self.outside)
             draught = sqrt(warm / (self.air + 273)) * (1 + self.wind * (0.4 + 0.3 * self.gust))
-            wanted = 118 * area * draught * self.strength * (4 if self.lid > 0 else 1) ** 0.5
+            wanted = PULL * area**CURVE * draught * self.strength * (4 if self.lid > 0 else 1) ** 0.5
             wanted = min(wanted, 1.2) * min(1.0, self.charcoal / 0.5)
             pace = 1500 if wanted > self.burning else 1900
             self.burning += (wanted - self.burning) * 5 / pace
