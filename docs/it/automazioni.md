@@ -1,0 +1,107 @@
+# Entità, avvisi e automazioni
+
+[← BBQ Pilot](../../README.md) · [English](../en/automations.md)
+
+I nomi qui sotto sono quelli di un BBQ chiamato «BBQ» con Home Assistant in italiano. I tuoi possono essere diversi:
+li trovi nella pagina dell'integrazione.
+
+## Il BBQ
+
+| Entità | Che cosa contiene |
+|---|---|
+| `switch.bbq_cottura_in_corso` | Inizia e termina la cottura |
+| `sensor.bbq_temperatura` | Temperatura letta dalla sonda del BBQ |
+| `sensor.bbq_previsione_tra_30_minuti` | Dove sarà tra mezz'ora se non tocchi nulla |
+| `sensor.bbq_consiglio` | `hold`, `open`, `close`, `wait`, `lid`, `heating`, `fuel`, `hot`. Attributi: posizioni consigliate `bottom` e `top` (0–100), temperatura prevista se lo segui `if_followed`, minuti prima di uscire dalla fascia `leaves_range_in` |
+| `number.bbq_obiettivo_del_bbq` | Temperatura da mantenere |
+| `select.bbq_presa_sotto`, `select.bbq_presa_sopra` | Posizione attuale delle prese |
+| `button.bbq_prese_mosse_come_consigliato` | Segna le prese nella posizione consigliata |
+| `event.bbq_avviso` | L'ultimo avviso |
+
+C'è poi una selezione per ogni sonda, che ne stabilisce il compito.
+
+## Ogni carne
+
+I posti per la carne sono tanti quante le sonde: **Carne 1**, **Carne 2** e così via.
+
+| Entità | Che cosa contiene |
+|---|---|
+| `select.carne_1_taglio`, `select.carne_1_cottura` | Taglio e grado di cottura |
+| `number.carne_1_obiettivo_al_cuore`, `number.carne_1_spessore` | Temperatura e misura |
+| `sensor.carne_1_cuore` | Temperatura al cuore |
+| `sensor.carne_1_fase` | `waiting`, `estimating`, `cooking`, `stalled`, `nearly`, `remove`, `resting`, `ready`. Tra gli attributi: `remove_at_temperature`, `earliest`, `latest`, `expected_peak`, `rest_minutes` |
+| `sensor.carne_1_da_togliere_alle`, `sensor.carne_1_tempo_rimasto` | Quando toglierla, e tra quanti minuti |
+| `sensor.carne_1_in_tavola_alle` | Quando avrà riposato abbastanza |
+| `switch.carne_1_avvolta`, `switch.carne_1_tolta_dal_bbq` | Da accendere quando la avvolgi o la togli |
+
+## Gli avvisi
+
+Se hai scelto chi avvisare non serve altro: arrivano da soli, con i pulsanti **Fatto**, **Avvolta** e **Tolta**
+quando servono. Lo stesso avviso non si ripete prima di 10 minuti.
+
+| Tipo | Quando |
+|---|---|
+| `open`, `close` | Le prese vanno aperte o chiuse |
+| `fuel` | Il carbone sembra finire |
+| `lid` | Il coperchio è aperto |
+| `lost_pit`, `lost` | La sonda del BBQ, o di una carne, non risponde da 5 minuti |
+| `stalled` | La carne è in stallo |
+| `wrap` | La carne ha raggiunto 68 °C e si può avvolgere |
+| `nearly` | Mancano circa 5 minuti |
+| `remove` | È ora di toglierla |
+| `ready` | Ha riposato abbastanza |
+| `short` | Tolta, ma rimasta sotto l'obiettivo |
+
+Gli avvisi di una carne hanno gli attributi `meat` e `cut`, quelli sulle prese `bottom` e `top`.
+
+## Annunciare in casa che la carne è da togliere
+
+```yaml
+alias: BBQ, carne da togliere
+triggers:
+  - trigger: state
+    entity_id: event.bbq_avviso
+    not_from: unavailable
+conditions:
+  - condition: state
+    entity_id: event.bbq_avviso
+    attribute: event_type
+    state: remove
+actions:
+  - action: tts.speak
+    target:
+      entity_id: tts.google_translate_it_it
+    data:
+      media_player_entity_id: media_player.cucina
+      message: La carne è pronta da togliere dal BBQ.
+```
+
+Cambia la voce e l'altoparlante con i tuoi.
+
+## Avvisare mezz'ora prima di togliere la carne
+
+```yaml
+alias: BBQ, manca mezz'ora
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.carne_1_tempo_rimasto
+    below: 30
+actions:
+  - action: notify.mobile_app_telefono
+    data:
+      message: >-
+        Carne 1 da togliere verso le
+        {{ states('sensor.carne_1_da_togliere_alle') | as_datetime | as_local | as_timestamp | timestamp_custom('%H:%M') }}.
+```
+
+La previsione può spostarsi avanti e indietro, quindi l'avviso può ripetersi.
+
+## Azioni
+
+| Azione | Che cosa fa |
+|---|---|
+| `bbq_pilot.get_diary` | Restituisce le cotture passate in `cooks`. Con `cook`, l'identificativo di una cottura, restituisce in `log` tutte le sue letture e mosse |
+| `bbq_pilot.resume_cook` | Riprende l'ultima cottura, se l'hai terminata per errore |
+
+Entrambe chiedono `config_entry_id`: da **Strumenti per sviluppatori → Azioni** si sceglie il BBQ da un elenco. Il
+diario conserva 200 cotture; per le ultime 40 ci sono anche tutte le letture.

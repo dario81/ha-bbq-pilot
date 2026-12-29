@@ -186,7 +186,8 @@ export class BbqPilotCard extends Base {
 
   set hass(hass) {
     const first = !this._hass, changed = first || hass.connection !== this._hass.connection;
-    const look = first || hass.themes !== this._hass.themes || hass.locale !== this._hass.locale;
+    // The names of cuts and positions arrive after the page
+    const look = first || ["themes", "locale", "formatEntityState"].some((key) => hass[key] !== this._hass[key]);
     this._hass = hass;
     if (changed) this._leave();
     this._join();

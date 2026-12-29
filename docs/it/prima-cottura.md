@@ -1,0 +1,76 @@
+# La prima cottura, passo per passo
+
+[← BBQ Pilot](../../README.md) · [English](../en/first-cook.md)
+
+## Qualche giorno prima
+
+Prova il collegamento delle sonde: accendi il termometro, mettilo dove starà durante la cottura, chiudi il
+coperchio e aspetta 10 minuti. Le temperature devono continuare ad aggiornarsi in Home Assistant. Molti termometri
+Bluetooth accettano un solo collegamento alla volta: tieni chiusa l'app del produttore.
+
+## Prima di accendere
+
+<img src="../images/it/carne.png" alt="Scelta del taglio, della cottura e dello spessore" width="320" align="right">
+
+1. Metti una sonda sulla griglia, vicino alla carne ma senza toccarla e non sopra le braci.
+2. Nella scheda, alla voce **Sonde**, scegli cosa misura ognuna.
+3. Premi **Aggiungi una carne**, poi scegli taglio e cottura. La temperatura al cuore si può ritoccare.
+4. Misura lo spessore. Per un pezzo piatto è lo spessore nel punto più alto; per uno rotondo è il diametro moltiplicato
+   per 0,65. Un cilindro di 13 cm, per esempio, vale circa 85 mm.
+5. Imposta l'obiettivo del BBQ. Per le cotture low & slow si parte da 110 °C.
+
+<br clear="right">
+
+## Avvio
+
+1. Accendi il carbone e sistema le prese.
+2. Indica nella scheda la posizione vera delle due prese: i consigli partono da lì.
+3. Premi **Avvia la cottura**, poi metti la carne con la sonda al centro della parte più spessa, lontano dall'osso e dal grasso.
+
+Se il BBQ è ancora freddo, i consigli arrivano dopo una decina di minuti di letture.
+
+## Durante la cottura
+
+<img src="../images/it/telefono-bbq.png" alt="Consiglio di chiudere un po' la presa sopra" width="320" align="right">
+
+La linea tratteggiata è la previsione, la fascia verde è la tolleranza. Quando la temperatura sta per uscirne arriva
+un consiglio. Muovi le prese e premi **Fatto, le ho mosse**. Se le metti in un'altra posizione, scegli quella: conta
+solo che la scheda sappia come stanno davvero.
+
+| Consiglio | Che cosa fare |
+|---|---|
+| Va bene così | Niente |
+| Apri le prese, Chiudi le prese | Portale alle posizioni indicate |
+| Aspetta | Hai appena mosso le prese o chiuso il coperchio: servono circa 15 minuti per vedere l'effetto |
+| Coperchio aperto | Chiudilo: i consigli riprendono da soli |
+| Si sta scaldando | Niente, sta già salendo |
+| Aggiungi carbone | L'aria non basta più: aggiungi carbone acceso |
+| Troppo caldo, aspetta | Le prese non bastano: lascia chiuso il coperchio e aspetta che scenda |
+
+<br clear="right">
+
+Gli orari della carne compaiono quando il cuore è salito di circa 8 °C. All'inizio il margine è largo, poi si
+restringe.
+
+**Lo stallo.** Tra 55 e 85 °C il cuore dei pezzi grandi può fermarsi per ore, perché la superficie si asciuga e si
+raffredda. È normale. Dai 68 °C, per i tagli adatti, arriva l'avviso che puoi avvolgere la carne: se lo fai premi
+**L'ho avvolta**, così i tempi vengono ricalcolati.
+
+## Togliere e far riposare
+
+| È ora di togliere | Il riposo |
+|---|---|
+| <img src="../images/it/telefono-togli.png" alt="Avviso di togliere la carne" width="320"> | <img src="../images/it/telefono-riposo.png" alt="Riposo della carne, tema scuro" width="320"> |
+
+Per arrosti e bistecche l'avviso arriva prima della temperatura scelta, perché il cuore continua a salire durante il
+riposo. Premi **L'ho tolta** e lascia la sonda dentro: vedrai la temperatura più alta raggiunta e l'ora in cui
+servire. Se rimane sotto l'obiettivo, puoi premere **Rimessa sul BBQ**.
+
+## Alla fine
+
+Premi due volte **Termina**: la seconda è la conferma. La cottura finisce nel diario con durata, temperatura media,
+tempo passato nella fascia e numero di mosse. Se l'hai terminata per sbaglio, usa **Riprendi l'ultima**.
+
+<img src="../images/it/diario.png" alt="Il diario delle cotture" width="560">
+
+Dopo una cottura di almeno un'ora BBQ Pilot ricorda quanto scalda il tuo BBQ e parte da lì la volta dopo.

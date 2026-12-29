@@ -1,0 +1,23 @@
+# Troubleshooting
+
+[← BBQ Pilot](../../README.en.md) · [Italiano](../it/problemi.md)
+
+| Problem | What to check |
+|---|---|
+| The probe isn't among those to choose | It must be a temperature sensor of Home Assistant. Open the sensor and check that it is in °C or °F |
+| The probe doesn't answer | BBQ Pilot trusts a reading for 5 minutes. Check the battery and the distance of the thermometer |
+| It stops when the lid is closed | Metal blocks Bluetooth. Move the receiver closer, or add an ESPHome Bluetooth proxy near the grill |
+| A Bluetooth thermometer doesn't update | Close the manufacturer's app: the thermometer usually accepts only one connection |
+| No advice about the vents | You need a probe set to **Grill** and a cook that has started. The first advice comes after some minutes |
+| The advice looks wrong | Check that the positions of the vents in the card are the real ones |
+| The times of the meat don't appear | The core has to rise by about 8 °C. Also check that the probe is assigned to that meat |
+| The times change a lot | It is normal at first. Check the size of the piece, and that the tip is in the middle |
+| "It doesn't get to the target" | With the grill at this temperature the core won't reach its target: raise the one of the grill |
+| The card doesn't appear | Restart Home Assistant after installing, then reload the page |
+| Home Assistant restarted during a cook | The cook goes on by itself, with the previous readings |
+
+## Reporting a problem
+
+[Open an issue](https://github.com/dario81/ha-bbq-pilot/issues) with the type of grill, the thermometer, the version
+and what happened. The diagnostics file and the diary of the cook help a lot: before attaching
+them, check that they don't contain names you don't want to make public.

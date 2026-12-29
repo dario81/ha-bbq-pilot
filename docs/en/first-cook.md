@@ -1,0 +1,75 @@
+# Your first cook, step by step
+
+[← BBQ Pilot](../../README.en.md) · [Italiano](../it/prima-cottura.md)
+
+## A few days before
+
+Test the connection of the probes: turn the thermometer on, put it where it will be during the cook, close the lid
+and wait 10 minutes. The temperatures must keep updating in Home Assistant. Many Bluetooth thermometers accept only
+one connection at a time: keep the manufacturer's app closed.
+
+## Before lighting
+
+<img src="../images/en/carne.png" alt="Choosing the cut, the doneness and the thickness" width="320" align="right">
+
+1. Put a probe on the grate, near the meat but not touching it, and not above the coals.
+2. In the card, under **Probes**, choose what each one measures.
+3. Press **Add some meat**, then choose the cut and the doneness. You can adjust the core temperature.
+4. Measure the thickness. For a flat piece it is the thickness at its highest point; for a round one it is the diameter
+   times 0.65. A 13 cm cylinder, for example, counts as about 85 mm.
+5. Set the grill target. Low & slow cooks start from 110 °C.
+
+<br clear="right">
+
+## Starting
+
+1. Light the charcoal and set the vents.
+2. Tell the card the real position of both vents: the advice starts from there.
+3. Press **Start the cook**, then put the meat on, with the probe in the middle of the thickest part, away from bone and fat.
+
+If the grill is still cold, advice comes after about ten minutes of readings.
+
+## While cooking
+
+<img src="../images/en/telefono-bbq.png" alt="Advice to close the top vent a little" width="320" align="right">
+
+The dotted line is the forecast, the green band is the tolerance. When the temperature is about to leave it, you get
+advice. Move the vents and press **Done, I moved them**. If you set them differently, choose that position: what
+matters is that the card knows how they really are.
+
+| Advice | What to do |
+|---|---|
+| All good | Nothing |
+| Open the vents, Close the vents | Move them to the positions shown |
+| Wait | You have just moved the vents or closed the lid: it takes about 15 minutes to see the effect |
+| Lid open | Close it: advice starts again by itself |
+| Heating up | Nothing, it is already rising |
+| Add charcoal | Air is no longer enough: add lit charcoal |
+| Too hot, wait | The vents are not enough: keep the lid closed and wait for it to come down |
+
+<br clear="right">
+
+The times of the meat appear when the core has risen by about 8 °C. The margin is wide at first, then it narrows.
+
+**The stall.** Between 55 and 85 °C the core of large pieces can stop for hours, because the surface dries and cools
+down. It is normal. From 68 °C, for the cuts that suit it, you are told that you can wrap the meat: if you do, press
+**I wrapped it**, so that the times are worked out again.
+
+## Taking it off and resting
+
+| Time to take it off | The rest |
+|---|---|
+| <img src="../images/en/telefono-togli.png" alt="Alert to take the meat off" width="320"> | <img src="../images/en/telefono-riposo.png" alt="The meat resting, dark theme" width="320"> |
+
+For roasts and steaks the alert comes before the temperature you chose, because the core keeps rising while it rests.
+Press **I took it off** and leave the probe in: you will see the highest temperature reached and when to serve. If it
+stays below the target, you can press **Back on the grill**.
+
+## At the end
+
+Press **End** twice: the second time confirms. The cook goes into the diary with its length, average temperature, time
+spent in the range and number of moves. If you ended it by mistake, use **Resume the last one**.
+
+<img src="../images/en/diario.png" alt="The diary of the cooks" width="560">
+
+After a cook of at least an hour, BBQ Pilot remembers how much your grill heats, and starts from there next time.

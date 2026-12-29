@@ -1,0 +1,103 @@
+<img src="custom_components/bbq_pilot/brand/icon@2x.png" alt="" width="96" align="right">
+
+# BBQ Pilot
+
+[Italiano](README.md)
+
+A Home Assistant integration for cooking on a charcoal grill. It tells you how to set the vents to keep the
+temperature steady, when to take the meat off and how long to rest it. It works with any thermometer that is
+already in Home Assistant.
+
+> **Being tested.** The calculations have only been checked on simulated cooks, not on real ones yet. Use it
+> together with your thermometer and your experience, not instead of them.
+
+![The card on a tablet, during a simulated cook](docs/images/en/tablet.png)
+
+*The pictures of cooks in progress come from a simulated cook.*
+
+## What it does
+
+- **Grill temperature**: it forecasts where it will be in half an hour and advises how far to open or close each
+  vent. It recognises an open lid and warns you when the charcoal seems to be running out.
+- **Meat**: when to take it off, with a margin, at what temperature, how long to rest it and when to serve it.
+- **As many probes as you want**, even from different thermometers. At every cook you choose what each one measures: the grill or a piece of meat.
+- **78 cuts ready to use**, from American low & slow to grilling, plus a free one. [Full list](docs/en/cuts.md)
+- **Alerts on your phone**, with buttons to answer.
+- **A diary** of past cooks.
+- **A card** for phones and tablets, in English and Italian, in °C or °F.
+
+BBQ Pilot only gives advice: **it doesn't move the vents**.
+
+## What you need
+
+- Home Assistant 2026.10 or later.
+- At least one temperature sensor in Home Assistant. To get everything, you need a probe on the grate and one in the meat.
+- A charcoal grill with a bottom vent and a top vent: Weber Master-Touch, other kettles, bullet smokers, kamados.
+
+With a single probe, only the part you gave it to works. Without the grill probe, the times of the meat are less
+accurate.
+
+## Installation
+
+**With HACS**
+
+1. In HACS open the three-dot menu and choose **Custom repositories**.
+2. Paste `https://github.com/dario81/ha-bbq-pilot`, type **Integration**.
+3. Search for **BBQ Pilot**, download it and restart Home Assistant.
+
+**By hand**: copy `custom_components/bbq_pilot` to the `custom_components` folder of Home Assistant and restart.
+
+## Setup
+
+1. **Settings → Devices & services → Add integration → BBQ Pilot**.
+2. Choose the name and the type of grill.
+3. Choose the probes and, if you want, the outside temperature and who to alert.
+
+| The grill | Thermometers and alerts |
+|---|---|
+| ![Name and type of grill](docs/images/en/bbq.png) | ![Probes, outside temperature, alerts and tolerance](docs/images/en/termometri.png) |
+
+| Field | What it is for |
+|---|---|
+| Probes | The temperature sensors of all your thermometers. What each one measures is chosen at every cook |
+| Outside temperature | Optional: a sensor or a weather service. Without it, 15 °C is assumed |
+| Who to alert | Optional. Phones with the Home Assistant app also get buttons to answer |
+| Tolerance | How far the grill can be from the target before you get advice, from 4 to 20 °C. It starts at 8 °C |
+
+You can change probes, alerts and tolerance at any time, even during a cook, with the gear of the integration.
+
+## The card
+
+In a dashboard choose **Add card** and search for **BBQ Pilot**. In YAML:
+
+```yaml
+type: custom:bbq-pilot-card
+```
+
+| Option | Meaning |
+|---|---|
+| `title` | Title of the card |
+| `entry` | Which grill to show, if you have more than one |
+| `diary` | `false` hides the past cooks |
+
+## Guides
+
+- [Your first cook, step by step](docs/en/first-cook.md)
+- [Cuts: temperatures, sizes and rest](docs/en/cuts.md)
+- [Entities, alerts and automations](docs/en/automations.md)
+- [How the calculations work, and how accurate they are](docs/en/calculations.md)
+- [Troubleshooting](docs/en/troubleshooting.md)
+
+## Food safety
+
+For every cut the card knows the core temperature given by the USDA, and warns you if you choose a lower one. The
+choice is up to the cook. Always check poultry and ground meat with a reliable thermometer, in more than one spot.
+
+## Privacy
+
+All calculations happen inside Home Assistant. The integration sends no data to external services and needs no account.
+
+## Notes
+
+An independent project, not affiliated with Weber, MEATER, Inkbird or any other manufacturer. [MIT](LICENSE) license.
+To contribute, see [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -1,0 +1,23 @@
+# Se qualcosa non va
+
+[← BBQ Pilot](../../README.md) · [English](../en/troubleshooting.md)
+
+| Problema | Che cosa controllare |
+|---|---|
+| La sonda non compare tra quelle da scegliere | Deve essere un sensore di temperatura di Home Assistant. Apri il sensore e verifica che sia in °C o °F |
+| La sonda non risponde | BBQ Pilot considera valida una lettura per 5 minuti. Controlla batteria e distanza del termometro |
+| Si interrompe a coperchio chiuso | Il metallo scherma il Bluetooth. Avvicina il ricevitore, oppure aggiungi un ponte Bluetooth ESPHome vicino al BBQ |
+| Un termometro Bluetooth non si aggiorna | Chiudi l'app del produttore: di solito il termometro accetta un solo collegamento |
+| Nessun consiglio sulle prese | Serve una sonda con il compito **BBQ** e la cottura avviata. I primi consigli arrivano dopo alcuni minuti |
+| I consigli sembrano sbagliati | Controlla che le posizioni delle prese nella scheda siano quelle vere |
+| Gli orari della carne non compaiono | Il cuore deve salire di circa 8 °C. Controlla anche che la sonda sia assegnata a quella carne |
+| Gli orari cambiano molto | All'inizio è normale. Controlla la misura del pezzo e che la punta sia al centro |
+| «Non arriva alla temperatura» | Con il BBQ a questa temperatura il cuore non raggiunge l'obiettivo: alza quello del BBQ |
+| La scheda non compare | Riavvia Home Assistant dopo l'installazione, poi ricarica la pagina |
+| Home Assistant si è riavviato durante la cottura | La cottura riprende da sola, con le letture precedenti |
+
+## Segnalare un problema
+
+[Apri una segnalazione](https://github.com/dario81/ha-bbq-pilot/issues) con tipo di BBQ, termometro, versione e una
+descrizione di quello che è successo. Il file di diagnostica e il diario della cottura aiutano molto: prima
+di allegarli controlla che non contengano nomi che non vuoi rendere pubblici.
