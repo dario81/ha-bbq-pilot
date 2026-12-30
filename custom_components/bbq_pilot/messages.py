@@ -44,7 +44,7 @@ MESSAGES = {
         "lost": ("{meat}: no reading", "The probe isn't answering. The last temperature was {core} °C."),
         "lost_probe": (
             "{probe}: no reading",
-            "It hasn't answered for 5 minutes. The cook goes on with the other probes.",
+            "It hasn't said anything new for minutes. The cook goes on with the other probes.",
         ),
         "jumpy": (
             "{probe}: it can't be trusted",
@@ -123,7 +123,7 @@ MESSAGES = {
         "lost": ("{meat}: sonda persa", "La sonda non risponde. L'ultima temperatura era {core} °C."),
         "lost_probe": (
             "{probe}: non risponde",
-            "Nessuna lettura da 5 minuti. La cottura prosegue con le altre sonde.",
+            "Da diversi minuti non dà letture nuove. La cottura prosegue con le altre sonde.",
         ),
         "jumpy": (
             "{probe}: letture inaffidabili",

@@ -52,8 +52,8 @@ quando servono. Lo stesso avviso non si ripete prima di 10 minuti.
 | `out` | Il BBQ si raffredda da solo: fiamma spenta, o pellet finito |
 | `low`, `high` | Troppo freddo o troppo caldo, e BBQ Pilot non ha altro da consigliare |
 | `lid` | Il coperchio è aperto |
-| `lost_pit`, `lost` | La sonda del BBQ, o di una carne, non risponde da 5 minuti |
-| `lost_probe` | Una sonda non risponde da 5 minuti, ma ce n'è un'altra con lo stesso compito |
+| `lost_pit`, `lost` | La sonda del BBQ, o di una carne, non risponde da 5 minuti o è ferma da 10-20 |
+| `lost_probe` | Una sonda non risponde da 5 minuti o è ferma da 10-20, ma ce n'è un'altra con lo stesso compito |
 | `jumpy` | La temperatura di una sonda continua a saltare |
 | `apart` | Le sonde del BBQ distano più di 25 °C da 10 minuti |
 | `stalled` | La carne è in stallo |

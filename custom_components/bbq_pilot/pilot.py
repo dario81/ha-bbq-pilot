@@ -8,9 +8,15 @@ from datetime import datetime, timedelta
 import logging
 from typing import Any
 
+from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.components.weather import ATTR_WEATHER_TEMPERATURE, ATTR_WEATHER_TEMPERATURE_UNIT
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import ATTR_TEMPERATURE, ATTR_UNIT_OF_MEASUREMENT, UnitOfTemperature
+from homeassistant.const import (
+    ATTR_DEVICE_CLASS,
+    ATTR_TEMPERATURE,
+    ATTR_UNIT_OF_MEASUREMENT,
+    UnitOfTemperature,
+)
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
@@ -54,6 +60,11 @@ from .own_cuts import name_error, own_cuts, save_cut
 _LOGGER = logging.getLogger(__name__)
 
 TICK = timedelta(seconds=30)
+# Some integrations keep the last temperature when the thermometer goes away. These
+# are the seconds without any change after which it isn't taken as a new reading:
+# more of them when the thermometer only tells whole degrees
+STILL = 300
+STILL_WHOLE = 900
 SAVE_EVERY = 300  # Seconds between the times the readings are saved
 KEEP = 200  # Cooks in the diary
 KEEP_LOGS = 40  # Cooks of which every reading is kept
@@ -65,6 +76,14 @@ type Listener = Callable[[Event], None]
 
 def _store(hass: HomeAssistant, entry_id: str, name: str) -> Store[dict[str, Any]]:
     return Store(hass, VERSION, f"{DOMAIN}.{entry_id}.{name}")
+
+
+def _whole(value: str) -> bool:
+    """Whether a state is a number without decimals."""
+    try:
+        return float(value).is_integer()
+    except ValueError:
+        return True
 
 
 class Pilot:
@@ -234,12 +253,39 @@ class Pilot:
             number = TemperatureConverter.convert(number, unit, UnitOfTemperature.CELSIUS)
         return number if -60 < number < 400 else None
 
+    def still(self, probe: str) -> bool:
+        """Whether the thermometer of a probe has stopped telling anything new."""
+        if (state := self.hass.states.get(probe)) is None:
+            return False
+        registry = er.async_get(self.hass)
+        entry = registry.async_get(probe)
+        around = [state]
+        if entry and entry.device_id:
+            # An unchanged temperature may be true: the other probes tell if it's alive
+            around += [
+                other
+                for item in er.async_entries_for_device(registry, entry.device_id)
+                if item.platform == entry.platform
+                and item.entity_id != probe
+                and (other := self.hass.states.get(item.entity_id))
+            ]
+        warm = [
+            item for item in around if item.attributes.get(ATTR_DEVICE_CLASS) == SensorDeviceClass.TEMPERATURE
+        ]
+        whole = all(_whole(item.state) for item in warm or [state])
+        # The signal can go on when the temperatures don't, so it only counts
+        # when whole degrees change too seldom to tell
+        last = max(item.last_reported for item in (around if whole else [state, *warm]))
+        return self._now() - last.timestamp() > (STILL_WHOLE if whole else STILL)
+
     def temperature(self, job: str) -> float | None:
         """What the probes with this job measure now."""
         values = {
             probe: value
             for probe, its in self.jobs.items()
-            if its == job and (value := self.measure(probe)) is not None
+            if its == job
+            and (value := self.measure(probe)) is not None
+            and self.trouble(probe) != "lost_probe"
         }
         if not values:
             return None
@@ -279,7 +325,7 @@ class Pilot:
             return
         now = self._now()
         for probe in self.probes:
-            if (value := self.measure(probe)) is not None:
+            if (value := self.measure(probe)) is not None and not self.still(probe):
                 session.read(now, probe, value)
         if (entity_id := self.entry.options.get(CONF_OUTSIDE)) and (
             outside := self.measure(entity_id)

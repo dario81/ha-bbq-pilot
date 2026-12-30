@@ -542,3 +542,55 @@ async def test_own_cuts(hass, grill, freezer, hass_ws_client) -> None:
     await choose(hass, grill, "cut", "none", "meat_1")
     with pytest.raises(ServiceValidationError):
         await pilot.async_choose("meat_1", "Coppa mia")
+
+
+@pytest.mark.parametrize(
+    ("frozen", "beat", "minutes"), [(41.3, None, 10), (41, None, 20), (41, "signal", None)]
+)
+async def test_frozen_thermometer(hass, grill, freezer, frozen, beat, minutes) -> None:
+    """A thermometer that went away, but whose last temperature is still there."""
+    registry = er.async_get(hass)
+    maker = MockConfigEntry(domain="ink")
+    maker.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=maker.entry_id, identifiers={("ink", "1")}
+    )
+    hass.states.async_remove(PROBES[1])  # Or its name would be taken
+    for name in ("ink_2", "ink_3", "signal"):
+        registry.async_get_or_create("sensor", "ink", name, suggested_object_id=name, device_id=device.id)
+    pilot = grill.runtime_data
+    await choose(hass, grill, "cut", "pulled_pork", "meat_1")
+    await do(hass, "switch", "turn_on", entity(hass, grill, "cook"))
+    said = []
+    grill.async_on_unload(pilot.async_listen_alerts(lambda event: said.append(event.kind)))
+
+    # A steady temperature is good as long as the other probe goes on
+    for index in range(50):
+        show(hass, PROBES[0], 110 + index % 3)
+        show(hass, "sensor.ink_3", 20.2 + index % 2)
+        if not index:
+            show(hass, PROBES[1], frozen)
+        await tick(hass, freezer)
+    assert "lost" not in said
+    assert pilot.temperature("meat_1") == frozen
+
+    show(hass, "sensor.ink_3", frozen)
+    lost = None
+    for index in range(60):
+        show(hass, PROBES[0], 110 + index % 3)
+        if beat:
+            hass.states.async_set("sensor.signal", str(-80 - index % 3))
+        await tick(hass, freezer)
+        if "lost" in said and lost is None:
+            lost = (index + 1) / 2
+    if minutes is None:
+        assert lost is None
+        return
+    assert minutes <= lost <= minutes + 1.5
+    assert pilot.temperature("meat_1") is None
+    assert next(p for p in snapshot(pilot)["probes"] if p["probe"] == PROBES[1])["value"] is None
+    assert pilot.temperature("pit") > 100
+    # It comes back
+    show(hass, PROBES[1], 55.5)
+    await tick(hass, freezer)
+    assert pilot.temperature("meat_1") == 55.5

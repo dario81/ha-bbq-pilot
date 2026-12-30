@@ -52,8 +52,8 @@ If you chose who to alert, there is nothing else to do: alerts arrive by themsel
 | `out` | The grill is going cold by itself: flame out, or no more pellets |
 | `low`, `high` | Too cold or too hot, and BBQ Pilot has nothing else to advise |
 | `lid` | The lid is open |
-| `lost_pit`, `lost` | The probe of the grill, or of a piece of meat, hasn't answered for 5 minutes |
-| `lost_probe` | A probe hasn't answered for 5 minutes, but another one has the same job |
+| `lost_pit`, `lost` | The probe of the grill, or of a piece of meat, hasn't answered for 5 minutes or hasn't changed for 10-20 |
+| `lost_probe` | A probe hasn't answered for 5 minutes or hasn't changed for 10-20, but another one has the same job |
 | `jumpy` | The temperature of a probe keeps jumping |
 | `apart` | The grill probes have been more than 25 °C apart for 10 minutes |
 | `stalled` | The meat is in the stall |
