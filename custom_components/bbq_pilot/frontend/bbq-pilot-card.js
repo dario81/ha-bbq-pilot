@@ -17,7 +17,7 @@ const TEXT = {
     reading: "Leggo le sonde…", readingText: "Il primo consiglio arriva dopo qualche minuto.",
     ready: "Pronto a partire", readyText: "Scegli obiettivo, carni e sonde, poi avvia la cottura.",
     leaves: "Esce dalla fascia tra {n} minuti.", done: "Fatto, le ho mosse",
-    bottom: "Presa sotto", top: "Presa sopra", from: "da {a}", to: "a {b}", where: "Dov'è adesso?",
+    bottom: "Presa sotto", top: "Presa sopra", leverAt: ["al {n}° pallino", "tra il {n}° e il {m}° pallino", "appena oltre la metà tra {n}° e {m}°", "poco prima del {m}° pallino", "appena prima del {m}° pallino", "appena dopo il {n}° pallino", "poco dopo il {n}° pallino"], sliver: "spicchio largo il {n}%", allFree: "fori tutti liberi", allShut: "fori coperti", masterTouch: "Disegna le prese del Weber Master-Touch", from: "da {a}", to: "a {b}", where: "Dov'è adesso?",
     meats: "Carni", add: "Aggiungi una carne", none: "Nessuna carne scelta.", choose: "Scegli il taglio", remove: "Togli dall'elenco",
     takeOff: "Da togliere alle", between: "tra le {a} e le {b}", at: "a {n}° al cuore", serve: "In tavola dalle {t}", peak: "salirà a {n}°",
     never: "A questa temperatura del BBQ non arriva all'obiettivo.", estimating: "Per i tempi serve ancora un po': la carne deve prima scaldarsi.",
@@ -53,7 +53,7 @@ const TEXT = {
     reading: "Reading the probes…", readingText: "The first advice comes after a few minutes.",
     ready: "Ready to start", readyText: "Choose target, meats and probes, then start the cook.",
     leaves: "Out of range in {n} minutes.", done: "Done, I moved them",
-    bottom: "Bottom vent", top: "Top vent", from: "from {a}", to: "to {b}", where: "Where is it now?",
+    bottom: "Bottom vent", top: "Top vent", leverAt: ["at hole {n}", "between holes {n} and {m}", "just past halfway from hole {n} to {m}", "a little before hole {m}", "just before hole {m}", "just after hole {n}", "a little after hole {n}"], sliver: "sliver {n}% wide", allFree: "holes fully clear", allShut: "holes covered", masterTouch: "Draw the vents of the Weber Master-Touch", from: "from {a}", to: "to {b}", where: "Where is it now?",
     meats: "Meats", add: "Add some meat", none: "No meat chosen.", choose: "Choose the cut", remove: "Take off the list",
     takeOff: "Take off at", between: "between {a} and {b}", at: "at {n}° in the core", serve: "Serve from {t}", peak: "will get to {n}°",
     never: "At this grill temperature it doesn't get to the target.", estimating: "Times need a bit longer: the meat has to warm up first.",
@@ -137,6 +137,8 @@ select{padding:0 12px;width:100%;max-width:100%;text-overflow:ellipsis}select op
 .good strong,.tag.good{color:var(--good)}.act strong,.tag.act{color:var(--act)}.alarm strong,.tag.alarm{color:var(--alarm)}
 .vents{display:grid;grid-template-columns:1fr 1fr;gap:12px}.vent{display:flex;align-items:center;gap:12px;text-align:left;padding:10px 12px;min-height:76px;line-height:19px;font-weight:400;border-radius:16px;background:rgba(127,127,127,.1)}
 .vent svg{width:52px;height:52px;flex:none}.vent b{display:block;font-weight:600}.vent.move{box-shadow:inset 0 0 0 2px var(--act)}.vent.pick{box-shadow:inset 0 0 0 2px var(--primary-color)}
+.vents.real .vent{flex-direction:column;align-items:stretch;gap:6px}.vents.real svg{width:100%;height:auto;max-height:118px}.vents.real .place{display:block}
+.plate{fill:currentColor;opacity:.1}.cut{fill:currentColor;opacity:.32}.digit{fill:var(--card-background-color,#fff);font-size:12px;font-weight:600;text-anchor:middle}.metal{fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}.metal.goal{stroke:var(--act)}svg .way{fill:none;stroke:var(--act);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.grip{fill:currentColor;opacity:.6}.grip.goal{fill:none;opacity:1;stroke:var(--act);stroke-width:2}.wedge{fill:var(--line)}.wedge.all{opacity:.25}
 .knob .track,.knob .turned{fill:none;stroke-width:5;stroke-linecap:round}.knob .track{stroke:currentColor;opacity:.16}.knob .turned{stroke:var(--line)}.knob .mark{stroke:currentColor;stroke-width:3;stroke-linecap:round}.knob .goal{fill:var(--act)}
 .disc{fill:none;stroke:currentColor;stroke-width:2}.hole{fill:currentColor;opacity:.16}.air{fill:var(--line)}.wanted{fill:none;stroke:var(--act);stroke-width:1.5}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{padding:0 14px}.chips button[aria-pressed=true]{background:var(--primary-color);color:var(--text-primary-color,#fff)}
@@ -171,6 +173,59 @@ export const vent = (now, wanted) => {
   return `<svg viewBox="0 0 52 52" aria-hidden="true"><circle class="disc" cx="26" cy="26" r="24"/>${draw("hole", 1)}${draw("air", now)}${wanted === undefined || wanted === now ? "" : draw("wanted", wanted) || '<circle class="wanted" cx="26" cy="26" r="21"/>'}</svg>`;
 };
 
+// Weber Master-Touch, measured on a real one: the lever shuts the slots halfway
+// between the first and the second hole, and each hole is worth half of them.
+const lever = (value) => (value <= 0 ? 1 : value >= 1 ? 4 : 1.5 + 2 * value);
+
+/** Where the lever goes, told by the round holes above its slot. */
+export const leverAt = (t, value) => {
+  const at = lever(value), n = Math.floor(at + 0.001), rest = at - n;
+  const which = rest < 0.02 ? 0 : rest < 0.17 ? 5 : rest < 0.4 ? 6 : rest < 0.55 ? 1 : rest < 0.7 ? 2 : rest < 0.86 ? 3 : 4;
+  return fill(t.leverAt[which], { n, m: n + 1 });
+};
+
+/** Distance between the centres of two circles of radius 1 that share this part of their area. */
+export const apart = (part) => {
+  let near = 0, far = 2;
+  for (let i = 0; i < 30; i++) {
+    const d = (near + far) / 2, shared = (2 * Math.acos(d / 2) - (d / 2) * Math.sqrt(4 - d * d)) / Math.PI;
+    if (shared > part) near = d; else far = d;
+  }
+  return near;
+};
+
+/** How much of the width of the top holes is clear. A thin sliver lets through less air than it seems. */
+export const sliver = (t, value) => (value >= 1 ? t.allFree : value <= 0 ? t.allShut : fill(t.sliver, { n: Math.round((1 - apart(value) / 2) * 20) * 5 }));
+
+/** Bottom vent of the Master-Touch: the plate with the holes and the lever in its slot. */
+export const leverVent = (now, wanted) => {
+  const x = (value) => 24 + (lever(value) - 1) * 37, hole = (n) => 24 + (n - 1) * 37;
+  const stick = (value, name) => `<path class="metal ${name}" d="M${x(value).toFixed(1)} 51V64l-6 5v20a6 6 0 0 0 12 0V69l-6 -5"/>`;
+  const wedge = (value, name) => { const to = 42.5 + 74 * value; return `<path class="wedge ${name}" d="M42.5 45L${to} ${45 - 7 * value}V45Z"/>`; };
+  // Too close to tell the two levers apart: an arrow says which way
+  const gap = wanted === undefined ? 0 : x(wanted) - x(now), way = Math.sign(gap), tip = x(now) + way * 28;
+  const side = gap && Math.abs(gap) < 14 ? `<path class="way" d="M${(tip - way * 11).toFixed(1)} 81H${tip.toFixed(1)}m${-way * 5} -5l${way * 5} 5l${-way * 5} 5"/>` : "";
+  return `<svg viewBox="0 0 160 100" aria-hidden="true"><rect class="plate" x="2" y="4" width="156" height="66" rx="8"/>${[1, 2, 3, 4].map((n) => `<circle class="cut" cx="${hole(n)}" cy="20" r="10"/><text class="digit" x="${hole(n)}" y="24.5">${n}</text>`).join("")}${wedge(1, "all")}${now > 0 ? wedge(now, "") : ""}<rect class="cut" x="12" y="48" width="136" height="7" rx="3.5"/>${wanted === undefined || wanted === now ? "" : stick(wanted, "goal")}${stick(now, "")}${side}</svg>`;
+};
+
+/** Top vent of the Master-Touch: the disc turns clockwise to shut its four round holes. */
+export const discVent = (now, wanted) => {
+  const R = 27, r = 8.6, cx = 68, cy = 45, rad = Math.PI / 180;
+  // Shut, the disc goes a little further than needed
+  const turn = (value) => (value <= 0 ? 40 : value >= 1 ? 0 : (2 * Math.asin((apart(value) * r) / (2 * R))) / rad);
+  const at = (angle) => [cx + R * Math.cos(angle * rad), cy + R * Math.sin(angle * rad)], n = (v) => v.toFixed(1), a = turn(now);
+  const air = (angle) => {
+    if (now <= 0) return "";
+    const [px, py] = at(angle), [qx, qy] = at(angle + a), d = Math.hypot(qx - px, qy - py);
+    if (d < 0.01) return `<circle class="air" cx="${n(px)}" cy="${n(py)}" r="${r}"/>`;
+    const h = Math.sqrt(r * r - (d * d) / 4), mx = (px + qx) / 2, my = (py + qy) / 2, ux = (-(qy - py) / d) * h, uy = ((qx - px) / d) * h;
+    return `<path class="air" d="M${n(mx + ux)} ${n(my + uy)}A${r} ${r} 0 0 1 ${n(mx - ux)} ${n(my - uy)}A${r} ${r} 0 0 1 ${n(mx + ux)} ${n(my + uy)}Z"/>`;
+  };
+  const grip = (value, name) => `<rect class="grip ${name}" x="${cx + 44}" y="${cy - 13}" width="24" height="26" rx="5" transform="rotate(${n(turn(value))} ${cx} ${cy})"/>`;
+  const holes = [-45, 45, 135, 225];
+  return `<svg viewBox="0 0 160 100" aria-hidden="true"><circle class="plate" cx="${cx}" cy="${cy}" r="43"/><circle class="disc" cx="${cx}" cy="${cy}" r="43"/><circle class="cut" cx="${cx}" cy="${cy}" r="5"/>${holes.map((c) => { const [x, y] = at(c + a); return `<circle class="hole" cx="${n(x)}" cy="${n(y)}" r="${r}"/>`; }).join("")}${holes.map(air).join("")}${grip(now, "")}${wanted === undefined || wanted === now ? "" : grip(wanted, "goal")}</svg>`;
+};
+
 /** A knob seen from the front: how far it is turned, and where it has to go. */
 export const knob = (now, wanted) => {
   const at = (part, r) => { const a = ((part * 270 - 135) * Math.PI) / 180; return `${(26 + r * Math.sin(a)).toFixed(1)} ${(26 - r * Math.cos(a)).toFixed(1)}`; };
@@ -197,8 +252,9 @@ export class BbqPilotCard extends Base {
         { name: "title", selector: { text: {} } },
         { name: "entry", selector: { config_entry: { integration: DOMAIN } } },
         { name: "diary", default: true, selector: { boolean: {} } },
+        { name: "master_touch", default: false, selector: { boolean: {} } },
       ],
-      computeLabel: (field) => (field.name === "diary" ? t.showDiary : t[field.name]),
+      computeLabel: (field) => ({ diary: t.showDiary, master_touch: t.masterTouch }[field.name] ?? t[field.name]),
     };
   }
 
@@ -373,11 +429,12 @@ export class BbqPilotCard extends Base {
   _grill(t, d) {
     const a = d.advice, kind = d.control ?? "vents", names = d.controls ?? ["bottom", "top"], label = (which) => (which.startsWith("burner_") ? fill(t.burner, { n: which.split("_")[1] }) : t[which]);
     if (kind === "thermostat") return this._set(t, d);
+    const real = kind === "vents" && this._config.master_touch === true, draw = kind === "burners" ? () => knob : real ? (which) => (which === "top" ? discVent : leverVent) : () => vent;
     const vents = names.map((which, i) => {
       const [, name] = this._position(which, d.vents[i]), to = a && a.vents[i] !== d.vents[i] ? this._position(which, a.vents[i])[1] : null;
-      return `<button class="vent${to ? " move" : ""}${this._vent === which ? " pick" : ""}" data-do="vent:${which}" aria-expanded="${this._vent === which}">${(kind === "burners" ? knob : vent)(d.vents[i], a?.vents[i])}<span><span class="small soft">${label(which)}</span><b>${
+      return `<button class="vent${to ? " move" : ""}${this._vent === which ? " pick" : ""}" data-do="vent:${which}" aria-expanded="${this._vent === which}">${draw(which)(d.vents[i], a?.vents[i])}<span><span class="small soft">${label(which)}</span><b>${
         to ? `${escape(name)} → ${escape(to)}` : escape(name)
-      }</b></span></button>`;
+      }</b>${real ? `<span class="small soft place">${(which === "top" ? sliver : leverAt)(t, to ? a.vents[i] : d.vents[i])}</span>` : ""}</span></button>`;
     }).join("");
     const which = this._vent, i = names.indexOf(which);
     const pick = which ? `<div class="field"><span>${label(which)}: ${t.where}</span><div class="chips">${d.positions[i].map((value) => {
@@ -385,7 +442,7 @@ export class BbqPilotCard extends Base {
       return `<button data-do="move:${which}:${key}" aria-pressed="${value === d.vents[i]}">${escape(name)}</button>`;
     }).join("")}</div></div>` : "";
     return `${this._facts(t, d)}
-      ${this._advice(t, d)}${vents ? `<div class="vents">${vents}</div>` : ""}${pick}${d.strategies.length ? `<label class="field way"><span>${t.strategy}</span><select data-pick="strategy:all">${d.strategies.map((key) => `<option value="${key}"${key === d.strategy ? " selected" : ""}>${escape(this._option("strategy", key))}</option>`).join("")}</select>${a && !a.fits ? `<span>${fill(t.unfit, { n: this._deg(d.target) })}</span>` : ""}</label>` : ""}`;
+      ${this._advice(t, d)}${vents ? `<div class="vents${real ? " real" : ""}">${vents}</div>` : ""}${pick}${d.strategies.length ? `<label class="field way"><span>${t.strategy}</span><select data-pick="strategy:all">${d.strategies.map((key) => `<option value="${key}"${key === d.strategy ? " selected" : ""}>${escape(this._option("strategy", key))}</option>`).join("")}</select>${a && !a.fits ? `<span>${fill(t.unfit, { n: this._deg(d.target) })}</span>` : ""}</label>` : ""}`;
   }
 
   /** A grill with a thermostat: what it is set to, and what it should be. */

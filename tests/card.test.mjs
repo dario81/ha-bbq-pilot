@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { axis, fill, hours, knob, language, lasts, order, short, vent } from "../custom_components/bbq_pilot/frontend/bbq-pilot-card.js";
+import { apart, axis, discVent, fill, hours, knob, language, lasts, leverAt, leverVent, order, short, sliver, vent } from "../custom_components/bbq_pilot/frontend/bbq-pilot-card.js";
 
 test("the advice names the vent to move", () => {
   const t = { open: "both", openOne: ["bottom, a touch", "bottom", "top, a touch", "top"], hold: "fine" };
@@ -61,4 +61,16 @@ test("texts", () => {
   assert.equal(language({ locale: { language: "it-IT" } }), "it");
   assert.equal(language({ language: "de" }), "en");
   assert.equal(fill("{a} – {b}", { a: 1, b: 2 }), "1 – 2");
+});
+
+test("the vents of the Master-Touch follow the ones measured on a real grill", () => {
+  const t = { leverAt: ["{n}", "{n}-{m}", "half {n}-{m}", "before {m}", "just before {m}", "just after {n}", "after {n}"], sliver: "{n}%", allFree: "free", allShut: "shut" };
+  assert.deepEqual([0, 0.0625, 0.125, 0.25, 0.5, 0.75, 1].map((v) => leverAt(t, v)), ["1", "half 1-2", "before 2", "2", "2-3", "3", "4"]);
+  assert.deepEqual([0, 0.125, 0.25, 0.5, 0.75, 1].map((v) => sliver(t, v)), ["shut", "25%", "35%", "60%", "80%", "free"]);
+  assert.ok(Math.abs(apart(0.5) - 0.808) < 0.001);
+  for (const draw of [leverVent, discVent]) {
+    for (const v of [0, 0.0625, 0.25, 1]) assert.ok(!draw(v, 0.5).includes("NaN"));
+    assert.ok(draw(0.25, 0.125).includes("goal"));
+    assert.ok(!draw(0.25, 0.25).includes("goal"));
+  }
 });

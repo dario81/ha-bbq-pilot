@@ -74,6 +74,38 @@ La frazione indica quanto sono aperte le feritoie, non dove si trova la leva. Co
 pennarello per alte temperature o del nastro da togliere prima di accendere, i punti della leva che corrispondono a
 chiusa, 1/8, 1/4 e tutta aperta. Se le tue frazioni non sono esatte non importa: conta usare sempre le stesse.
 
+## Le prese del Master-Touch
+
+Con l'opzione **Disegna le prese del Weber Master-Touch** la scheda mostra le prese come le vedi sul BBQ. In arancione
+c'è dove portarle.
+
+<img src="../images/it/master-touch.png" alt="La leva sotto i fori tondi e il disco del coperchio" width="400">
+
+**Sotto** conta i fori tondi da sinistra e guarda dove la leva entra nella fessura:
+
+| Feritoie | Leva |
+|---|---|
+| Chiusa | 1° foro, e fino a metà strada verso il 2° |
+| 1/8 | Poco prima del 2° foro |
+| 1/4 | 2° foro |
+| Metà | Tra il 2° e il 3° |
+| 3/4 | 3° foro |
+| Tutta aperta | 4° foro |
+
+**Sopra** guarda quanto è largo lo spicchio libero rispetto al foro. I fori sono tondi, quindi uno spicchio stretto
+lascia passare meno aria di quanto sembri:
+
+| Apertura | Larghezza dello spicchio |
+|---|---|
+| 1/8 | Poco meno di un quarto del foro |
+| 1/4 | Poco più di un terzo |
+| Metà | Il 60% |
+| 3/4 | L'80% |
+
+Le misure vengono dalle foto di un solo Master-Touch da 57 cm; le posizioni intermedie sono calcolate. Prima di fidarti,
+controlla sul tuo a BBQ freddo: leva sul 1° foro, feritoie chiuse; leva sul 4°, tutte aperte. Se non torna, lascia
+spenta l'opzione.
+
 ## Qualche regola
 
 - **Chiudi in anticipo.** Comincia prima di arrivare all'obiettivo: far scendere un BBQ troppo caldo richiede molto

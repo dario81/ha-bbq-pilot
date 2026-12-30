@@ -85,6 +85,7 @@ type: custom:bbq-pilot-card
 | `title` | Title of the card |
 | `entry` | Which grill to show, if you have more than one |
 | `diary` | `false` hides the past cooks |
+| `master_touch` | `true` draws the vents of the Weber Master-Touch: the lever under the holes and the disc on the lid. [How to read them](docs/en/vents.md#the-vents-of-the-master-touch) |
 
 ## Guides
 

@@ -74,6 +74,38 @@ The fraction says how open the slots are, not where the lever is. It helps to ma
 marker or with tape to remove before lighting, where the lever is when the vent is closed, at 1/8, at 1/4 and fully open.
 It doesn't matter if your fractions aren't exact: what counts is to always use the same ones.
 
+## The vents of the Master-Touch
+
+With the option **Draw the vents of the Weber Master-Touch** the card shows the vents as you see them on the grill. Where
+to move them is in orange.
+
+<img src="../images/en/master-touch.png" alt="The lever under the round holes and the disc on the lid" width="400">
+
+**Bottom**: count the round holes from the left and look at where the lever enters its slot:
+
+| Slots | Lever |
+|---|---|
+| Closed | Hole 1, and up to halfway to hole 2 |
+| 1/8 | A little before hole 2 |
+| 1/4 | Hole 2 |
+| Half | Between holes 2 and 3 |
+| 3/4 | Hole 3 |
+| Fully open | Hole 4 |
+
+**Top**: look at how wide the clear sliver is compared with the hole. The holes are round, so a thin sliver lets through
+less air than it seems:
+
+| Opening | Width of the sliver |
+|---|---|
+| 1/8 | A little less than a quarter of the hole |
+| 1/4 | A little more than a third |
+| Half | 60% |
+| 3/4 | 80% |
+
+These come from photos of a single 57 cm Master-Touch; the positions in between are calculated. Before trusting them,
+check yours with the grill cold: lever at hole 1, slots closed; lever at hole 4, fully open. If it doesn't match, leave
+the option off.
+
 ## Some rules
 
 - **Close early.** Start before you reach the target: cooling down a grill that is too hot takes much longer than

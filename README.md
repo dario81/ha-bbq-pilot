@@ -85,6 +85,7 @@ type: custom:bbq-pilot-card
 | `title` | Titolo della scheda |
 | `entry` | Quale BBQ mostrare, se ne hai più di uno |
 | `diary` | `false` nasconde le cotture passate |
+| `master_touch` | `true` disegna le prese del Weber Master-Touch: la leva sotto i fori e il disco del coperchio. [Come si legge](docs/it/prese.md#le-prese-del-master-touch) |
 
 ## Guide
 
