@@ -28,7 +28,7 @@ asciugare la superficie: è ciò che causa lo stallo. All'inizio il calcolo part
 hai inserito, poi li corregge confrontandosi con le letture della sonda.
 
 Alla fine calcola anche il riposo: quanto salirà ancora il cuore lontano dal fuoco, e quindi a quale temperatura
-togliere la carne. L'anticipo è al massimo di 8 °C, 3 °C per il pollame. È zero per le cotture low & slow, la carne
+togliere la carne. L'anticipo è al massimo di 8 °C, 3 °C per il pollame. È zero per le cotture low & slow e hot & fast, la carne
 macinata, le cosce e il pesce, che devono arrivare alla temperatura sul BBQ.
 
 ## Le sonde

@@ -12,6 +12,7 @@ from .engine.cuts import CUTS
 from .engine.pit import BURNERS, STRATEGIES, VENTS
 from .engine.session import OFF, PIT
 from .entity import PilotEntity
+from .own_cuts import own_cuts
 from .pilot import Pilot, PilotEntry
 
 PARALLEL_UPDATES = 0
@@ -112,7 +113,11 @@ class ProbeSelect(PilotEntity, SelectEntity):
 class CutSelect(PilotEntity, SelectEntity):
     """What is being cooked."""
 
-    _attr_options = [NONE, *CUTS]
+    @property
+    def options(self) -> list[str]:
+        """The ones that come ready, and those added by who cooks."""
+        # One that was deleted stays as long as it is being cooked
+        return list(dict.fromkeys([NONE, *CUTS, *own_cuts(self.hass), self.current_option]))
 
     @property
     def current_option(self) -> str | None:

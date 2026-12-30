@@ -49,6 +49,7 @@ from .engine.pit import (
 )
 from .engine.session import OFF, PIT, Event, Joint, Session
 from .notifications import async_notify
+from .own_cuts import name_error, own_cuts, save_cut
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -73,6 +74,7 @@ class Pilot:
         """Begin with the usual settings."""
         self.hass = hass
         self.entry = entry
+        self.options, self.title = dict(entry.options), entry.title
         self.grill = GRILLS[entry.data[CONF_GRILL]]
         self.probes: list[str] = entry.options[CONF_PROBES]
         # Every probe could be in a different piece of meat
@@ -201,7 +203,8 @@ class Pilot:
         return lambda: self._alerts.discard(listener)
 
     @callback
-    def _tell(self) -> None:
+    def tell(self) -> None:
+        """Something changed."""
         for listener in list(self._listeners):
             listener()
 
@@ -268,7 +271,7 @@ class Pilot:
                 if self.session:
                     self.session.vents(self._now(), degrees)
             await self._look()
-        self._tell()
+        self.tell()
 
     async def _look(self) -> None:
         """Read the probes and think again."""
@@ -307,7 +310,13 @@ class Pilot:
 
     def cut(self, place: str) -> Cut | None:
         """The cut chosen for this place."""
-        return CUTS.get(self.meats.get(place, {}).get("cut", NONE))
+        if not (meat := self.meats.get(place)):
+            return None
+        return CUTS.get(meat["cut"]) or Cut.own(self._own(meat))
+
+    def _own(self, meat: dict[str, Any]) -> dict[str, Any]:
+        """A cut added by who cooks. It still works after it is deleted."""
+        return own_cuts(self.hass).get(meat["cut"]) or meat["own"]
 
     # What the cook does
 
@@ -315,7 +324,7 @@ class Pilot:
         """Something was changed: think again, save, and show it."""
         await self._look()
         await self.async_save()
-        self._tell()
+        self.tell()
 
     async def async_begin(self) -> None:
         """Start a cook."""
@@ -486,7 +495,8 @@ class Pilot:
 
     def _put(self, now: float, place: str) -> None:
         meat = self.meats[place]
-        self.session.put(now, place, meat["cut"], meat["target"], "", meat["size"])
+        cut = meat["cut"] if meat["cut"] in CUTS else self._own(meat)
+        self.session.put(now, place, cut, meat["target"], "", meat["size"])
 
     def _share_jobs(self, now: float) -> None:
         """Tell the cook what each probe measures."""
@@ -513,12 +523,14 @@ class Pilot:
                 if self.joint(place):
                     self.session.drop(now, place)
             else:
-                kind = CUTS[cut]
+                own = own_cuts(self.hass).get(cut)
+                if not (kind := CUTS.get(cut) or (Cut.own(own) if own else None)):
+                    raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_cut")
                 self.meats[place] = {
                     "cut": cut,
                     "target": next(iter(kind.doneness.values())),
                     "size": kind.size,
-                }
+                } | ({"own": own} if own else {})
                 if self.session:
                     self._put(now, place)
             if self.session:
@@ -531,6 +543,25 @@ class Pilot:
             if place not in self.meats:
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_meat")
             self.meats[place] |= changes
+            if self.session:
+                self._put(self._now(), place)
+            await self._done()
+
+    async def async_keep(self, place: str, name: str) -> None:
+        """Keep this cut with these numbers, to choose it again."""
+        async with self._lock:
+            if not (cut := self.cut(place)):
+                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_meat")
+            name = name.strip()
+            # With the name of the cut that is being changed, it is the same one
+            if error := name_error(self.hass, name, cut.key):
+                raise ServiceValidationError(translation_domain=DOMAIN, translation_key=error)
+            meat = self.meats[place]
+            if self.target <= meat["target"]:
+                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="cold_grill")
+            own = cut.saved(name, meat["target"], meat["size"], self.target)
+            save_cut(self.hass, self.entry, own)
+            self.meats[place] = {**meat, "cut": name, "own": own}
             if self.session:
                 self._put(self._now(), place)
             await self._done()

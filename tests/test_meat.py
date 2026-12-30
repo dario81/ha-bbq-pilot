@@ -6,7 +6,7 @@ from math import exp
 
 import pytest
 
-from custom_components.bbq_pilot.engine.cuts import CUTS, GRILL, LOW
+from custom_components.bbq_pilot.engine.cuts import CUTS, GRILL, HOT, LOW, Cut
 from custom_components.bbq_pilot.engine.meat import (
     Meat,
     State,
@@ -48,6 +48,8 @@ def left(core, air, cut, time, target, grill, wrapped=None):
         ("whole_chicken", 180, 240, 0.12, 0.12),
         ("pulled_pork", 115, 1500, 0.12, 0.15),
         ("brisket", 115, 1500, 0.10, 0.15),
+        ("hot_brisket", 150, 900, 0.10, 0.15),
+        ("hot_pulled_pork", 150, 900, 0.12, 0.15),
     ],
 )
 @pytest.mark.parametrize("measured", [True, False], ids=["grill", "no_grill"])
@@ -128,6 +130,12 @@ def test_cuts() -> None:
         assert cut.shape in (0, 1, 2)
         if cut.style == LOW:
             assert cut.grill <= 140, cut.key
+        if cut.style == HOT:
+            # The same piece of meat, cooked hotter
+            slow = CUTS[cut.key.removeprefix("hot_")]
+            assert (cut.size, cut.shape, cut.rest, cut.carryover) == (slow.size, slow.shape, slow.rest, 0)
+            assert 135 <= cut.grill <= 165, cut.key
+            assert next(iter(cut.doneness.values())) >= next(iter(slow.doneness.values()))
     assert {cut.animal for cut in CUTS.values()} >= {
         "beef",
         "veal",
@@ -176,3 +184,13 @@ def test_steps_dont_matter() -> None:
             step(meat, state, 120, length)
         states.append(state.core)
     assert states[0] == pytest.approx(states[1], abs=0.7)
+
+
+def test_own_cut() -> None:
+    """A cut that is saved cooks like the one it comes from."""
+    for cut in CUTS.values():
+        own = Cut.own(cut.saved("Mine", 60, cut.size, 200))
+        assert (own.key, own.doneness, own.grill) == ("Mine", {"custom": 60}, 200)
+        assert (own.shape, own.radius, own.rest, own.thin) == (cut.shape, cut.radius, cut.rest, cut.thin)
+        assert (own.wrap_rest, own.carryover) == (cut.wrap_rest, cut.carryover), cut.key
+        assert own.safe >= cut.safe, cut.key

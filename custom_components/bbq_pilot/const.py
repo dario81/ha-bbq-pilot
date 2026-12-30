@@ -10,6 +10,8 @@ CONF_OUTSIDE = "outside"
 CONF_PROBES = "probes"
 CONF_SETPOINT = "setpoint"
 
+SUBENTRY_CUT = "cut"  # Cuts added by who cooks
+
 DEFAULT_BAND = 8
 DEFAULT_TARGET = 110.0
 USUAL_OUTSIDE = 15.0  # When nobody measures it

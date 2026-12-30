@@ -6,7 +6,13 @@ from typing import Any
 
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    ConfigSubentryFlow,
+    OptionsFlow,
+)
 from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
@@ -33,8 +39,10 @@ from .const import (
     CONF_SETPOINT,
     DEFAULT_BAND,
     DOMAIN,
+    SUBENTRY_CUT,
 )
 from .engine.pit import BURNERS, GRILLS, THERMOSTAT
+from .own_cuts import CutFlow
 from .pilot import PilotEntry
 
 NOT_PHONES = {"notify", "send_message", "persistent_notification"}
@@ -167,6 +175,14 @@ class PilotConfigFlow(ConfigFlow, domain=DOMAIN):
             ),
             errors=errors,
         )
+
+    @classmethod
+    @callback
+    def async_get_supported_subentry_types(
+        cls, config_entry: ConfigEntry
+    ) -> dict[str, type[ConfigSubentryFlow]]:
+        """Let people add their own cuts."""
+        return {SUBENTRY_CUT: CutFlow}
 
     @staticmethod
     @callback

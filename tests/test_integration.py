@@ -20,6 +20,7 @@ from custom_components.bbq_pilot.engine.session import Event
 from custom_components.bbq_pilot.event import KINDS
 from custom_components.bbq_pilot.messages import ANSWERS, MESSAGES, POSITIONS
 from custom_components.bbq_pilot.notifications import async_notify
+from custom_components.bbq_pilot.own_cuts import USUAL, own_cuts
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -470,3 +471,74 @@ async def test_thermostat_by_hand(hass) -> None:
     entry = await add(hass, "electric")
     await do(hass, "number", "set_value", entity(hass, entry, "setpoint"), value=125)
     assert entry.runtime_data.vents == (125,)
+
+
+async def _add_cut(hass, entry, **changes):
+    flow = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, "cut"), context={"source": "user"}
+    )
+    data = {**USUAL, "name": " Coppa di zio ", "target": 92, "form": "round"} | changes
+    return await hass.config_entries.subentries.async_configure(flow["flow_id"], data)
+
+
+async def test_own_cuts(hass, grill, freezer, hass_ws_client) -> None:
+    """Add a cut, cook it, change it and delete it in the meantime."""
+    pilot = grill.runtime_data
+    for wrong, field in (
+        ({"name": "brisket"}, "name"),
+        ({"name": " "}, "name"),
+        ({"grill": 80}, "grill"),
+        ({"rest_most": 5}, "rest_most"),
+    ):
+        assert list((await _add_cut(hass, grill, **wrong))["errors"]) == [field]
+    assert (await _add_cut(hass, grill))["type"] == "create_entry"
+    await hass.async_block_till_done()
+    assert (await _add_cut(hass, grill, name="COPPA DI ZIO"))["errors"] == {"name": "taken"}
+    assert grill.runtime_data is pilot  # It didn't begin again
+    select = entity(hass, grill, "cut", "meat_1")
+    assert "Coppa di zio" in hass.states.get(select).attributes["options"]
+    await choose(hass, grill, "cut", "Coppa di zio", "meat_1")
+    assert (pilot.cut("meat_1").shape, pilot.meats["meat_1"]["target"]) == (1, 92)
+    await do(hass, "switch", "turn_on", entity(hass, grill, "cook"))
+    for core in range(20, 30):
+        show(hass, PROBES[1], core)
+        await tick(hass, freezer)
+
+    # Change it from the card, and save it with another name
+    await do(hass, "number", "set_value", entity(hass, grill, "meat_target", "meat_1"), value=94)
+    client = await hass_ws_client(hass)
+
+    async def keep(name):
+        await client.send_json_auto_id({"type": "bbq_pilot/keep_cut", "place": "meat_1", "name": name})
+        return await client.receive_json()
+
+    assert (await keep("Coppa mia"))["success"]
+    assert (await keep("Coppa di zio"))["error"]["code"] == "taken"
+    await do(hass, "number", "set_value", entity(hass, grill, "meat_target", "meat_1"), value=95)
+    assert (await keep("Coppa mia"))["success"]
+    await hass.async_block_till_done()
+    assert own_cuts(hass)["Coppa mia"]["target"] == 95
+    assert len(pilot.joint("meat_1").core) == 11
+    assert hass.states.get(select).state == "Coppa mia"
+
+    # Rename one, then delete them all and start Home Assistant again
+    first = next(iter(grill.subentries.values()))
+    flow = await grill.start_subentry_reconfigure_flow(hass, first.subentry_id)
+    done = await hass.config_entries.subentries.async_configure(
+        flow["flow_id"], {**USUAL, "name": "Coppa di zia"}
+    )
+    assert done["reason"] == "reconfigure_successful"
+    assert list(own_cuts(hass)) == ["Coppa di zia", "Coppa mia"]
+    for subentry in list(grill.subentries):
+        hass.config_entries.async_remove_subentry(grill, subentry)
+    await hass.async_block_till_done()
+    assert await hass.config_entries.async_reload(grill.entry_id)
+    pilot = grill.runtime_data
+    assert (pilot.joint("meat_1").cut.key, len(pilot.joint("meat_1").core)) == ("Coppa mia", 11)
+    assert hass.states.get(select).state == "Coppa mia"
+    assert snapshot(pilot)["own_cuts"] == []
+    await do(hass, "switch", "turn_off", entity(hass, grill, "cook"))
+    assert pilot.diary[0]["meats"][0]["cut"] == "Coppa mia"
+    await choose(hass, grill, "cut", "none", "meat_1")
+    with pytest.raises(ServiceValidationError):
+        await pilot.async_choose("meat_1", "Coppa mia")

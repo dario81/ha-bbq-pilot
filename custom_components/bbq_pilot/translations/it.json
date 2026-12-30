@@ -299,6 +299,16 @@
           "tuna": "Tonno",
           "swordfish": "Pesce spada",
           "whole_fish": "Pesce intero",
+          "hot_brisket": "Brisket intero, hot & fast",
+          "hot_brisket_flat": "Brisket flat, hot & fast",
+          "hot_beef_plate_ribs": "Beef ribs giganti, hot & fast",
+          "hot_short_ribs": "Short ribs (biancostato), hot & fast",
+          "hot_chuck_roast": "Pulled beef (cappello del prete, reale), hot & fast",
+          "hot_pulled_pork": "Pulled pork (spalla, coppa), hot & fast",
+          "hot_spare_ribs": "Spare ribs (costine di pancia), hot & fast",
+          "hot_baby_back_ribs": "Baby back ribs (costine di lonza), hot & fast",
+          "hot_pork_belly_burnt_ends": "Burnt ends di pancia, hot & fast",
+          "hot_lamb_shoulder": "Spalla d'agnello (pulled lamb), hot & fast",
           "custom": "Altro (libero)"
         }
       },
@@ -409,6 +419,18 @@
     },
     "no_cook": {
       "message": "Questa cottura non è nel diario"
+    },
+    "no_cut": {
+      "message": "Questo taglio non c'è più"
+    },
+    "bad_name": {
+      "message": "Scegli un altro nome, al massimo 60 lettere"
+    },
+    "taken": {
+      "message": "C'è già un taglio con questo nome"
+    },
+    "cold_grill": {
+      "message": "L'obiettivo del BBQ deve essere più alto di quello al cuore"
     }
   },
   "selector": {
@@ -423,6 +445,33 @@
         "electric": "BBQ o affumicatore elettrico (sperimentale)",
         "fan": "Carbone con ventola automatica (sperimentale)",
         "other": "Altro, solo previsione e avvisi (sperimentale)"
+      }
+    },
+    "style": {
+      "options": {
+        "low_and_slow": "Low & slow",
+        "hot_and_fast": "Hot & fast",
+        "roast": "Arrosto",
+        "grill": "Griglia"
+      }
+    },
+    "animal": {
+      "options": {
+        "beef": "Manzo",
+        "veal": "Vitello",
+        "pork": "Maiale",
+        "lamb": "Agnello",
+        "poultry": "Pollame",
+        "game": "Selvaggina",
+        "fish": "Pesce",
+        "other": "Altro"
+      }
+    },
+    "form": {
+      "options": {
+        "flat": "Piatta: bistecca, costine, brisket",
+        "round": "Rotonda: arrosto, pollo intero, salsiccia",
+        "cubes": "Cubetti"
       }
     }
   },
@@ -449,6 +498,64 @@
           "name": "BBQ",
           "description": "Quale BBQ."
         }
+      }
+    }
+  },
+  "config_subentries": {
+    "cut": {
+      "entry_type": "Taglio personale",
+      "initiate_flow": {
+        "user": "Aggiungi un tuo taglio",
+        "reconfigure": "Modifica il taglio"
+      },
+      "step": {
+        "user": {
+          "title": "Un tuo taglio",
+          "description": "Lo troverai tra i tagli di tutti i BBQ. Per partire da un taglio già pronto è più comoda la scheda: cambia i valori e salvalo con un nome.",
+          "data": {
+            "name": "Nome",
+            "style": "Tipo di cottura",
+            "animal": "Carne",
+            "target": "Temperatura al cuore",
+            "grill": "Temperatura del BBQ",
+            "form": "Forma",
+            "size": "Misura",
+            "rest_least": "Riposo minimo",
+            "rest_most": "Riposo massimo",
+            "through": "Macinata, o da cuocere del tutto"
+          },
+          "data_description": {
+            "style": "Low & slow e hot & fast cuociono finché la carne è tenera. Arrosti e griglia si tolgono un po' prima, perché il cuore continua a salire.",
+            "size": "Spessore di un pezzo piatto, oppure diametro × 0,65 di uno rotondo.",
+            "through": "Si toglie solo quando raggiunge l'obiettivo, mai prima."
+          }
+        },
+        "reconfigure": {
+          "title": "Modifica il taglio",
+          "data": {
+            "name": "Nome",
+            "style": "Tipo di cottura",
+            "animal": "Carne",
+            "target": "Temperatura al cuore",
+            "grill": "Temperatura del BBQ",
+            "form": "Forma",
+            "size": "Misura",
+            "rest_least": "Riposo minimo",
+            "rest_most": "Riposo massimo",
+            "through": "Macinata, o da cuocere del tutto"
+          },
+          "data_description": {
+            "style": "Low & slow e hot & fast cuociono finché la carne è tenera. Arrosti e griglia si tolgono un po' prima, perché il cuore continua a salire.",
+            "size": "Spessore di un pezzo piatto, oppure diametro × 0,65 di uno rotondo.",
+            "through": "Si toglie solo quando raggiunge l'obiettivo, mai prima."
+          }
+        }
+      },
+      "error": {
+        "bad_name": "Scegli un altro nome, al massimo 60 lettere",
+        "taken": "C'è già un taglio con questo nome",
+        "cold_grill": "Il BBQ deve essere più caldo del cuore",
+        "short_rest": "Non può essere meno del minimo"
       }
     }
   }

@@ -185,16 +185,19 @@ class Session:
         self,
         time: float,
         key: str,
-        cut: str,
+        cut: str | dict[str, Any],
         target: float | None = None,
         name: str = "",
         size: float | None = None,
     ) -> None:
-        """Add a piece of meat, or change how it is to be done."""
-        kind = CUTS[cut]
+        """Add a piece of meat, or change how it is to be done.
+
+        A cut added by who cooks comes whole: it can be changed or deleted later.
+        """
+        kind = CUTS[cut] if isinstance(cut, str) else Cut.own(cut)
         goal = target if target is not None else next(iter(kind.doneness.values()))
         joint = self.joints.get(key)
-        if joint and joint.removed is not None and joint.cut is not kind:
+        if joint and joint.removed is not None and joint.cut.key != kind.key:
             joint = None  # Something else is cooked in its place
         if joint:
             joint.cut, joint.target, joint.name, joint.size = kind, goal, name, size

@@ -299,6 +299,16 @@
           "tuna": "Tuna steak",
           "swordfish": "Swordfish",
           "whole_fish": "Whole fish",
+          "hot_brisket": "Whole brisket, hot & fast",
+          "hot_brisket_flat": "Brisket flat, hot & fast",
+          "hot_beef_plate_ribs": "Beef plate ribs, hot & fast",
+          "hot_short_ribs": "Short ribs, hot & fast",
+          "hot_chuck_roast": "Pulled beef (chuck roast), hot & fast",
+          "hot_pulled_pork": "Pulled pork, hot & fast",
+          "hot_spare_ribs": "Spare ribs, hot & fast",
+          "hot_baby_back_ribs": "Baby back ribs, hot & fast",
+          "hot_pork_belly_burnt_ends": "Pork belly burnt ends, hot & fast",
+          "hot_lamb_shoulder": "Pulled lamb (shoulder), hot & fast",
           "custom": "Something else"
         }
       },
@@ -409,6 +419,18 @@
     },
     "no_cook": {
       "message": "This cook isn't in the diary"
+    },
+    "no_cut": {
+      "message": "This cut isn't there any more"
+    },
+    "bad_name": {
+      "message": "Choose another name, up to 60 letters"
+    },
+    "taken": {
+      "message": "There is already a cut with this name"
+    },
+    "cold_grill": {
+      "message": "The grill target has to be higher than the one of the core"
     }
   },
   "selector": {
@@ -423,6 +445,33 @@
         "electric": "Electric grill or smoker (experimental)",
         "fan": "Charcoal with an automatic fan (experimental)",
         "other": "Other, forecast and alerts only (experimental)"
+      }
+    },
+    "style": {
+      "options": {
+        "low_and_slow": "Low & slow",
+        "hot_and_fast": "Hot & fast",
+        "roast": "Roast",
+        "grill": "Grilled"
+      }
+    },
+    "animal": {
+      "options": {
+        "beef": "Beef",
+        "veal": "Veal",
+        "pork": "Pork",
+        "lamb": "Lamb",
+        "poultry": "Poultry",
+        "game": "Game",
+        "fish": "Fish",
+        "other": "Other"
+      }
+    },
+    "form": {
+      "options": {
+        "flat": "Flat: steak, ribs, brisket",
+        "round": "Round: roast, whole bird, sausage",
+        "cubes": "Cubes"
       }
     }
   },
@@ -449,6 +498,64 @@
           "name": "Grill",
           "description": "Which grill."
         }
+      }
+    }
+  },
+  "config_subentries": {
+    "cut": {
+      "entry_type": "Own cut",
+      "initiate_flow": {
+        "user": "Add your own cut",
+        "reconfigure": "Change this cut"
+      },
+      "step": {
+        "user": {
+          "title": "Your own cut",
+          "description": "You will find it among the cuts of every grill. The simplest way to start from a ready cut is the card: change its numbers and save it with a name.",
+          "data": {
+            "name": "Name",
+            "style": "How it is cooked",
+            "animal": "Meat",
+            "target": "Core temperature",
+            "grill": "Grill temperature",
+            "form": "Shape",
+            "size": "Size",
+            "rest_least": "Rest, at least",
+            "rest_most": "Rest, at most",
+            "through": "Minced, or to be cooked all the way through"
+          },
+          "data_description": {
+            "style": "Low & slow and hot & fast are cooked until tender. Roasts and grilled cuts are taken off a bit earlier, because the core keeps rising.",
+            "size": "Thickness of a flat piece, or diameter × 0.65 of a round one.",
+            "through": "Taken off only once the target is reached, never earlier."
+          }
+        },
+        "reconfigure": {
+          "title": "Change this cut",
+          "data": {
+            "name": "Name",
+            "style": "How it is cooked",
+            "animal": "Meat",
+            "target": "Core temperature",
+            "grill": "Grill temperature",
+            "form": "Shape",
+            "size": "Size",
+            "rest_least": "Rest, at least",
+            "rest_most": "Rest, at most",
+            "through": "Minced, or to be cooked all the way through"
+          },
+          "data_description": {
+            "style": "Low & slow and hot & fast are cooked until tender. Roasts and grilled cuts are taken off a bit earlier, because the core keeps rising.",
+            "size": "Thickness of a flat piece, or diameter × 0.65 of a round one.",
+            "through": "Taken off only once the target is reached, never earlier."
+          }
+        }
+      },
+      "error": {
+        "bad_name": "Choose another name, up to 60 letters",
+        "taken": "There is already a cut with this name",
+        "cold_grill": "The grill has to be hotter than the core",
+        "short_rest": "It can't be less than the least"
       }
     }
   }

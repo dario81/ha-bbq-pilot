@@ -24,7 +24,8 @@ presente in Home Assistant.
 - **Quante sonde vuoi**, anche di termometri diversi. A ogni cottura scegli cosa misura ognuna: il BBQ o una carne.
 - **Controllo delle sonde**: scarta i salti impossibili e avvisa se una sonda è inaffidabile, non risponde o non
   concorda con le altre.
-- **78 tagli pronti**, dalle cotture low & slow americane alla griglia, più uno libero. [Elenco completo](docs/it/tagli.md)
+- **88 tagli pronti**: low & slow, hot & fast, arrosti e griglia. [Elenco completo](docs/it/tagli.md)
+- **I tuoi tagli**: salva dalla scheda temperature e misure con il nome che vuoi. [Come si fa](docs/it/tagli.md#i-tuoi-tagli)
 - **Avvisi sul telefono**, con i pulsanti per rispondere.
 - **Diario** delle cotture passate.
 - **Scheda** per telefono e tablet, in italiano e in inglese, in °C o °F.

@@ -13,6 +13,7 @@ from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.loader import async_get_integration
 
@@ -20,6 +21,7 @@ from .const import DOMAIN
 from .engine.cuts import CUTS
 from .engine.pit import STRATEGIES, VENTS
 from .engine.session import PIT, Joint
+from .own_cuts import LONGEST, own_cuts
 from .pilot import Pilot
 
 FILE = "bbq-pilot-card.js"
@@ -35,6 +37,7 @@ async def async_register_card(hass: HomeAssistant) -> None:
     version = (await async_get_integration(hass, DOMAIN)).version
     add_extra_js_url(hass, f"{URL}?v={version}")
     websocket_api.async_register_command(hass, _subscribe)
+    websocket_api.async_register_command(hass, _keep)
 
 
 def thin(line: Sequence[tuple[float, float]], points: int = POINTS) -> list[list[float]]:
@@ -58,7 +61,7 @@ def _meat(pilot: Pilot, place: str) -> dict[str, Any]:
     meat, cut, joint = pilot.meats[place], pilot.cut(place), pilot.joint(place)
     result: dict[str, Any] = {
         "place": place,
-        **meat,
+        **{key: value for key, value in meat.items() if key != "own"},
         "usual_size": cut.size,
         "grill": cut.grill,
         "doneness": cut.doneness,
@@ -135,6 +138,7 @@ def snapshot(pilot: Pilot) -> dict[str, Any]:
         ],
         "meats": [_meat(pilot, place) for place in pilot.places if place in pilot.meats],
         "cuts": {cut.key: [cut.style, cut.animal] for cut in CUTS.values()},
+        "own_cuts": list(own_cuts(pilot.hass)),
         "diary": pilot.diary[:PAGES],
     }
     if session:
@@ -163,19 +167,43 @@ def snapshot(pilot: Pilot) -> dict[str, Any]:
     return result
 
 
+def _pilot(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> Pilot | None:
+    """The grill of a card: the first one, if it doesn't say which."""
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        if entry.state is ConfigEntryState.LOADED and msg.get("entry_id", entry.entry_id) == entry.entry_id:
+            return entry.runtime_data
+    connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "There is no grill")
+    return None
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/keep_cut",
+        vol.Optional("entry_id"): str,
+        vol.Required("place"): str,
+        vol.Required("name"): vol.All(str, vol.Length(max=LONGEST)),
+    }
+)
+@websocket_api.async_response
+async def _keep(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Keep a cut as it was changed, to choose it again."""
+    if pilot := _pilot(hass, connection, msg):
+        try:
+            await pilot.async_keep(msg["place"], msg["name"])
+        except ServiceValidationError as error:
+            connection.send_error(msg["id"], error.translation_key or "failed", str(error))
+        else:
+            connection.send_result(msg["id"])
+
+
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe", vol.Optional("entry_id"): str})
 @callback
 def _subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Send everything now, and again when it changes."""
-    entries = [
-        entry
-        for entry in hass.config_entries.async_entries(DOMAIN)
-        if entry.state is ConfigEntryState.LOADED and msg.get("entry_id", entry.entry_id) == entry.entry_id
-    ]
-    if not entries:
-        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "There is no grill")
+    if not (pilot := _pilot(hass, connection, msg)):
         return
-    pilot: Pilot = entries[0].runtime_data
 
     @callback
     def send() -> None:

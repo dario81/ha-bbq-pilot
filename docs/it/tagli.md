@@ -11,7 +11,46 @@ Sono i valori di partenza, tutti modificabili dalla scheda. La prima cottura ind
 - **USDA**: temperatura al cuore indicata dall'agenzia statunitense. Sotto questo valore la scheda avvisa.
 - **\***: taglio sottile, cuoce troppo in fretta per orari affidabili. Guarda la temperatura.
 
-Per un taglio che non c'è usa **Altro (libero)** e imposta temperatura e misura.
+Per un taglio che non c'è usa **Altro (libero)** e imposta temperatura e misura, oppure salvane uno tuo.
+
+## I tuoi tagli
+
+<img src="../images/it/taglio.png" alt="Salvataggio di un taglio personale dalla scheda" width="320" align="right">
+
+Dalla scheda, anche a cottura avviata:
+
+1. Aggiungi una carne partendo dal taglio più simile.
+2. Con **Modifica** cambia temperatura al cuore e misura. In alto regola l'obiettivo del BBQ.
+3. Scrivi un nome e premi **Salva**. Forma, riposo e tipo di cottura sono quelli del taglio di partenza.
+
+Lo trovi in cima all'elenco, tra **I miei tagli**, su tutti i BBQ configurati. Se lo riusi e cambi i valori, il pulsante
+**Aggiorna** li salva con lo stesso nome.
+
+<br clear="right">
+
+Per cambiare tutto il resto, o per crearne uno da zero, vai in **Impostazioni → Dispositivi e servizi → BBQ Pilot**:
+**Aggiungi un tuo taglio** ne crea uno, il menu accanto a ognuno permette di modificarlo o eliminarlo. Qui le
+temperature sono sempre in °C.
+
+Eliminare un taglio non rovina niente: la cottura in corso continua e il diario conserva quelle passate.
+
+BBQ Pilot confronta i tuoi tagli con le temperature dell'USDA in base alla carne: 74 °C per il pollame, 71 °C per la
+selvaggina e la carne macinata, 63 °C per il resto.
+
+## Low & slow o hot & fast
+
+I tagli **hot & fast** sono gli stessi del low & slow, cotti a circa 150 °C invece che a 110–120 °C. Servono meno ore e lo
+stallo è più breve, ma il margine di errore è minore. La carne passa meno tempo alle temperature che la rendono
+tenera: per questo l'obiettivo al cuore è spesso un paio di gradi più alto. Prima di toglierla prova con uno stecchino: deve
+entrare senza resistenza.
+
+Con la presa sopra a 1/4 il BBQ a carbone può non arrivare a 150 °C: se serve la scheda consiglia di aprirla di più.
+
+I valori riassumono le indicazioni di [ThermoWorks](https://blog.thermoworks.com/hot-and-fast-brisket-done-in-half-the-time/),
+[Hey Grill Hey](https://heygrillhey.com/hot-fast-brisket/),
+[Smoking Meat](https://www.smoking-meat.com/five-hour-smoked-pork-butt) e
+[Smoked BBQ Source](https://smokedbbqsource.com/hot-and-fast-smoked-baby-back-ribs), non sempre uguali tra loro. Per
+short ribs e spalla d'agnello sono una nostra stima, a partire dal low & slow.
 
 <!-- tables -->
 
@@ -44,6 +83,21 @@ Per un taglio che non c'è usa **Altro (libero)** e imposta temperatura e misura
 | Pollo affumicato | cotta 74° | 135° | 55 mm | 10–20 min | 74° |
 | Salsiccia affumicata | cotta 71° | 115° | 28 mm | 5–10 min | 71° |
 | Polpettone affumicato | cotta 71° | 125° | 60 mm | 10–20 min | 71° |
+
+## Hot & fast
+
+| Taglio | Al cuore | BBQ | Misura | Riposo | USDA |
+|---|---|---|---|---|---|
+| Brisket intero, hot & fast | tenera 97° | 150° | 75 mm | 60–240 min | 63° |
+| Brisket flat, hot & fast | tenera 96° | 145° | 55 mm | 45–180 min | 63° |
+| Beef ribs giganti, hot & fast | tenera 97° | 150° | 65 mm | 30–120 min | 63° |
+| Short ribs (biancostato), hot & fast | tenera 96° | 150° | 50 mm | 20–60 min | 63° |
+| Pulled beef (cappello del prete, reale), hot & fast | tenera 97°, da affettare 90° | 150° | 65 mm | 30–120 min | 63° |
+| Pulled pork (spalla, coppa), hot & fast | tenera 96°, da affettare 90° | 150° | 85 mm | 45–240 min | 63° |
+| Spare ribs (costine di pancia), hot & fast | tenera 94° | 150° | 32 mm | 10–30 min | 63° |
+| Baby back ribs (costine di lonza), hot & fast | tenera 93° | 150° | 28 mm | 10–30 min | 63° |
+| Burnt ends di pancia, hot & fast | tenera 96° | 150° | 38 mm | 10–30 min | 63° |
+| Spalla d'agnello (pulled lamb), hot & fast | tenera 94°, da affettare 87° | 150° | 65 mm | 30–90 min | 63° |
 
 ## Arrosti
 

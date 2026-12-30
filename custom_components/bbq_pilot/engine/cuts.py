@@ -7,6 +7,7 @@ usually served below it: the card says so, the choice is of who cooks.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 # Core temperatures to serve at. The first one of each is the default.
 _BEEF = {
@@ -31,8 +32,12 @@ def _tender(temperature: float, sliced: float | None = None) -> dict[str, float]
 
 
 LOW = "low_and_slow"
+HOT = "hot_and_fast"
 ROAST = "roast"
 GRILL = "grill"
+STYLES = (LOW, HOT, ROAST, GRILL)
+ANIMALS = ("beef", "veal", "pork", "lamb", "poultry", "game", "fish", "other")
+LONG = (LOW, HOT)  # Cooked until tender
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,6 +56,43 @@ class Cut:
     # Minutes of rest, at least and at most
     rest: tuple[int, int]
     safe: float = 63.0
+    # For the cuts that people add: their shape, and whether they are minced, or
+    # have to be safe all the way through for another reason
+    form: int | None = None
+    through: bool = False
+
+    @classmethod
+    def own(cls, data: dict[str, Any]) -> Cut:
+        """A cut added by who cooks. Its key is its name."""
+        animal, through = data["animal"], data.get("through", False)
+        safe = 74.0 if animal == "poultry" else 71.0 if animal == "game" or through else 63.0
+        return cls(
+            data["name"],
+            animal,
+            data["style"],
+            {"custom": float(data["target"])},
+            float(data["grill"]),
+            float(data["size"]),
+            (int(data["rest_least"]), int(data["rest_most"])),
+            safe,
+            data["form"],
+            through,
+        )
+
+    def saved(self, name: str, target: float, size: float, grill: float) -> dict[str, Any]:
+        """This cut with other numbers, to keep it with a name."""
+        return {
+            "name": name,
+            "animal": self.animal,
+            "style": self.style,
+            "form": self.shape,
+            "target": target,
+            "grill": grill,
+            "size": size,
+            "rest_least": self.rest[0],
+            "rest_most": self.rest[1],
+            "through": self.through or self.doneness in (_GROUND, _LEGS),
+        }
 
     @property
     def carryover(self) -> float:
@@ -59,14 +101,14 @@ class Cut:
         Not at all when it is cooked until tender, or when it has to be safe
         all the way through: then the target is reached on the grill.
         """
-        if self.style == LOW or self.doneness in (_GROUND, _LEGS) or self.animal == "fish":
+        if self.style in LONG or self.through or self.doneness in (_GROUND, _LEGS) or self.animal == "fish":
             return 0.0
         return 3.0 if self.animal == "poultry" else 8.0
 
     @property
     def wrap_rest(self) -> bool:
         """Whether it rests wrapped, somewhere warm."""
-        return self.style == LOW and self.rest[1] >= 60
+        return self.style in LONG and self.rest[1] >= 60
 
     @property
     def thin(self) -> bool:
@@ -76,9 +118,12 @@ class Cut:
     @property
     def shape(self) -> int:
         """0 for a flat cut, 1 for a roll, 2 for a ball."""
-        if self.key in _BALLS:
+        if self.form is not None:
+            return self.form
+        key = self.key.removeprefix("hot_")
+        if key in _BALLS:
             return 2
-        return 0 if (self.style == GRILL) != (self.key in _SWAPPED) else 1
+        return 0 if (self.style == GRILL) != (key in _SWAPPED) else 1
 
     @property
     def radius(self) -> float:
@@ -145,6 +190,18 @@ _CUTS = (
     Cut("smoked_chicken", "poultry", LOW, _POULTRY, 135, 55, (10, 20), 74),
     Cut("smoked_sausage", "pork", LOW, _GROUND, 115, 28, (5, 10), 71),
     Cut("meatloaf", "beef", LOW, _GROUND, 125, 60, (10, 20), 71),
+    # Hot and fast: the same cuts at about 150 degrees. The meat gets tender a bit
+    # later, because it spends less time at the temperatures that make it so
+    Cut("hot_brisket", "beef", HOT, _tender(97), 150, 75, (60, 240)),
+    Cut("hot_brisket_flat", "beef", HOT, _tender(96), 145, 55, (45, 180)),
+    Cut("hot_beef_plate_ribs", "beef", HOT, _tender(97), 150, 65, (30, 120)),
+    Cut("hot_short_ribs", "beef", HOT, _tender(96), 150, 50, (20, 60)),
+    Cut("hot_chuck_roast", "beef", HOT, _tender(97, 90), 150, 65, (30, 120)),
+    Cut("hot_pulled_pork", "pork", HOT, _tender(96, 90), 150, 85, (45, 240)),
+    Cut("hot_spare_ribs", "pork", HOT, _tender(94), 150, 32, (10, 30)),
+    Cut("hot_baby_back_ribs", "pork", HOT, _tender(93), 150, 28, (10, 30)),
+    Cut("hot_pork_belly_burnt_ends", "pork", HOT, _tender(96), 150, 38, (10, 30)),
+    Cut("hot_lamb_shoulder", "lamb", HOT, _tender(94, 87), 150, 65, (30, 90)),
     # Roasts, on indirect heat
     Cut("roast_beef", "beef", ROAST, _BEEF, 130, 65, (15, 30)),
     Cut("prime_rib", "beef", ROAST, _BEEF, 125, 85, (20, 45)),
