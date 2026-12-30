@@ -15,7 +15,8 @@ one connection at a time: keep the manufacturer's app closed.
 1. Put a probe on the grate, near the meat but not touching it, and not above the coals.
 2. In the card, under **Probes**, choose what each one measures. You can put more than one on the grill: their mean is
    used. With more in the same meat, the coldest one decides.
-3. Press **Add some meat**, then choose the cut and the doneness. You can adjust the core temperature.
+3. Press **Add some meat**, then choose the cut and the doneness. You can adjust the core temperature,
+   and [save the numbers as your own cut](cuts.md#your-own-cuts).
 4. Measure the thickness. For a flat piece it is the thickness at its highest point; for a round one it is the diameter
    times 0.65. A 13 cm cylinder, for example, counts as about 85 mm.
 5. Under the name of the cut you find the suggested grill temperature: press **Set** to use it as the target.

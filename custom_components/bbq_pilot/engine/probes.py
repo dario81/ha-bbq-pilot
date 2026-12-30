@@ -21,9 +21,12 @@ class Limits:
     slack: float  # Degrees
     pace: float  # Degrees a minute
     needs: int
+    air: bool = False
 
 
-AIR = Limits(6.0, 8.0, 2)
+AIR = Limits(6.0, 8.0, 2, True)
+# Gas and pellets heat up in a few minutes
+FAST_AIR = Limits(9.0, 45.0, 2, True)
 
 
 def core_limits(radius: float) -> Limits:
@@ -66,7 +69,7 @@ class Check:
             self.believe(time, value)
             return True
         when, before = self.past[-1]
-        air = limits is AIR
+        air = limits.air
         if abs(value - before) <= limits.slack + limits.pace * (time - when) / 60:
             if self.held:
                 # Opening the lid for a moment can do it too, but only downwards

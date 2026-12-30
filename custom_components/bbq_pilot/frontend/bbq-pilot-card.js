@@ -12,6 +12,8 @@ const TEXT = {
     change: "Imposta le prese", changeText: "Servono così per la strategia scelta: {then}° tra mezz'ora.", strategy: "Strategia", unfit: "Con una sola presa non resta a {n}°: se serve muovo anche l'altra.",
     fuel: "Aggiungi carbone", fuelText: "Con questo carbone non arriva all'obiettivo.",
     hot: "Troppo caldo", hotText: "Le prese non bastano: tieni chiuso il coperchio e aspetta.",
+    doneGas: "Fatto, le ho girate", doneSet: "Fatto, l'ho impostata", raise: "Alza", lower: "Abbassa", raiseGas: "Alza il gas", lowerGas: "Abbassa il gas", raiseSet: "Alza la temperatura impostata", lowerSet: "Abbassa la temperatura impostata", burner: "Bruciatore {n}", setpoint: "Impostata sul BBQ", waitOther: "Il BBQ sta ancora reagendo: dagli qualche minuto.", holdOther: "La temperatura resta nella fascia. Non toccare nulla.", heatingOther: "Lascialo fare: {soon}° tra mezz'ora.", hotOther: "Non si può abbassare di più: aspetta.",
+    out: "Si sta raffreddando", outText: "Controlla combustibile, fuoco e corrente.", outGas: "Fiamma spenta?", outGasText: "Controlla subito. Se è spenta, chiudi il gas, apri il coperchio e aspetta 5 minuti prima di riaccendere.", low: "Troppo freddo", lowText: "Tra mezz'ora sarà a {soon}°.", high: "Troppo caldo", highText: "Tra mezz'ora sarà a {soon}°.", noProbeOther: "Nessuna sonda sul BBQ: senza non posso seguire la temperatura.",
     reading: "Leggo le sonde…", readingText: "Il primo consiglio arriva dopo qualche minuto.",
     ready: "Pronto a partire", readyText: "Scegli obiettivo, carni e sonde, poi avvia la cottura.",
     leaves: "Esce dalla fascia tra {n} minuti.", done: "Fatto, le ho mosse",
@@ -26,7 +28,8 @@ const TEXT = {
     doneness: "Cottura", core: "Al cuore", size: "Spessore", safe: "Sotto i {n}° consigliati dalle agenzie alimentari.", indicative: "Taglio sottile: guarda la temperatura, i tempi sono indicativi.",
     guessed: "Senza sonda sul BBQ i tempi sono meno precisi.", probes: "Sonde", off: "Non usata", pit: "BBQ", meat: "Carne {n}", noReading: "nessuna lettura", lost_probe: "Non risponde da oltre 5 minuti", jumpy: "Letture che saltano: controlla spinotto e cavo",
     diary: "Cotture passate", inRange: "nella fascia", average: "media", moves: "mosse", resume: "Riprendi l'ultima",
-    low_and_slow: "Low & slow", roast: "Arrosti", grill_: "Griglia",
+    keepAs: "Salva come mio taglio", keepText: "{core}° al cuore, {size} mm, BBQ a {grill}°", nameOf: "Nome del taglio", keep: "Salva", update: "Aggiorna «{n}»", mine: "I miei tagli", taken: "C'è già un taglio con questo nome.", bad_name: "Scegli un altro nome.", cold_grill: "L'obiettivo del BBQ deve essere più alto di quello al cuore.", kept: "Salvato",
+    low_and_slow: "Low & slow", hot_and_fast: "Hot & fast", roast: "Arrosti", grill_: "Griglia",
     beef: "manzo", veal: "vitello", pork: "maiale", lamb: "agnello", poultry: "pollame", game: "selvaggina", fish: "pesce", other: "altro",
     loading: "Carico…", missing: "Aggiungi prima l'integrazione BBQ Pilot.", failed: "Comando non riuscito: {e}",
     title: "Titolo", entry: "BBQ", showDiary: "Mostra le cotture passate", now: "ora", chartGrill: "Temperatura del BBQ, passata e prevista", chartMeat: "Temperatura al cuore, passata e prevista",
@@ -45,6 +48,8 @@ const TEXT = {
     change: "Set the vents", changeText: "The strategy you chose needs them this way: {then}° in half an hour.", strategy: "Strategy", unfit: "One vent isn't enough to stay at {n}°: if needed, the other one moves too.",
     fuel: "Add charcoal", fuelText: "With this charcoal it doesn't get to the target.",
     hot: "Too hot", hotText: "The vents aren't enough: keep the lid closed and wait.",
+    doneGas: "Done, I turned them", doneSet: "Done, I set it", raise: "Turn it up", lower: "Turn it down", raiseGas: "Turn the gas up", lowerGas: "Turn the gas down", raiseSet: "Set the grill higher", lowerSet: "Set the grill lower", burner: "Burner {n}", setpoint: "Grill set to", waitOther: "The grill is still reacting: give it a few minutes.", holdOther: "The temperature stays in range. Don't touch anything.", heatingOther: "Leave it alone: {soon}° in half an hour.", hotOther: "It can't go any lower: wait.",
+    out: "Going cold", outText: "Check the fuel, the fire and the power.", outGas: "Is the flame out?", outGasText: "Check it now. If it is out, turn off the gas, open the lid and wait 5 minutes before lighting it again.", low: "Too cold", lowText: "It will be at {soon}° in half an hour.", high: "Too hot", highText: "It will be at {soon}° in half an hour.", noProbeOther: "No probe on the grill: without it the temperature can't be followed.",
     reading: "Reading the probes…", readingText: "The first advice comes after a few minutes.",
     ready: "Ready to start", readyText: "Choose target, meats and probes, then start the cook.",
     leaves: "Out of range in {n} minutes.", done: "Done, I moved them",
@@ -59,7 +64,8 @@ const TEXT = {
     doneness: "Doneness", core: "Core", size: "Thickness", safe: "Below the {n}° that food agencies advise.", indicative: "Thin cut: watch the temperature, times are indicative.",
     guessed: "Without a probe on the grill, times are less precise.", probes: "Probes", off: "Not used", pit: "Grill", meat: "Meat {n}", noReading: "no reading", lost_probe: "Silent for more than 5 minutes", jumpy: "Readings that jump: check plug and cable",
     diary: "Past cooks", inRange: "in range", average: "average", moves: "moves", resume: "Resume the last one",
-    low_and_slow: "Low & slow", roast: "Roasts", grill_: "Grill",
+    keepAs: "Save as my own cut", keepText: "{core}° in the core, {size} mm, grill at {grill}°", nameOf: "Name of the cut", keep: "Save", update: "Update “{n}”", mine: "My cuts", taken: "There is already a cut with this name.", bad_name: "Choose another name.", cold_grill: "The grill target has to be higher than the one of the core.", kept: "Saved",
+    low_and_slow: "Low & slow", hot_and_fast: "Hot & fast", roast: "Roasts", grill_: "Grill",
     beef: "beef", veal: "veal", pork: "pork", lamb: "lamb", poultry: "poultry", game: "game", fish: "fish", other: "other",
     loading: "Loading…", missing: "Add the BBQ Pilot integration first.", failed: "It didn't work: {e}",
     title: "Title", entry: "Grill", showDiary: "Show past cooks", now: "now", chartGrill: "Grill temperature, past and expected", chartMeat: "Core temperature, past and expected",
@@ -69,8 +75,8 @@ const TEXT = {
 };
 const DOMAIN = "bbq_pilot";
 const PHASE = { waiting: "waitingP", estimating: "estimatingP", cooking: "cooking", stalled: "stalled", nearly: "nearly", remove: "removeP", resting: "resting", ready: "readyP" };
-const STYLES = { low_and_slow: "low_and_slow", roast: "roast", grill: "grill_" };
-const TONE = { hold: "good", open: "act", close: "act", change: "act", fuel: "alarm", hot: "act", nearly: "act", remove: "alarm", ready: "good" };
+const STYLES = { low_and_slow: "low_and_slow", hot_and_fast: "hot_and_fast", roast: "roast", grill: "grill_" };
+const TONE = { hold: "good", open: "act", close: "act", change: "act", raise: "act", lower: "act", low: "act", high: "act", out: "alarm", fuel: "alarm", hot: "act", nearly: "act", remove: "alarm", ready: "good" };
 
 export const language = (hass) => ((hass?.locale?.language || hass?.language || "en").startsWith("it") ? "it" : "en");
 export const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, name) => values[name]);
@@ -122,6 +128,7 @@ button,select{font:inherit;color:inherit;border:0;border-radius:12px;min-height:
 button{cursor:pointer;padding:0 16px;font-weight:500}button.main{background:var(--primary-color);color:var(--text-primary-color,#fff)}button.plain{background:none;color:var(--primary-color);padding:0 8px}
 button.sure{background:var(--alarm);color:var(--card-background-color,#fff)}
 button:focus-visible,select:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}button[disabled]{opacity:.4;cursor:default}
+input{font:inherit;color:inherit;border:0;border-radius:12px;min-height:44px;padding:0 12px;width:100%;min-width:0;background:rgba(127,127,127,.16)}.keep{display:flex;gap:8px}
 select{padding:0 12px;width:100%;max-width:100%;text-overflow:ellipsis}select option,select optgroup{color:var(--primary-text-color);background:var(--card-background-color,#fff)}
 .big{display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap}.huge{font-size:60px;line-height:56px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .fact b{display:block;font-size:20px;line-height:26px;font-weight:600;font-variant-numeric:tabular-nums}.fact{font-size:13px;line-height:17px;color:var(--secondary-text-color)}.fact b{color:var(--primary-text-color)}
@@ -130,6 +137,7 @@ select{padding:0 12px;width:100%;max-width:100%;text-overflow:ellipsis}select op
 .good strong,.tag.good{color:var(--good)}.act strong,.tag.act{color:var(--act)}.alarm strong,.tag.alarm{color:var(--alarm)}
 .vents{display:grid;grid-template-columns:1fr 1fr;gap:12px}.vent{display:flex;align-items:center;gap:12px;text-align:left;padding:10px 12px;min-height:76px;line-height:19px;font-weight:400;border-radius:16px;background:rgba(127,127,127,.1)}
 .vent svg{width:52px;height:52px;flex:none}.vent b{display:block;font-weight:600}.vent.move{box-shadow:inset 0 0 0 2px var(--act)}.vent.pick{box-shadow:inset 0 0 0 2px var(--primary-color)}
+.knob .track,.knob .turned{fill:none;stroke-width:5;stroke-linecap:round}.knob .track{stroke:currentColor;opacity:.16}.knob .turned{stroke:var(--line)}.knob .mark{stroke:currentColor;stroke-width:3;stroke-linecap:round}.knob .goal{fill:var(--act)}
 .disc{fill:none;stroke:currentColor;stroke-width:2}.hole{fill:currentColor;opacity:.16}.air{fill:var(--line)}.wanted{fill:none;stroke:var(--act);stroke-width:1.5}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{padding:0 14px}.chips button[aria-pressed=true]{background:var(--primary-color);color:var(--text-primary-color,#fff)}
 .plot{position:relative;height:180px}.plot.low{height:130px}.plot svg{display:block;width:100%;height:100%;overflow:visible}.plot text{fill:var(--secondary-text-color);font-size:12px}
@@ -163,6 +171,13 @@ export const vent = (now, wanted) => {
   return `<svg viewBox="0 0 52 52" aria-hidden="true"><circle class="disc" cx="26" cy="26" r="24"/>${draw("hole", 1)}${draw("air", now)}${wanted === undefined || wanted === now ? "" : draw("wanted", wanted) || '<circle class="wanted" cx="26" cy="26" r="21"/>'}</svg>`;
 };
 
+/** A knob seen from the front: how far it is turned, and where it has to go. */
+export const knob = (now, wanted) => {
+  const at = (part, r) => { const a = ((part * 270 - 135) * Math.PI) / 180; return `${(26 + r * Math.sin(a)).toFixed(1)} ${(26 - r * Math.cos(a)).toFixed(1)}`; };
+  const arc = (name, part) => `<path class="${name}" d="M${at(0, 20)}A20 20 0 ${part * 270 > 180 ? 1 : 0} 1 ${at(part, 20)}"/>`;
+  return `<svg viewBox="0 0 52 52" aria-hidden="true" class="knob">${arc("track", 1)}${now > 0 ? arc("turned", now) : ""}<circle class="disc" cx="26" cy="26" r="13"/>${now > 0 ? `<path class="mark" d="M${at(now, 5)}L${at(now, 12)}"/>` : ""}${wanted === undefined || wanted === now ? "" : `<circle class="goal" cx="${at(wanted, 20).split(" ")[0]}" cy="${at(wanted, 20).split(" ")[1]}" r="4.5"/>`}</svg>`;
+};
+
 /** What to do with the vents, in a few words: which one, and whether it is only a touch. */
 export const order = (t, action, now, to) => {
   const moved = [0, 1].filter((i) => Math.abs(now[i] - to[i]) > 0.001);
@@ -194,6 +209,8 @@ export class BbqPilotCard extends Base {
       const root = this.attachShadow({ mode: "open" });
       root.innerHTML = `<style>${STYLE}</style><ha-card><div class="in"></div></ha-card>`;
       root.addEventListener("click", (event) => this._click(event));
+      root.addEventListener("input", (event) => event.target.dataset?.name && (this._name = event.target.value));
+      root.addEventListener("keydown", (event) => event.key === "Enter" && event.target.dataset?.name && this._keep(event.target.dataset.name, this._name?.trim()));
       root.addEventListener("change", (event) => this._change(event));
       root.addEventListener("focusout", () => setTimeout(() => this._late && this._draw()));
       root.addEventListener("pointermove", (event) => this._point(event));
@@ -292,7 +309,7 @@ export class BbqPilotCard extends Base {
   _position(which, value) {
     // Same rounding as in Python: halves go to the even number
     const scaled = value * 100, low = Math.floor(scaled), name = scaled - low === 0.5 ? low + (low % 2) : Math.round(scaled);
-    return [String(name), this._option(`${which}_vent`, String(name))];
+    return [String(name), this._option(which.startsWith("burner_") ? which : `${which}_vent`, String(name))];
   }
 
   /** How many degrees: always Celsius inside, as the user wants outside. */
@@ -312,7 +329,7 @@ export class BbqPilotCard extends Base {
     const box = this.shadowRoot?.querySelector(".in");
     if (!box || !this._hass) return;
     // A list that is open would close
-    if (this.shadowRoot.activeElement?.tagName === "SELECT") {
+    if (this.shadowRoot.activeElement?.matches("select,input")) {
       this._late = true;
       return;
     }
@@ -338,7 +355,7 @@ export class BbqPilotCard extends Base {
   }
 
   _advice(t, d) {
-    const a = d.advice, moves = a && (a.vents[0] !== d.vents[0] || a.vents[1] !== d.vents[1]);
+    const a = d.advice, moves = a && a.vents.some((value, i) => value !== d.vents[i]), kind = d.control ?? "vents";
     let key = "ready", more = "";
     if (d.running) {
       if (a) {
@@ -347,28 +364,40 @@ export class BbqPilotCard extends Base {
       } else key = "reading";
     }
     const hasProbe = d.probes.some((p) => p.job === "pit");
-    if (d.running && !hasProbe) return `<div class="say">${t.noProbe}</div>`;
-    const text = fill(t[key === "open" || key === "close" ? "moveText" : `${key}Text`], { soon: this._deg(a?.soon), then: this._deg(a?.then) });
-    return `<div class="say ${TONE[key] ?? ""}" aria-live="polite"><div><strong>${a ? order(t, key, d.vents, a.vents) : t[key]}</strong><div>${text}${more}</div></div>${moves ? `<button class="main" data-do="followed">${t.done}</button>` : ""}</div>`;
+    if (d.running && !hasProbe) return `<div class="say">${kind === "vents" ? t.noProbe : t.noProbeOther}</div>`;
+    const own = { burners: "Gas", thermostat: "Set" }[kind] ?? "", other = kind === "vents" ? "" : "Other";
+    const text = fill(["open", "close", "raise", "lower"].includes(key) ? t.moveText : (own ? t[`${key}${own}Text`] : undefined) ?? (other ? t[`${key}Other`] : undefined) ?? t[`${key}Text`], { soon: this._deg(a?.soon), then: this._deg(a?.then) });
+    return `<div class="say ${TONE[key] ?? ""}" aria-live="polite"><div><strong>${a ? (kind === "vents" ? order(t, key, d.vents, a.vents) : t[`${key}${own}`] ?? t[key]) : t[key]}</strong><div>${text}${more}</div></div>${moves && d.entities.followed ? `<button class="main" data-do="followed">${t[`done${own}`]}</button>` : ""}</div>`;
   }
 
   _grill(t, d) {
-    const a = d.advice, names = ["bottom", "top"];
+    const a = d.advice, kind = d.control ?? "vents", names = d.controls ?? ["bottom", "top"], label = (which) => (which.startsWith("burner_") ? fill(t.burner, { n: which.split("_")[1] }) : t[which]);
+    if (kind === "thermostat") return this._set(t, d);
     const vents = names.map((which, i) => {
       const [, name] = this._position(which, d.vents[i]), to = a && a.vents[i] !== d.vents[i] ? this._position(which, a.vents[i])[1] : null;
-      return `<button class="vent${to ? " move" : ""}${this._vent === which ? " pick" : ""}" data-do="vent:${which}" aria-expanded="${this._vent === which}">${vent(d.vents[i], a?.vents[i])}<span><span class="small soft">${t[which]}</span><b>${
+      return `<button class="vent${to ? " move" : ""}${this._vent === which ? " pick" : ""}" data-do="vent:${which}" aria-expanded="${this._vent === which}">${(kind === "burners" ? knob : vent)(d.vents[i], a?.vents[i])}<span><span class="small soft">${label(which)}</span><b>${
         to ? `${escape(name)} → ${escape(to)}` : escape(name)
       }</b></span></button>`;
     }).join("");
     const which = this._vent, i = names.indexOf(which);
-    const pick = which ? `<div class="field"><span>${t[which]}: ${t.where}</span><div class="chips">${d.positions[i].map((value) => {
+    const pick = which ? `<div class="field"><span>${label(which)}: ${t.where}</span><div class="chips">${d.positions[i].map((value) => {
       const [key, name] = this._position(which, value);
       return `<button data-do="move:${which}:${key}" aria-pressed="${value === d.vents[i]}">${escape(name)}</button>`;
     }).join("")}</div></div>` : "";
-    const fact = (label, value) => `<div class="fact">${label}<b>${value}</b></div>`;
+    return `${this._facts(t, d)}
+      ${this._advice(t, d)}${vents ? `<div class="vents">${vents}</div>` : ""}${pick}${d.strategies.length ? `<label class="field way"><span>${t.strategy}</span><select data-pick="strategy:all">${d.strategies.map((key) => `<option value="${key}"${key === d.strategy ? " selected" : ""}>${escape(this._option("strategy", key))}</option>`).join("")}</select>${a && !a.fits ? `<span>${fill(t.unfit, { n: this._deg(d.target) })}</span>` : ""}</label>` : ""}`;
+  }
+
+  /** A grill with a thermostat: what it is set to, and what it should be. */
+  _set(t, d) {
+    const a = d.advice, to = a && a.vents[0] !== d.vents[0] ? ` → ${this._deg(a.vents[0])}°` : "";
+    return `${this._facts(t, d)}${this._advice(t, d)}<div class="line"><span class="grow">${t.setpoint}</span>${d.entities.setpoint ? this._stepper("setpoint", d.vents[0], 5) : `<b>${this._deg(d.vents[0])}°</b>`}${to ? `<b>${to}</b>` : ""}</div>`;
+  }
+
+  _facts(t, d) {
+    const a = d.advice, fact = (label, value) => `<div class="fact">${label}<b>${value}</b></div>`;
     return `<div class="big"><div class="huge">${this._deg(d.temperature)}°</div>${a ? fact(t.inHalf, `${this._deg(a.soon)}°`) : ""}${d.running && d.outside !== undefined ? fact(t.outside, `${this._deg(d.outside)}°`) : ""}</div>
-      <div class="line"><span class="grow">${t.aim}</span>${this._stepper("target", d.target, 5)}</div>
-      ${this._advice(t, d)}<div class="vents">${vents}</div>${pick}<label class="field way"><span>${t.strategy}</span><select data-pick="strategy:all">${d.strategies.map((key) => `<option value="${key}"${key === d.strategy ? " selected" : ""}>${escape(this._option("strategy", key))}</option>`).join("")}</select>${a && !a.fits ? `<span>${fill(t.unfit, { n: this._deg(d.target) })}</span>` : ""}</label>`;
+      <div class="line"><span class="grow">${t.aim}</span>${this._stepper("target", d.target, 5)}</div>`;
   }
 
   _chart(t, d) {
@@ -391,8 +420,11 @@ export class BbqPilotCard extends Base {
   _cuts(d, place, chosen) {
     const t = this._t, groups = {};
     for (const [key, [style, animal]] of Object.entries(d.cuts)) (groups[key === "custom" ? "other" : `${t[STYLES[style]]}: ${t[animal]}`] ??= []).push(key);
-    const option = (key) => `<option value="${key}"${key === chosen ? " selected" : ""}>${escape(this._option(`${place}_cut`, key))}</option>`;
-    return `<select data-pick="cut:${place}">${chosen ? "" : `<option value="" selected disabled>${t.choose}…</option>`}${Object.entries(groups).map(([name, keys]) => (name === "other" ? keys.map(option).join("") : `<optgroup label="${escape(name)}">${keys.map(option).join("")}</optgroup>`)).join("")}</select>`;
+    if (chosen && !d.cuts[chosen] && !d.own_cuts?.includes(chosen)) (groups[t.mine] ??= []).push(chosen);
+    const mine = [...(d.own_cuts ?? []), ...(groups[t.mine] ?? [])];
+    delete groups[t.mine];
+    const option = (key) => `<option value="${escape(key)}"${key === chosen ? " selected" : ""}>${escape(this._option(`${place}_cut`, key))}</option>`;
+    return `<select data-pick="cut:${place}">${chosen ? "" : `<option value="" selected disabled>${t.choose}…</option>`}${mine.length ? `<optgroup label="${t.mine}">${mine.map(option).join("")}</optgroup>` : ""}${Object.entries(groups).map(([name, keys]) => (name === "other" ? keys.map(option).join("") : `<optgroup label="${escape(name)}">${keys.map(option).join("")}</optgroup>`)).join("")}</select>`;
   }
 
   _meat(t, d, m) {
@@ -428,7 +460,13 @@ export class BbqPilotCard extends Base {
       <div class="field"><span>${t.doneness}</span><div class="chips">${Object.entries(m.doneness).map(([key, value]) => `<button data-do="done:${m.place}:${key}" aria-pressed="${value === m.target}">${escape(this._option(`${m.place}_doneness`, key))} ${this._deg(value)}°</button>`).join("")}</div>${m.target < m.safe ? `<span>${fill(t.safe, { n: this._deg(m.safe) })}</span>` : ""}</div>
       <div class="line"><span class="grow">${t.core}</span>${this._stepper(`${m.place}_meat_target`, m.target, 1)}</div>
       <div class="line"><span class="grow">${t.size}</span>${this._stepper(`${m.place}_size`, m.size, 5, " mm")}</div>
-      <button data-do="drop:${m.place}">${t.remove}</button></div>`;
+      ${this._keepForm(t, d, m)}<button data-do="drop:${m.place}">${t.remove}</button></div>`;
+  }
+
+  /** Keep the cut with these numbers, to choose it again. */
+  _keepForm(t, d, m) {
+    const own = d.own_cuts?.includes(m.cut), said = this._kept === m.place ? ` <b role="status">${t.kept}</b>` : "";
+    return `<div class="field"><span>${t.keepAs}: ${fill(t.keepText, { core: this._deg(m.target), size: m.size, grill: this._deg(d.target) })}${said}</span>${own ? `<button data-do="keep:${m.place}:same">${fill(t.update, { n: escape(m.cut) })}</button>` : ""}<div class="keep"><input data-name="${m.place}" maxlength="60" placeholder="${t.nameOf}" aria-label="${t.nameOf}" value="${escape(this._name ?? "")}"><button data-do="keep:${m.place}">${t.keep}</button></div>${this._refused?.[0] === m.place ? `<p class="err" role="alert">${escape(this._refused[1])}</p>` : ""}</div>`;
   }
 
   _probes(t, d) {
@@ -510,6 +548,7 @@ export class BbqPilotCard extends Base {
     if (!button) return;
     const [what, ...rest] = button.dataset.do.split(":"), d = this._data;
     if (what !== "end") this._sure = false;
+    this._refused = undefined;
     if (what === "start") this._call("switch", "turn_on", "cook");
     else if (what === "end") {
       if (this._sure) this._call("switch", "turn_off", "cook");
@@ -519,14 +558,17 @@ export class BbqPilotCard extends Base {
     } else if (what === "followed") this._call("button", "press", "followed");
     else if (what === "vent") this._vent = this._vent === rest[0] ? undefined : rest[0];
     else if (what === "move") {
-      this._call("select", "select_option", `${rest[0]}_vent`, { option: rest[1] });
+      this._call("select", "select_option", rest[0].startsWith("burner_") ? rest[0] : `${rest[0]}_vent`, { option: rest[1] });
       this._vent = undefined;
     } else if (what === "step") this._step(rest[0], +rest[1]);
     else if (what === "heat") this._send("target", (d.target = +rest[0]));
     else if (what === "add") this._adding = true;
     else if (what === "edit") this._editing = this._editing === rest[0] ? undefined : rest[0];
     else if (what === "done") this._call("select", "select_option", `${rest[0]}_doneness`, { option: rest[1] });
-    else if (what === "drop") {
+    else if (what === "keep") {
+      this._keep(rest[0], rest[1] ? d.meats.find((m) => m.place === rest[0]).cut : this._name?.trim());
+      return;
+    } else if (what === "drop") {
       this._editing = undefined;
       this._call("select", "select_option", `${rest[0]}_cut`, { option: "none" });
     } else if (what === "mark") this._call("switch", `turn_${rest[2]}`, `${rest[0]}_${rest[1]}`);
@@ -534,11 +576,32 @@ export class BbqPilotCard extends Base {
     this._draw();
   }
 
+  async _keep(place, name) {
+    if (!name) return this.shadowRoot.querySelector(`[data-name="${place}"]`)?.focus();
+    this.shadowRoot.activeElement?.blur();
+    this._refused = this._kept = undefined;
+    try {
+      await this._hass.callWS({ type: `${DOMAIN}/keep_cut`, place, name, ...(this._config.entry ? { entry_id: this._config.entry } : {}) });
+      this._name = undefined;
+      this._kept = place;
+      setTimeout(() => ((this._kept = undefined), this._draw()), 4000);
+    } catch (error) {
+      this._refused = [place, this._t[error?.code] ?? fill(this._t.failed, { e: error?.message ?? error })];
+    }
+    this._draw();
+  }
+
   /** Quick taps are added up, and sent once. */
   _step(what, step) {
     const d = this._data, meat = d.meats.find((m) => what.startsWith(`${m.place}_`));
     const field = !meat ? "target" : what.endsWith("_size") ? "size" : "target", owner = meat ?? d;
-    const [least, most] = !meat ? [70, 300] : field === "size" ? [8, 200] : [35, 105];
+    const set = what === "setpoint";
+    const [least, most] = set ? [60, 320] : !meat ? [70, 300] : field === "size" ? [8, 200] : [35, 105];
+    if (set) {
+      d.vents = [Math.min(most, Math.max(least, Math.round(d.vents[0] / Math.abs(step)) * Math.abs(step) + step))];
+      this._send(what, d.vents[0]);
+      return;
+    }
     owner[field] = Math.min(most, Math.max(least, Math.round(owner[field] / Math.abs(step)) * Math.abs(step) + step));
     this._send(what, owner[field], field === "size");
   }

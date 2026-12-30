@@ -11,7 +11,46 @@ These are starting values, and you can change them all from the card. The first 
 - **USDA**: core temperature given by the US agency. Below it, the card warns you.
 - **\***: thin cut, it cooks too fast for reliable times. Watch the temperature.
 
-For a cut that is not here, use **Something else** and set temperature and size.
+For a cut that is not here, use **Something else** and set temperature and size, or save your own.
+
+## Your own cuts
+
+<img src="../images/en/taglio.png" alt="Saving your own cut from the card" width="320" align="right">
+
+From the card, even during a cook:
+
+1. Add some meat, starting from the cut that is most like yours.
+2. With **Edit**, change the core temperature and the size. Set the target of the grill at the top.
+3. Write a name and press **Save**. Shape, rest and way of cooking are those of the cut you started from.
+
+You find it at the top of the list, under **My cuts**, on every grill you set up. If you use it again and change the
+numbers, the **Update** button saves them with the same name.
+
+<br clear="right">
+
+To change everything else, or to make one from scratch, go to **Settings → Devices & services → BBQ Pilot**:
+**Add your own cut** makes a new one, and the menu next to each lets you change or delete it. Temperatures here are
+always in °C.
+
+Deleting a cut does no harm: a cook in progress goes on, and the diary keeps the past ones.
+
+BBQ Pilot checks your cuts against the USDA temperatures by kind of meat: 74 °C for poultry, 71 °C for game and minced
+meat, 63 °C for the rest.
+
+## Low & slow or hot & fast
+
+The **hot & fast** cuts are the same as the low & slow ones, cooked at about 150 °C instead of 110–120 °C. They take fewer
+hours and stall for less, but there is less room for mistakes. The meat spends less time at the temperatures that make
+it tender, so the core target is often a couple of degrees higher. Before taking it off, try it with a skewer: it has to
+go in without resistance.
+
+With the top vent at 1/4, a charcoal grill may not reach 150 °C: if needed, the card tells you to open it more.
+
+The numbers sum up what [ThermoWorks](https://blog.thermoworks.com/hot-and-fast-brisket-done-in-half-the-time/),
+[Hey Grill Hey](https://heygrillhey.com/hot-fast-brisket/),
+[Smoking Meat](https://www.smoking-meat.com/five-hour-smoked-pork-butt) and
+[Smoked BBQ Source](https://smokedbbqsource.com/hot-and-fast-smoked-baby-back-ribs) say, and they don't always agree. Those
+for short ribs and lamb shoulder are our own estimate, starting from low & slow.
 
 <!-- tables -->
 
@@ -44,6 +83,21 @@ For a cut that is not here, use **Something else** and set temperature and size.
 | Smoked chicken | fully cooked 74° | 135° | 55 mm | 10–20 min | 74° |
 | Smoked sausage | fully cooked 71° | 115° | 28 mm | 5–10 min | 71° |
 | Smoked meatloaf | fully cooked 71° | 125° | 60 mm | 10–20 min | 71° |
+
+## Hot & fast
+
+| Cut | Core | Grill | Size | Rest | USDA |
+|---|---|---|---|---|---|
+| Whole brisket, hot & fast | tender 97° | 150° | 75 mm | 60–240 min | 63° |
+| Brisket flat, hot & fast | tender 96° | 145° | 55 mm | 45–180 min | 63° |
+| Beef plate ribs, hot & fast | tender 97° | 150° | 65 mm | 30–120 min | 63° |
+| Short ribs, hot & fast | tender 96° | 150° | 50 mm | 20–60 min | 63° |
+| Pulled beef (chuck roast), hot & fast | tender 97°, for slicing 90° | 150° | 65 mm | 30–120 min | 63° |
+| Pulled pork, hot & fast | tender 96°, for slicing 90° | 150° | 85 mm | 45–240 min | 63° |
+| Spare ribs, hot & fast | tender 94° | 150° | 32 mm | 10–30 min | 63° |
+| Baby back ribs, hot & fast | tender 93° | 150° | 28 mm | 10–30 min | 63° |
+| Pork belly burnt ends, hot & fast | tender 96° | 150° | 38 mm | 10–30 min | 63° |
+| Pulled lamb (shoulder), hot & fast | tender 94°, for slicing 87° | 150° | 65 mm | 30–90 min | 63° |
 
 ## Roasts
 

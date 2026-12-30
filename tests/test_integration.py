@@ -5,8 +5,13 @@ import json
 from pathlib import Path
 
 import pytest
-from pytest_homeassistant_custom_component.common import async_fire_time_changed, async_mock_service
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+    async_mock_service,
+)
 
+from custom_components.bbq_pilot.card import snapshot
 from custom_components.bbq_pilot.const import DOMAIN
 from custom_components.bbq_pilot.diagnostics import async_get_config_entry_diagnostics
 from custom_components.bbq_pilot.engine.cuts import CUTS
@@ -15,12 +20,13 @@ from custom_components.bbq_pilot.engine.session import Event
 from custom_components.bbq_pilot.event import KINDS
 from custom_components.bbq_pilot.messages import ANSWERS, MESSAGES, POSITIONS
 from custom_components.bbq_pilot.notifications import async_notify
+from custom_components.bbq_pilot.own_cuts import USUAL, own_cuts
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
 from .conftest import PROBES, show
-from .kitchen import Kettle, Slab
+from .kitchen import GasGrill, Kettle, PelletGrill, Slab
 
 
 def entity(hass, entry, key, place=None):
@@ -232,8 +238,8 @@ async def test_every_alert(hass, grill) -> None:
             probe = PROBES[1] if "{probe}" in MESSAGES[language].get(kind, ("",))[0] else None
             await async_notify(pilot, Event(0, kind, meat, probe), grill.options["notify"])
     await hass.async_block_till_done()
-    # Moves of the vents are told only when there are some, and the lid never
-    assert len(sent) == 2 * (len(KINDS) - 4)
+    # Moves are told only when there are some, and the lid never
+    assert len(sent) == 2 * (len(KINDS) - 6)
     assert not any("{" in call.data["message"] + call.data["title"] for call in sent)
     # An old answer does no harm
     for action in ("vents.x.y", "remove.meat_9", "what", "remove"):
@@ -344,3 +350,195 @@ def test_translations() -> None:
     for table in (MESSAGES, POSITIONS, ANSWERS):
         for words in table.values():
             assert words.keys() == table["en"].keys()
+
+
+async def add(hass, kind, **more):
+    """Add a grill of another kind."""
+    hass.config.language = "it"
+    show(hass, "sensor.p", 20)
+    options = {"probes": ["sensor.p"], "notify": ["notify.mobile_app_phone"], "band": 8} | more.pop(
+        "options", {}
+    )
+    entry = MockConfigEntry(domain=DOMAIN, title="BBQ", data={"grill": kind, **more}, options=options)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry
+
+
+def keys(hass, entry):
+    """What it has."""
+    items = er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
+    return {item.unique_id.removeprefix(f"{entry.entry_id}_") for item in items}
+
+
+async def test_gas_config_flow(hass) -> None:
+    """It asks how many burners there are."""
+    show(hass, "sensor.a", 20)
+    flow = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    flow = await hass.config_entries.flow.async_configure(flow["flow_id"], {"name": "Gas", "grill": "gas"})
+    assert flow["step_id"] == "burners"
+    flow = await hass.config_entries.flow.async_configure(flow["flow_id"], {"burners": 2})
+    done = await hass.config_entries.flow.async_configure(
+        flow["flow_id"], {"probes": ["sensor.a"], "band": 8}
+    )
+    await hass.async_block_till_done()
+    assert done["result"].data == {"grill": "gas", "burners": 2}
+    assert {"burner_1", "burner_2"} <= keys(hass, done["result"])
+    assert not {"burner_3", "strategy", "bottom_vent", "setpoint"} & keys(hass, done["result"])
+
+
+async def test_gas_cook(hass, freezer) -> None:
+    """The phone tells which knob to turn, and that the flame is out."""
+    sent = async_mock_service(hass, "notify", "mobile_app_phone")
+    entry = await add(hass, "gas", burners=3)
+    grill = GasGrill(3)
+    grill.knobs = [1.0, 1.0, 1.0]
+    await do(hass, "switch", "turn_on", entity(hass, entry, "cook"))
+    pilot = entry.runtime_data
+    answered = 0
+    for minute in range(150):
+        show(hass, "sensor.p", grill.reading)
+        await tick(hass, freezer, 60)
+        for call in sent[answered:]:
+            for action in call.data["data"]["actions"]:
+                hass.bus.async_fire("mobile_app_notification_action", {"action": action["action"]})
+        answered = len(sent)
+        await hass.async_block_till_done(wait_background_tasks=True)
+        grill.knobs = list(pilot.vents)
+        snapshot(pilot)
+        if minute == 60:
+            assert await hass.config_entries.async_reload(entry.entry_id)
+            pilot = entry.runtime_data
+        if minute == 110:
+            assert abs(grill.air - 110) < 12
+            grill.gas = False
+        grill.run(60)
+    assert pilot.vents != (1.0, 1.0, 1.0)
+    assert any("Bruciatore 1: da massimo a" in call.data["message"] for call in sent)
+    assert [call.data["title"] for call in sent][-1] == "Fiamma spenta?"
+    assert hass.states.get(entity(hass, entry, "advice")).state == "out"
+    assert "burner_3" in hass.states.get(entity(hass, entry, "advice")).attributes
+    await do(hass, "switch", "turn_off", entity(hass, entry, "cook"))
+    assert pilot.diary[0]["strategies"] == []
+
+
+async def test_pellet_cook(hass, freezer) -> None:
+    """The set temperature is read from the grill, and what it gets wrong is remembered."""
+    sent = async_mock_service(hass, "notify", "mobile_app_phone")
+    hass.states.async_set("climate.grill", "heat", {"temperature": 110})
+    entry = await add(hass, "pellet", options={"setpoint": "climate.grill"})
+    assert not {"setpoint", "followed"} & keys(hass, entry)
+    grill, pilot = PelletGrill(off=15), entry.runtime_data
+    await do(hass, "switch", "turn_on", entity(hass, entry, "cook"))
+    for _ in range(150):
+        show(hass, "sensor.p", grill.reading)
+        await tick(hass, freezer, 60)
+        advice = pilot.advice
+        if advice.action == "raise":
+            grill.set = advice.vents.degrees
+            hass.states.async_set("climate.grill", "heat", {"temperature": grill.set})
+        grill.run(60)
+    assert pilot.vents == (125.0,)
+    assert abs(grill.air - 110) < 6
+    assert any("Imposta il BBQ da 110 a 125 °C" in call.data["message"] for call in sent)
+    await do(hass, "switch", "turn_off", entity(hass, entry, "cook"))
+    assert -20 < pilot.learnt[0] < -10
+    # The next time it is told right away
+    hass.states.async_set("climate.grill", "heat", {"temperature": 110})
+    await do(hass, "switch", "turn_on", entity(hass, entry, "cook"))
+    await tick(hass, freezer)
+    assert (pilot.advice.action, pilot.advice.vents.degrees) == ("raise", 125.0)
+
+
+async def test_nothing_to_set(hass, freezer) -> None:
+    """Only the forecast, and the alerts."""
+    entry = await add(hass, "other")
+    assert not {"followed", "strategy", "bottom_vent", "setpoint", "burner_1"} & keys(hass, entry)
+    grill = PelletGrill()
+    await do(hass, "switch", "turn_on", entity(hass, entry, "cook"))
+    for _ in range(60):
+        show(hass, "sensor.p", grill.reading)
+        await tick(hass, freezer, 60)
+        grill.run(60)
+    assert hass.states.get(entity(hass, entry, "advice")).state == "hold"
+    snapshot(entry.runtime_data)
+    await do(hass, "switch", "turn_off", entity(hass, entry, "cook"))
+
+
+async def test_thermostat_by_hand(hass) -> None:
+    """Without an entity of the grill, who cooks says what it is set to."""
+    entry = await add(hass, "electric")
+    await do(hass, "number", "set_value", entity(hass, entry, "setpoint"), value=125)
+    assert entry.runtime_data.vents == (125,)
+
+
+async def _add_cut(hass, entry, **changes):
+    flow = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, "cut"), context={"source": "user"}
+    )
+    data = {**USUAL, "name": " Coppa di zio ", "target": 92, "form": "round"} | changes
+    return await hass.config_entries.subentries.async_configure(flow["flow_id"], data)
+
+
+async def test_own_cuts(hass, grill, freezer, hass_ws_client) -> None:
+    """Add a cut, cook it, change it and delete it in the meantime."""
+    pilot = grill.runtime_data
+    for wrong, field in (
+        ({"name": "brisket"}, "name"),
+        ({"name": " "}, "name"),
+        ({"grill": 80}, "grill"),
+        ({"rest_most": 5}, "rest_most"),
+    ):
+        assert list((await _add_cut(hass, grill, **wrong))["errors"]) == [field]
+    assert (await _add_cut(hass, grill))["type"] == "create_entry"
+    await hass.async_block_till_done()
+    assert (await _add_cut(hass, grill, name="COPPA DI ZIO"))["errors"] == {"name": "taken"}
+    assert grill.runtime_data is pilot  # It didn't begin again
+    select = entity(hass, grill, "cut", "meat_1")
+    assert "Coppa di zio" in hass.states.get(select).attributes["options"]
+    await choose(hass, grill, "cut", "Coppa di zio", "meat_1")
+    assert (pilot.cut("meat_1").shape, pilot.meats["meat_1"]["target"]) == (1, 92)
+    await do(hass, "switch", "turn_on", entity(hass, grill, "cook"))
+    for core in range(20, 30):
+        show(hass, PROBES[1], core)
+        await tick(hass, freezer)
+
+    # Change it from the card, and save it with another name
+    await do(hass, "number", "set_value", entity(hass, grill, "meat_target", "meat_1"), value=94)
+    client = await hass_ws_client(hass)
+
+    async def keep(name):
+        await client.send_json_auto_id({"type": "bbq_pilot/keep_cut", "place": "meat_1", "name": name})
+        return await client.receive_json()
+
+    assert (await keep("Coppa mia"))["success"]
+    assert (await keep("Coppa di zio"))["error"]["code"] == "taken"
+    await do(hass, "number", "set_value", entity(hass, grill, "meat_target", "meat_1"), value=95)
+    assert (await keep("Coppa mia"))["success"]
+    await hass.async_block_till_done()
+    assert own_cuts(hass)["Coppa mia"]["target"] == 95
+    assert len(pilot.joint("meat_1").core) == 11
+    assert hass.states.get(select).state == "Coppa mia"
+
+    # Rename one, then delete them all and start Home Assistant again
+    first = next(iter(grill.subentries.values()))
+    flow = await grill.start_subentry_reconfigure_flow(hass, first.subentry_id)
+    done = await hass.config_entries.subentries.async_configure(
+        flow["flow_id"], {**USUAL, "name": "Coppa di zia"}
+    )
+    assert done["reason"] == "reconfigure_successful"
+    assert list(own_cuts(hass)) == ["Coppa di zia", "Coppa mia"]
+    for subentry in list(grill.subentries):
+        hass.config_entries.async_remove_subentry(grill, subentry)
+    await hass.async_block_till_done()
+    assert await hass.config_entries.async_reload(grill.entry_id)
+    pilot = grill.runtime_data
+    assert (pilot.joint("meat_1").cut.key, len(pilot.joint("meat_1").core)) == ("Coppa mia", 11)
+    assert hass.states.get(select).state == "Coppa mia"
+    assert snapshot(pilot)["own_cuts"] == []
+    await do(hass, "switch", "turn_off", entity(hass, grill, "cook"))
+    assert pilot.diary[0]["meats"][0]["cut"] == "Coppa mia"
+    await choose(hass, grill, "cut", "none", "meat_1")
+    with pytest.raises(ServiceValidationError):
+        await pilot.async_choose("meat_1", "Coppa mia")

@@ -7,6 +7,7 @@ from homeassistant.const import UnitOfLength, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .engine.controls import LEAST, MOST
 from .entity import PilotEntity
 from .pilot import PilotEntry
 
@@ -21,6 +22,8 @@ async def async_setup_entry(
     async_add_entities(
         [
             GrillTarget(pilot, "target"),
+            # When the grill says it itself there is nothing to ask
+            *([Thermostat(pilot, "setpoint")] if "setpoint" in pilot.controls and not pilot.tells else []),
             *(MeatTarget(pilot, "meat_target", place) for place in pilot.places),
             *(MeatSize(pilot, "size", place) for place in pilot.places),
         ]
@@ -45,6 +48,26 @@ class GrillTarget(PilotEntity, NumberEntity):
     async def async_set_native_value(self, value: float) -> None:
         """Change the target."""
         await self.pilot.async_aim(value)
+
+
+class Thermostat(PilotEntity, NumberEntity):
+    """What the grill is set to. It only takes note of it."""
+
+    _attr_device_class = NumberDeviceClass.TEMPERATURE
+    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+    _attr_native_min_value = LEAST
+    _attr_native_max_value = MOST
+    _attr_native_step = 1
+    _attr_mode = NumberMode.BOX
+
+    @property
+    def native_value(self) -> float:
+        """What it is set to."""
+        return self.pilot.vents[0]
+
+    async def async_set_native_value(self, value: float) -> None:
+        """It was set to something else."""
+        await self.pilot.async_move(setpoint=value)
 
 
 class _MeatNumber(PilotEntity, NumberEntity):

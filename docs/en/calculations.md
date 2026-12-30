@@ -28,8 +28,8 @@ spent drying the surface: that is what causes the stall. At first the calculatio
 size you entered, then it corrects them by comparing itself with the readings of the probe.
 
 It also works out the rest: how much more the core will rise away from the fire, and so at what temperature to take
-the meat off. That is at most 8 °C early, 3 °C for poultry. It is zero for low & slow cooks, ground meat, legs and
-fish, which have to reach their temperature on the grill.
+the meat off. That is at most 8 °C early, 3 °C for poultry. It is zero for low & slow and hot & fast cooks, ground meat, legs
+and fish, which have to reach their temperature on the grill.
 
 ## The probes
 

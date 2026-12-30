@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { axis, fill, hours, language, lasts, order, short, vent } from "../custom_components/bbq_pilot/frontend/bbq-pilot-card.js";
+import { axis, fill, hours, knob, language, lasts, order, short, vent } from "../custom_components/bbq_pilot/frontend/bbq-pilot-card.js";
 
 test("the advice names the vent to move", () => {
   const t = { open: "both", openOne: ["bottom, a touch", "bottom", "top, a touch", "top"], hold: "fine" };
@@ -48,6 +48,13 @@ test("vents show the advised position only when it changes", () => {
   assert.ok(vent(0.5, 0.25).includes("wanted"));
   assert.ok(vent(0.5, 0).includes("wanted"));
   assert.ok(!vent(0).includes("air"));
+});
+
+test("knobs show how far they are turned, and where to put them", () => {
+  assert.ok(!knob(0.5, 0.5).includes("goal"));
+  assert.ok(knob(0.5, 0).includes("goal"));
+  assert.ok(!knob(0).includes("turned"));
+  assert.ok(!knob(1).includes("NaN"));
 });
 
 test("texts", () => {

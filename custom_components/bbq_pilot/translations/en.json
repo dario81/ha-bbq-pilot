@@ -3,13 +3,20 @@
     "step": {
       "user": {
         "title": "Your grill",
-        "description": "BBQ Pilot advises how to set the vents and tells when the meat is ready. It never moves anything by itself.",
+        "description": "BBQ Pilot tells how to keep the temperature and when the meat is ready. It doesn't move anything by itself.",
         "data": {
           "name": "Name",
           "grill": "Type"
         },
         "data_description": {
-          "grill": "With a vent below and one above."
+          "grill": "Vents, knobs, thermostat or no control: advice depends on it."
+        }
+      },
+      "burners": {
+        "title": "Burners",
+        "description": "Only those under the grate: leave out side and rear burners.",
+        "data": {
+          "burners": "How many"
         }
       },
       "probes": {
@@ -18,19 +25,22 @@
           "probes": "Probes",
           "outside": "Outside temperature",
           "notify": "Who to alert",
-          "band": "Tolerance"
+          "band": "Tolerance",
+          "setpoint": "Temperature it is set to"
         },
         "data_description": {
           "probes": "The temperature sensors of all your thermometers, as many as you want, of any brand. What each one measures is chosen at every cook.",
           "outside": "Optional: a sensor or a weather service. It makes the forecast of the grill better.",
           "notify": "Phones with the Home Assistant app also get buttons to answer.",
-          "band": "How far from the target the grill can be before moving the vents."
+          "band": "How far the grill can be from the target before something has to be done.",
+          "setpoint": "Optional: if the grill is in Home Assistant, choose its thermostat or a sensor with the set temperature. It is only read, never changed."
         }
       }
     },
     "error": {
       "no_probes": "Choose at least one probe",
-      "own_probes": "These are made by BBQ Pilot itself: choose the sensors of the thermometer"
+      "own_probes": "These are made by BBQ Pilot itself: choose the sensors of the thermometer",
+      "own_setpoint": "BBQ Pilot makes this one itself: choose the one of the grill"
     }
   },
   "options": {
@@ -41,19 +51,22 @@
           "probes": "Probes",
           "outside": "Outside temperature",
           "notify": "Who to alert",
-          "band": "Tolerance"
+          "band": "Tolerance",
+          "setpoint": "Temperature it is set to"
         },
         "data_description": {
           "probes": "The temperature sensors of all your thermometers, as many as you want, of any brand. What each one measures is chosen at every cook.",
           "outside": "Optional: a sensor or a weather service. It makes the forecast of the grill better.",
           "notify": "Phones with the Home Assistant app also get buttons to answer.",
-          "band": "How far from the target the grill can be before moving the vents."
+          "band": "How far the grill can be from the target before something has to be done.",
+          "setpoint": "Optional: if the grill is in Home Assistant, choose its thermostat or a sensor with the set temperature. It is only read, never changed."
         }
       }
     },
     "error": {
       "no_probes": "Choose at least one probe",
-      "own_probes": "These are made by BBQ Pilot itself: choose the sensors of the thermometer"
+      "own_probes": "These are made by BBQ Pilot itself: choose the sensors of the thermometer",
+      "own_setpoint": "BBQ Pilot makes this one itself: choose the one of the grill"
     }
   },
   "device": {
@@ -64,7 +77,7 @@
   "entity": {
     "button": {
       "followed": {
-        "name": "Vents moved as advised"
+        "name": "Done as advised"
       }
     },
     "event": {
@@ -88,7 +101,12 @@
               "change": "Set the vents for the strategy",
               "lost_probe": "A probe lost, others work",
               "jumpy": "Probe with unreliable readings",
-              "apart": "Grill probes too far apart"
+              "apart": "Grill probes too far apart",
+              "raise": "Turn it up",
+              "lower": "Turn it down",
+              "out": "Going cold, check it",
+              "low": "Too cold",
+              "high": "Too hot"
             }
           }
         }
@@ -103,6 +121,9 @@
       },
       "size": {
         "name": "Thickness"
+      },
+      "setpoint": {
+        "name": "Grill set to"
       }
     },
     "select": {
@@ -278,6 +299,16 @@
           "tuna": "Tuna steak",
           "swordfish": "Swordfish",
           "whole_fish": "Whole fish",
+          "hot_brisket": "Whole brisket, hot & fast",
+          "hot_brisket_flat": "Brisket flat, hot & fast",
+          "hot_beef_plate_ribs": "Beef plate ribs, hot & fast",
+          "hot_short_ribs": "Short ribs, hot & fast",
+          "hot_chuck_roast": "Pulled beef (chuck roast), hot & fast",
+          "hot_pulled_pork": "Pulled pork, hot & fast",
+          "hot_spare_ribs": "Spare ribs, hot & fast",
+          "hot_baby_back_ribs": "Baby back ribs, hot & fast",
+          "hot_pork_belly_burnt_ends": "Pork belly burnt ends, hot & fast",
+          "hot_lamb_shoulder": "Pulled lamb (shoulder), hot & fast",
           "custom": "Something else"
         }
       },
@@ -294,6 +325,21 @@
           "sliced": "For slicing",
           "custom": "Free",
           "other": "Other temperature"
+        }
+      },
+      "burner": {
+        "name": "Burner {number}",
+        "state": {
+          "0": "Off",
+          "5": "Low",
+          "12": "Just above low",
+          "25": "1/4",
+          "38": "3/8",
+          "50": "Half",
+          "62": "5/8",
+          "75": "3/4",
+          "88": "7/8",
+          "100": "High"
         }
       }
     },
@@ -315,7 +361,12 @@
           "heating": "Heating up",
           "fuel": "Add charcoal",
           "hot": "Too hot, wait",
-          "change": "Set the vents for the strategy"
+          "change": "Set the vents for the strategy",
+          "raise": "Turn it up",
+          "lower": "Turn it down",
+          "out": "Going cold, check it",
+          "low": "Too cold",
+          "high": "Too hot"
         }
       },
       "core": {
@@ -368,6 +419,18 @@
     },
     "no_cook": {
       "message": "This cook isn't in the diary"
+    },
+    "no_cut": {
+      "message": "This cut isn't there any more"
+    },
+    "bad_name": {
+      "message": "Choose another name, up to 60 letters"
+    },
+    "taken": {
+      "message": "There is already a cut with this name"
+    },
+    "cold_grill": {
+      "message": "The grill target has to be higher than the one of the core"
     }
   },
   "selector": {
@@ -376,7 +439,39 @@
         "weber_master_touch": "Weber Master-Touch",
         "kettle": "Other kettle grill",
         "smoker": "Bullet smoker",
-        "kamado": "Kamado"
+        "kamado": "Kamado",
+        "gas": "Gas grill (experimental)",
+        "pellet": "Pellet grill (experimental)",
+        "electric": "Electric grill or smoker (experimental)",
+        "fan": "Charcoal with an automatic fan (experimental)",
+        "other": "Other, forecast and alerts only (experimental)"
+      }
+    },
+    "style": {
+      "options": {
+        "low_and_slow": "Low & slow",
+        "hot_and_fast": "Hot & fast",
+        "roast": "Roast",
+        "grill": "Grilled"
+      }
+    },
+    "animal": {
+      "options": {
+        "beef": "Beef",
+        "veal": "Veal",
+        "pork": "Pork",
+        "lamb": "Lamb",
+        "poultry": "Poultry",
+        "game": "Game",
+        "fish": "Fish",
+        "other": "Other"
+      }
+    },
+    "form": {
+      "options": {
+        "flat": "Flat: steak, ribs, brisket",
+        "round": "Round: roast, whole bird, sausage",
+        "cubes": "Cubes"
       }
     }
   },
@@ -403,6 +498,64 @@
           "name": "Grill",
           "description": "Which grill."
         }
+      }
+    }
+  },
+  "config_subentries": {
+    "cut": {
+      "entry_type": "Own cut",
+      "initiate_flow": {
+        "user": "Add your own cut",
+        "reconfigure": "Change this cut"
+      },
+      "step": {
+        "user": {
+          "title": "Your own cut",
+          "description": "You will find it among the cuts of every grill. The simplest way to start from a ready cut is the card: change its numbers and save it with a name.",
+          "data": {
+            "name": "Name",
+            "style": "How it is cooked",
+            "animal": "Meat",
+            "target": "Core temperature",
+            "grill": "Grill temperature",
+            "form": "Shape",
+            "size": "Size",
+            "rest_least": "Rest, at least",
+            "rest_most": "Rest, at most",
+            "through": "Minced, or to be cooked all the way through"
+          },
+          "data_description": {
+            "style": "Low & slow and hot & fast are cooked until tender. Roasts and grilled cuts are taken off a bit earlier, because the core keeps rising.",
+            "size": "Thickness of a flat piece, or diameter × 0.65 of a round one.",
+            "through": "Taken off only once the target is reached, never earlier."
+          }
+        },
+        "reconfigure": {
+          "title": "Change this cut",
+          "data": {
+            "name": "Name",
+            "style": "How it is cooked",
+            "animal": "Meat",
+            "target": "Core temperature",
+            "grill": "Grill temperature",
+            "form": "Shape",
+            "size": "Size",
+            "rest_least": "Rest, at least",
+            "rest_most": "Rest, at most",
+            "through": "Minced, or to be cooked all the way through"
+          },
+          "data_description": {
+            "style": "Low & slow and hot & fast are cooked until tender. Roasts and grilled cuts are taken off a bit earlier, because the core keeps rising.",
+            "size": "Thickness of a flat piece, or diameter × 0.65 of a round one.",
+            "through": "Taken off only once the target is reached, never earlier."
+          }
+        }
+      },
+      "error": {
+        "bad_name": "Choose another name, up to 60 letters",
+        "taken": "There is already a cut with this name",
+        "cold_grill": "The grill has to be hotter than the core",
+        "short_rest": "It can't be less than the least"
       }
     }
   }

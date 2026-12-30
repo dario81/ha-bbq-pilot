@@ -4,7 +4,7 @@
 
 [Italiano](README.md)
 
-A Home Assistant integration for cooking on a charcoal grill. It tells you how to set the vents to keep the
+A Home Assistant integration for cooking on a grill: charcoal, gas, pellet or electric. It tells you how to keep the
 temperature steady, when to take the meat off and how long to rest it. It works with any thermometer that is
 already in Home Assistant.
 
@@ -18,23 +18,26 @@ already in Home Assistant.
 ## What it does
 
 - **Grill temperature**: it suggests the one that suits the cut, forecasts where it will be in half an hour and advises
-  how far to move the vents. It has four strategies, and you can change them even during a cook. It recognises an open lid and warns you when the charcoal seems to be running out.
+  how far to move the vents, the knobs or the set temperature. For the vents it has four strategies, and you can change
+  them even during a cook. It recognises an open lid and warns you when the fire seems to be running out.
 - **Meat**: when to take it off, with a margin, at what temperature, how long to rest it and when to serve it.
 - **As many probes as you want**, even from different thermometers. At every cook you choose what each one measures: the grill or a piece of meat.
 - **It checks the probes**: it discards impossible jumps, and warns you when a probe can't be trusted, doesn't answer or
   disagrees with the others.
-- **78 cuts ready to use**, from American low & slow to grilling, plus a free one. [Full list](docs/en/cuts.md)
+- **88 cuts ready to use**: low & slow, hot & fast, roasts and grilling. [Full list](docs/en/cuts.md)
+- **Your own cuts**: save temperatures and size from the card, with the name you like. [How to](docs/en/cuts.md#your-own-cuts)
 - **Alerts on your phone**, with buttons to answer.
 - **A diary** of past cooks.
 - **A card** for phones and tablets, in English and Italian, in °C or °F.
 
-BBQ Pilot only gives advice: **it doesn't move the vents**.
+BBQ Pilot only gives advice: **it doesn't move the vents and doesn't control the grill**.
 
 ## What you need
 
 - Home Assistant 2026.10 or later.
 - At least one temperature sensor in Home Assistant. To get everything, you need a probe on the grate and one in the meat.
-- A charcoal grill with a bottom vent and a top vent: Weber Master-Touch, other kettles, bullet smokers, kamados.
+- A grill. With charcoal, one with a bottom vent and a top vent: Weber Master-Touch, other kettles, bullet smokers,
+  kamados. As an experiment, also [gas, pellet, electric and others](docs/en/other-grills.md).
 
 With a single probe, only the part you gave it to works. Without the grill probe, the times of the meat are less
 accurate.
@@ -52,7 +55,7 @@ accurate.
 ## Setup
 
 1. **Settings → Devices & services → Add integration → BBQ Pilot**.
-2. Choose the name and the type of grill.
+2. Choose the name and the type of grill. For gas it also asks how many burners it has.
 3. Choose the probes and, if you want, the outside temperature and who to alert.
 
 | The grill | Thermometers and alerts |
@@ -62,6 +65,7 @@ accurate.
 | Field | What it is for |
 |---|---|
 | Probes | The temperature sensors of all your thermometers. What each one measures is chosen at every cook |
+| Temperature it is set to | Only for pellet, electric and charcoal with a fan. Optional: the thermostat of the grill, if it is already in Home Assistant |
 | Outside temperature | Optional: a sensor or a weather service. Without it, 15 °C is assumed |
 | Who to alert | Optional. Phones with the Home Assistant app also get buttons to answer |
 | Tolerance | How far the grill can be from the target before you get advice, from 4 to 20 °C. It starts at 8 °C |
@@ -86,6 +90,7 @@ type: custom:bbq-pilot-card
 
 - [Your first cook, step by step](docs/en/first-cook.md)
 - [How to set the vents](docs/en/vents.md)
+- [Gas, pellet, electric and other grills](docs/en/other-grills.md)
 - [Cuts: temperatures, sizes and rest](docs/en/cuts.md)
 - [Entities, alerts and automations](docs/en/automations.md)
 - [How the calculations work, and how accurate they are](docs/en/calculations.md)

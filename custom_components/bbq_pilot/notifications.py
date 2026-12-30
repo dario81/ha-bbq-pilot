@@ -10,31 +10,43 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.translation import async_get_translations
 
 from .const import DOMAIN
-from .engine.pit import Vents
+from .engine.pit import THERMOSTAT
 from .engine.session import Event
-from .messages import ANSWERS, MESSAGES, POSITIONS
+from .messages import ANSWERS, KNOBS, MESSAGES, POSITIONS
 
 if TYPE_CHECKING:
     from .pilot import Pilot
 
 ANSWERED = "mobile_app_notification_action"
-URGENT = {"remove", "nearly", "fuel", "lost", "lost_pit"}
-MOVES = {"open", "close", "change", "fuel"}
+URGENT = {"remove", "nearly", "fuel", "out", "lost", "lost_pit"}
+MOVES = {"open", "close", "change", "fuel", "raise", "lower"}
 AGAIN = 600.0  # Seconds before saying the same thing again
 
 
-def _where(words: dict[str, str], value: float) -> str:
-    name = str(round(value * 100))
-    return words.get(name, f"{name}%")
+def _where(words: dict[str, str], value: int) -> str:
+    return words.get(str(value), f"{value}%")
 
 
-def _moves(language: str, now: Vents, to: Vents) -> str:
-    """Say which vents to move, and how."""
+def _moves(language: str, now: dict[str, int], to: dict[str, int]) -> str:
+    """Say what to move, and how."""
     words = POSITIONS[language]
     said = []
-    for which in ("bottom", "top"):
-        before, after = getattr(now, which), getattr(to, which)
-        if before != after:
+    for which, before in now.items():
+        after = to[which]
+        if before == after:
+            continue
+        if which == "setpoint":
+            said.append(words["set"].format(before=before, after=after))
+        elif which.startswith("burner_"):
+            knobs = KNOBS[language]
+            said.append(
+                words["turn"].format(
+                    number=which.removeprefix("burner_"),
+                    before=_where(knobs, before),
+                    after=_where(knobs, after),
+                )
+            )
+        else:
             verb = words["open"] if after > before else words["close"]
             said.append(
                 words["move"].format(
@@ -87,8 +99,8 @@ async def async_notify(pilot: Pilot, event: Event, targets: list[str]) -> None:
         if answer:
             actions = [(f"{event.kind}.{event.joint}", ANSWERS[language][answer])]
     elif advice := pilot.advice:
-        now = pilot.session.pit.vents
-        moves = _moves(language, now, advice.vents)
+        wanted = pilot.shown(advice.vents)
+        moves = _moves(language, pilot.shown(pilot.session.pit.vents), wanted)
         values = {
             "now": round(advice.now),
             "soon": round(advice.soon),
@@ -98,9 +110,12 @@ async def async_notify(pilot: Pilot, event: Event, targets: list[str]) -> None:
         if event.kind in MOVES:
             if not moves and event.kind != "fuel":
                 return
-            if moves:
-                to = f"{round(advice.vents.bottom * 100)}.{round(advice.vents.top * 100)}"
+            if moves and not pilot.tells:
+                to = ".".join(str(value) for value in wanted.values())
                 actions = [(f"vents.{to}", ANSWERS[language]["done"])]
+        if event.kind == "out":
+            key = "out" if pilot.grill.control == THERMOSTAT else "out_gas"
+            texts = {**texts, "out": texts[key]}
     title, message = texts[event.kind]
     text = message.format(**values)
     # The same words twice in a few minutes don't help
@@ -166,8 +181,8 @@ def async_listen_answers(hass: HomeAssistant) -> None:
         what, *values = parts[2:]
         try:
             if what == "vents":
-                bottom, top = (int(value) / 100 for value in values)
-                await pilot.async_move(bottom, top)
+                numbers = [int(value) for value in values]
+                await pilot.async_show(dict(zip(pilot.controls, numbers, strict=True)))
             elif what in ("remove", "wrap"):
                 await pilot.async_mark(values[0], what)
         except HomeAssistantError, ValueError:

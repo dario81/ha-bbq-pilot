@@ -19,6 +19,9 @@
       },
       "size": {
         "default": "mdi:arrow-expand-vertical"
+      },
+      "setpoint": {
+        "default": "mdi:thermostat"
       }
     },
     "select": {
@@ -39,6 +42,9 @@
       },
       "doneness": {
         "default": "mdi:palette-swatch-outline"
+      },
+      "burner": {
+        "default": "mdi:gas-burner"
       }
     },
     "sensor": {
@@ -56,7 +62,10 @@
           "lid": "mdi:pot-steam-outline",
           "heating": "mdi:fire",
           "wait": "mdi:timer-sand",
-          "hot": "mdi:thermometer-alert"
+          "hot": "mdi:thermometer-alert",
+          "out": "mdi:fire-off",
+          "low": "mdi:thermometer-low",
+          "high": "mdi:thermometer-alert"
         }
       },
       "core": {

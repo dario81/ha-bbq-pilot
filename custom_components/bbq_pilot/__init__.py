@@ -60,6 +60,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: PilotEntry) -> bool:
 
 async def _async_reload(hass: HomeAssistant, entry: PilotEntry) -> None:
     """Apply the changes."""
+    if entry.runtime_data.options == dict(entry.options) and entry.runtime_data.title == entry.title:
+        # Only a cut was added or changed: nothing to begin again
+        for other in hass.config_entries.async_loaded_entries(DOMAIN):
+            other.runtime_data.tell()
+        return
     await hass.config_entries.async_reload(entry.entry_id)
 
 

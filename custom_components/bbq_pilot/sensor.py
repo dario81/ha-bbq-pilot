@@ -18,6 +18,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
+from .engine.pit import VENTS
 from .engine.session import (
     COOKING,
     ESTIMATING,
@@ -34,7 +35,22 @@ from .entity import PilotEntity
 from .pilot import Pilot, PilotEntry
 
 PARALLEL_UPDATES = 0
-ACTIONS = ["hold", "open", "close", "wait", "lid", "heating", "fuel", "hot", "change"]
+ACTIONS = [
+    "hold",
+    "open",
+    "close",
+    "wait",
+    "lid",
+    "heating",
+    "fuel",
+    "hot",
+    "change",
+    "raise",
+    "lower",
+    "out",
+    "low",
+    "high",
+]
 PHASES = [WAITING, ESTIMATING, COOKING, STALLED, NEARLY, REMOVE, RESTING, READY]
 
 
@@ -50,11 +66,10 @@ def _advice(pilot: Pilot, _: str | None) -> dict[str, Any]:
     if not (advice := pilot.advice):
         return {}
     return {
-        "bottom": round(advice.vents.bottom * 100),
-        "top": round(advice.vents.top * 100),
+        **pilot.shown(advice.vents),
         "if_followed": round(advice.then, 1),
         "leaves_range_in": advice.leaves_in,
-        "strategy_fits": advice.fits,
+        **({"strategy_fits": advice.fits} if pilot.grill.control == VENTS else {}),
     }
 
 

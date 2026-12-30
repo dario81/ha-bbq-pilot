@@ -1,4 +1,4 @@
-"""The button to press after moving the vents."""
+"""The button to press after doing what was advised."""
 
 from __future__ import annotations
 
@@ -16,11 +16,13 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: PilotEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
     """Add the button."""
-    async_add_entities([FollowedButton(entry.runtime_data, "followed")])
+    pilot = entry.runtime_data
+    if pilot.controls and not pilot.tells:
+        async_add_entities([FollowedButton(pilot, "followed")])
 
 
 class FollowedButton(PilotEntity, ButtonEntity):
-    """The vents are now where the advice said."""
+    """The vents, or the knobs, are now where the advice said."""
 
     @property
     def available(self) -> bool:

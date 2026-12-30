@@ -12,11 +12,13 @@ li trovi nella pagina dell'integrazione.
 | `switch.bbq_cottura_in_corso` | Inizia e termina la cottura |
 | `sensor.bbq_temperatura` | Temperatura letta dalla sonda del BBQ |
 | `sensor.bbq_previsione_tra_30_minuti` | Dove sarà tra mezz'ora se non tocchi nulla |
-| `sensor.bbq_consiglio` | `hold`, `open`, `close`, `wait`, `lid`, `heating`, `fuel`, `hot`, `change`. Attributi: posizioni consigliate `bottom` e `top` (0–100), temperatura prevista se lo segui `if_followed`, minuti prima di uscire dalla fascia `leaves_range_in` |
+| `sensor.bbq_consiglio` | `hold`, `open`, `close`, `wait`, `lid`, `heating`, `fuel`, `hot`, `change`; sugli altri BBQ anche `raise`, `lower`, `out`, `low`, `high`. Attributi: posizioni consigliate `bottom` e `top` (0–100), temperatura prevista se lo segui `if_followed`, minuti prima di uscire dalla fascia `leaves_range_in` |
 | `number.bbq_obiettivo_del_bbq` | Temperatura da mantenere |
 | `select.bbq_presa_sotto`, `select.bbq_presa_sopra` | Posizione attuale delle prese |
+| `select.bbq_bruciatore_1` e seguenti | Gas: quanto è girata ogni manopola |
+| `number.bbq_temperatura_impostata_sul_bbq` | Pellet e simili: temperatura impostata, se non viene letta da Home Assistant |
 | `select.bbq_strategia_delle_prese` | Strategia: `bottom`, `bottom_open`, `weber`, `both` |
-| `button.bbq_prese_mosse_come_consigliato` | Segna le prese nella posizione consigliata |
+| `button.bbq_fatto_come_consigliato` | Segna prese, manopole o temperatura come consigliato |
 | `event.bbq_avviso` | L'ultimo avviso |
 
 C'è poi una selezione per ogni sonda, che ne stabilisce il compito. Durante la cottura il suo attributo `problem`
@@ -46,6 +48,9 @@ quando servono. Lo stesso avviso non si ripete prima di 10 minuti.
 | `open`, `close` | Le prese vanno aperte o chiuse |
 | `change` | Le prese vanno messe come vuole la strategia scelta |
 | `fuel` | Il carbone sembra finire |
+| `raise`, `lower` | Il gas, o la temperatura impostata, va alzato o abbassato |
+| `out` | Il BBQ si raffredda da solo: fiamma spenta, o pellet finito |
+| `low`, `high` | Troppo freddo o troppo caldo, e BBQ Pilot non ha altro da consigliare |
 | `lid` | Il coperchio è aperto |
 | `lost_pit`, `lost` | La sonda del BBQ, o di una carne, non risponde da 5 minuti |
 | `lost_probe` | Una sonda non risponde da 5 minuti, ma ce n'è un'altra con lo stesso compito |
@@ -58,7 +63,7 @@ quando servono. Lo stesso avviso non si ripete prima di 10 minuti.
 | `ready` | Ha riposato abbastanza |
 | `short` | Tolta, ma rimasta sotto l'obiettivo |
 
-Gli avvisi di una carne hanno gli attributi `meat` e `cut`, quelli sulle prese `bottom` e `top`,
+Gli avvisi di una carne hanno gli attributi `meat` e `cut`, quelli sulle prese `bottom` e `top`, a gas `burner_1` e seguenti, a pellet `setpoint`,
 `lost_probe` e `jumpy` hanno `probe` e `job`, `apart` ha `degrees`.
 
 ## Annunciare in casa che la carne è da togliere
