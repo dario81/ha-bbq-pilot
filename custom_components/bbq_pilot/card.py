@@ -18,7 +18,7 @@ from homeassistant.loader import async_get_integration
 
 from .const import DOMAIN
 from .engine.cuts import CUTS
-from .engine.pit import STRATEGIES
+from .engine.pit import STRATEGIES, VENTS
 from .engine.session import PIT, Joint
 from .pilot import Pilot
 
@@ -115,10 +115,12 @@ def snapshot(pilot: Pilot) -> dict[str, Any]:
         "running": session is not None,
         "target": pilot.target,
         "band": session.band if session else pilot.entry.options.get("band"),
+        "control": pilot.grill.control,
+        "controls": list(pilot.controls),
         "vents": list(pilot.vents),
         "strategy": pilot.strategy,
-        "strategies": list(STRATEGIES),
-        "positions": [list(pilot.grill.bottom), list(pilot.grill.top)],
+        "strategies": list(STRATEGIES) if pilot.grill.control == VENTS else [],
+        "positions": [list(pilot.positions(control)) for control in pilot.controls],
         "temperature": pilot.temperature(PIT),
         "places": pilot.places,
         "probes": [
@@ -146,7 +148,7 @@ def snapshot(pilot: Pilot) -> dict[str, Any]:
         last = session.pit.time
         result["advice"] = {
             "action": advice.action,
-            "vents": [advice.vents.bottom, advice.vents.top],
+            "vents": list(advice.vents.values),
             "now": advice.now,
             "soon": advice.soon,
             "then": advice.then,

@@ -9,7 +9,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import NONE
 from .engine.cuts import CUTS
-from .engine.pit import STRATEGIES
+from .engine.pit import BURNERS, STRATEGIES, VENTS
 from .engine.session import OFF, PIT
 from .entity import PilotEntity
 from .pilot import Pilot, PilotEntry
@@ -25,9 +25,9 @@ async def async_setup_entry(
     pilot = entry.runtime_data
     async_add_entities(
         [
-            VentSelect(pilot, "bottom"),
-            VentSelect(pilot, "top"),
-            StrategySelect(pilot, "strategy"),
+            *(VentSelect(pilot, which) for which in pilot.controls if pilot.grill.control == VENTS),
+            *([StrategySelect(pilot, "strategy")] if pilot.grill.control == VENTS else []),
+            *(BurnerSelect(pilot, which) for which in pilot.controls if pilot.grill.control == BURNERS),
             *(ProbeSelect(pilot, probe) for probe in pilot.probes),
             *(CutSelect(pilot, "cut", place) for place in pilot.places),
             *(DonenessSelect(pilot, "doneness", place) for place in pilot.places),
@@ -38,22 +38,32 @@ async def async_setup_entry(
 class VentSelect(PilotEntity, SelectEntity):
     """Where a vent is. Nobody can see it, so who cooks has to say it."""
 
-    def __init__(self, pilot: Pilot, which: str) -> None:
+    def __init__(self, pilot: Pilot, which: str, key: str | None = None) -> None:
         """List its positions, as percentages."""
-        super().__init__(pilot, f"{which}_vent")
+        super().__init__(pilot, key or f"{which}_vent")
         self.which = which
-        self._positions = {str(round(value * 100)): value for value in getattr(pilot.grill, which)}
+        self._positions = {str(round(value * 100)): value for value in pilot.positions(which)}
         self._attr_options = list(self._positions)
 
     @property
     def current_option(self) -> str | None:
         """Where it is now."""
-        now = self.pilot.vents[0 if self.which == "bottom" else 1]
+        now = self.pilot.vents[self.pilot.controls.index(self.which)]
         return min(self._positions, key=lambda name: abs(self._positions[name] - now))
 
     async def async_select_option(self, option: str) -> None:
         """It was moved."""
         await self.pilot.async_move(**{self.which: self._positions[option]})
+
+
+class BurnerSelect(VentSelect):
+    """How far a knob is turned."""
+
+    def __init__(self, pilot: Pilot, which: str) -> None:
+        """Give it its number."""
+        super().__init__(pilot, which, "burner")
+        self._attr_unique_id = f"{pilot.entry.entry_id}_{which}"
+        self._attr_translation_placeholders = {"number": which.removeprefix("burner_")}
 
 
 class StrategySelect(PilotEntity, SelectEntity):

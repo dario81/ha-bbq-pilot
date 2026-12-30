@@ -3,13 +3,20 @@
     "step": {
       "user": {
         "title": "Il tuo BBQ",
-        "description": "BBQ Pilot consiglia come regolare le prese d'aria e dice quando la carne è pronta. Non muove nulla da solo.",
+        "description": "BBQ Pilot consiglia come tenere la temperatura e dice quando la carne è pronta. Non muove nulla da solo.",
         "data": {
           "name": "Nome",
           "grill": "Tipo"
         },
         "data_description": {
-          "grill": "Con una presa sotto e una sopra."
+          "grill": "Prese d'aria, manopole, termostato o nessuna regolazione: i consigli cambiano di conseguenza."
+        }
+      },
+      "burners": {
+        "title": "Bruciatori",
+        "description": "Solo quelli sotto la griglia: non contare il fornello laterale e il bruciatore posteriore.",
+        "data": {
+          "burners": "Quanti sono"
         }
       },
       "probes": {
@@ -18,19 +25,22 @@
           "probes": "Sonde",
           "outside": "Temperatura esterna",
           "notify": "Chi avvisare",
-          "band": "Tolleranza"
+          "band": "Tolleranza",
+          "setpoint": "Temperatura impostata"
         },
         "data_description": {
           "probes": "I sensori di temperatura di tutti i tuoi termometri, quanti vuoi e di qualsiasi marca. Che cosa misura ognuno si sceglie a ogni cottura.",
           "outside": "Facoltativa: un sensore o un servizio meteo. Migliora la previsione del BBQ.",
           "notify": "I telefoni con l'app di Home Assistant ricevono anche i pulsanti per rispondere.",
-          "band": "Quanto il BBQ può allontanarsi dall'obiettivo prima di toccare le prese."
+          "band": "Quanto il BBQ può allontanarsi dall'obiettivo prima di dover intervenire.",
+          "setpoint": "Facoltativa: se il BBQ è già in Home Assistant, scegli il suo termostato o un sensore con la temperatura impostata. Viene solo letta, mai cambiata."
         }
       }
     },
     "error": {
       "no_probes": "Scegli almeno una sonda",
-      "own_probes": "Questi li crea BBQ Pilot stesso: scegli i sensori del termometro"
+      "own_probes": "Questi li crea BBQ Pilot stesso: scegli i sensori del termometro",
+      "own_setpoint": "Questo lo crea BBQ Pilot stesso: scegli quello del BBQ"
     }
   },
   "options": {
@@ -41,19 +51,22 @@
           "probes": "Sonde",
           "outside": "Temperatura esterna",
           "notify": "Chi avvisare",
-          "band": "Tolleranza"
+          "band": "Tolleranza",
+          "setpoint": "Temperatura impostata"
         },
         "data_description": {
           "probes": "I sensori di temperatura di tutti i tuoi termometri, quanti vuoi e di qualsiasi marca. Che cosa misura ognuno si sceglie a ogni cottura.",
           "outside": "Facoltativa: un sensore o un servizio meteo. Migliora la previsione del BBQ.",
           "notify": "I telefoni con l'app di Home Assistant ricevono anche i pulsanti per rispondere.",
-          "band": "Quanto il BBQ può allontanarsi dall'obiettivo prima di toccare le prese."
+          "band": "Quanto il BBQ può allontanarsi dall'obiettivo prima di dover intervenire.",
+          "setpoint": "Facoltativa: se il BBQ è già in Home Assistant, scegli il suo termostato o un sensore con la temperatura impostata. Viene solo letta, mai cambiata."
         }
       }
     },
     "error": {
       "no_probes": "Scegli almeno una sonda",
-      "own_probes": "Questi li crea BBQ Pilot stesso: scegli i sensori del termometro"
+      "own_probes": "Questi li crea BBQ Pilot stesso: scegli i sensori del termometro",
+      "own_setpoint": "Questo lo crea BBQ Pilot stesso: scegli quello del BBQ"
     }
   },
   "device": {
@@ -64,7 +77,7 @@
   "entity": {
     "button": {
       "followed": {
-        "name": "Prese mosse come consigliato"
+        "name": "Fatto come consigliato"
       }
     },
     "event": {
@@ -88,7 +101,12 @@
               "change": "Impostare le prese per la strategia",
               "lost_probe": "Una sonda persa, le altre funzionano",
               "jumpy": "Sonda con letture inaffidabili",
-              "apart": "Sonde del BBQ discordi"
+              "apart": "Sonde del BBQ discordi",
+              "raise": "Alza",
+              "lower": "Abbassa",
+              "out": "Si raffredda, controllalo",
+              "low": "Troppo freddo",
+              "high": "Troppo caldo"
             }
           }
         }
@@ -103,6 +121,9 @@
       },
       "size": {
         "name": "Spessore"
+      },
+      "setpoint": {
+        "name": "Temperatura impostata sul BBQ"
       }
     },
     "select": {
@@ -295,6 +316,21 @@
           "custom": "Libera",
           "other": "Altra temperatura"
         }
+      },
+      "burner": {
+        "name": "Bruciatore {number}",
+        "state": {
+          "0": "Spento",
+          "5": "Minimo",
+          "12": "Poco sopra il minimo",
+          "25": "1/4",
+          "38": "3/8",
+          "50": "Metà",
+          "62": "5/8",
+          "75": "3/4",
+          "88": "7/8",
+          "100": "Massimo"
+        }
       }
     },
     "sensor": {
@@ -315,7 +351,12 @@
           "heating": "Si sta scaldando",
           "fuel": "Aggiungi carbone",
           "hot": "Troppo caldo, aspetta",
-          "change": "Imposta le prese per la strategia"
+          "change": "Imposta le prese per la strategia",
+          "raise": "Alza",
+          "lower": "Abbassa",
+          "out": "Si raffredda, controllalo",
+          "low": "Troppo freddo",
+          "high": "Troppo caldo"
         }
       },
       "core": {
@@ -376,7 +417,12 @@
         "weber_master_touch": "Weber Master-Touch",
         "kettle": "Altro BBQ a sfera (kettle)",
         "smoker": "Affumicatore verticale (smoker)",
-        "kamado": "Kamado"
+        "kamado": "Kamado",
+        "gas": "BBQ a gas (sperimentale)",
+        "pellet": "BBQ a pellet (sperimentale)",
+        "electric": "BBQ o affumicatore elettrico (sperimentale)",
+        "fan": "Carbone con ventola automatica (sperimentale)",
+        "other": "Altro, solo previsione e avvisi (sperimentale)"
       }
     }
   },

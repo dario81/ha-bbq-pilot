@@ -4,7 +4,7 @@
 
 [English](README.en.md)
 
-Integrazione per Home Assistant per chi cucina sul BBQ a carbone. Dice come regolare le prese d'aria per tenere
+Integrazione per Home Assistant per chi cucina sul BBQ: a carbone, a gas, a pellet o elettrico. Dice come tenere
 stabile la temperatura, quando togliere la carne e quanto farla riposare. Funziona con qualsiasi termometro già
 presente in Home Assistant.
 
@@ -18,8 +18,8 @@ presente in Home Assistant.
 ## Che cosa offre
 
 - **Temperatura del BBQ**: suggerisce quella adatta al taglio, prevede dove sarà tra mezz'ora e consiglia di quanto
-  muovere le prese. Offre quattro strategie, da cambiare anche a cottura avviata.
-  Riconosce il coperchio aperto e avvisa quando il carbone sembra finire.
+  muovere le prese, le manopole o la temperatura impostata. Per le prese offre quattro strategie, da cambiare anche
+  a cottura avviata. Riconosce il coperchio aperto e avvisa quando il fuoco sembra finire.
 - **Carne**: ora in cui toglierla, con un margine, temperatura a cui toglierla, riposo e ora in cui servirla.
 - **Quante sonde vuoi**, anche di termometri diversi. A ogni cottura scegli cosa misura ognuna: il BBQ o una carne.
 - **Controllo delle sonde**: scarta i salti impossibili e avvisa se una sonda è inaffidabile, non risponde o non
@@ -29,13 +29,14 @@ presente in Home Assistant.
 - **Diario** delle cotture passate.
 - **Scheda** per telefono e tablet, in italiano e in inglese, in °C o °F.
 
-BBQ Pilot consiglia soltanto: **non muove le prese d'aria**.
+BBQ Pilot consiglia soltanto: **non muove le prese d'aria e non comanda il BBQ**.
 
 ## Che cosa serve
 
 - Home Assistant 2026.10 o successivo.
 - Almeno un sensore di temperatura in Home Assistant. Per avere tutto servono una sonda sulla griglia e una nella carne.
-- Un BBQ a carbone con una presa sotto e una sopra: Weber Master-Touch, altri BBQ a sfera, affumicatori verticali, kamado.
+- Un BBQ. A carbone, con una presa sotto e una sopra: Weber Master-Touch, altri BBQ a sfera, affumicatori verticali,
+  kamado. In forma sperimentale anche [gas, pellet, elettrici e altri](docs/it/altri-bbq.md).
 
 Con una sola sonda funziona solo la parte che le hai assegnato. Senza la sonda del BBQ, i tempi della carne sono
 meno precisi.
@@ -53,7 +54,7 @@ meno precisi.
 ## Configurazione
 
 1. **Impostazioni → Dispositivi e servizi → Aggiungi integrazione → BBQ Pilot**.
-2. Scegli il nome e il tipo di BBQ.
+2. Scegli il nome e il tipo di BBQ. Per il gas ti chiede anche quanti bruciatori ha.
 3. Scegli le sonde e, se vuoi, la temperatura esterna e chi avvisare.
 
 | Il BBQ | Termometri e avvisi |
@@ -63,6 +64,7 @@ meno precisi.
 | Campo | A che cosa serve |
 |---|---|
 | Sonde | I sensori di temperatura di tutti i tuoi termometri. Il compito di ognuna si sceglie a ogni cottura |
+| Temperatura impostata | Solo per pellet, elettrici e carbone con ventola. Facoltativa: il termostato del BBQ, se è già in Home Assistant |
 | Temperatura esterna | Facoltativa: un sensore o un servizio meteo. Se manca, si usano 15 °C |
 | Chi avvisare | Facoltativo. I telefoni con l'app di Home Assistant ricevono anche i pulsanti per rispondere |
 | Tolleranza | Di quanto il BBQ può allontanarsi dall'obiettivo prima di un consiglio, da 4 a 20 °C. All'inizio è 8 °C |
@@ -87,6 +89,7 @@ type: custom:bbq-pilot-card
 
 - [La prima cottura, passo per passo](docs/it/prima-cottura.md)
 - [Come regolare le prese d'aria](docs/it/prese.md)
+- [Gas, pellet, elettrici e altri BBQ](docs/it/altri-bbq.md)
 - [I tagli: temperature, misure e riposo](docs/it/tagli.md)
 - [Entità, avvisi e automazioni](docs/it/automazioni.md)
 - [Come funzionano i calcoli e quanto sono precisi](docs/it/calcoli.md)

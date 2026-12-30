@@ -10,10 +10,11 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
+from .controls import advise, make_pit
 from .cuts import CUTS, Cut
 from .meat import Fit, Forecast, Rest, fit, forecast, rest, stalled
-from .pit import GRILLS, USUAL, Advice, Pit, Vents, advise
-from .probes import AIR, Check, core_limits
+from .pit import GRILLS, USUAL, VENTS, Advice, Pit, setting
+from .probes import AIR, FAST_AIR, Check, core_limits
 
 PIT = "pit"
 OFF = "off"
@@ -26,6 +27,9 @@ APART = 25.0  # Degrees between two probes of the grill that are too many
 APART_FOR = 600.0  # Seconds of it before telling
 AWAY = 40.0  # Degrees: a probe so far off isn't on the grill yet
 WRAP = 68.0  # Core temperature from which long cooks can be wrapped
+
+# Advice that is worth an alert
+TOLD = {"open", "close", "change", "fuel", "lid", "raise", "lower", "out", "low", "high"}
 
 # Phases of a piece of meat
 WAITING = "waiting"  # No probe in it yet
@@ -125,13 +129,14 @@ class Session:
         grill: str = "weber_master_touch",
         target: float = 110.0,
         outside: float = 15.0,
-        vents: tuple[float, float] = (1.0, 1.0),
+        vents: tuple[float, ...] = (1.0, 1.0),
         learnt: tuple[float, float] | None = None,
         band: float = 8.0,
         strategy: str = USUAL,
     ) -> Session:
         """Begin a cook. `learnt` is what `carry_on` gave after the last one."""
-        pit = Pit(GRILLS[grill], Vents(*vents), outside, learnt=learnt, strategy=strategy)
+        kind = GRILLS[grill]
+        pit = make_pit(kind, setting(kind, vents), outside, learnt=learnt, strategy=strategy)
         session = cls(pit, target, band)
         session.log.append(
             [
@@ -237,8 +242,9 @@ class Session:
         self.log.append([time, "read", probe, value])
         job = self.jobs[probe]
         if job == PIT:
+            limits = AIR if self.pit.grill.control == VENTS else FAST_AIR
             others = [self.checks[other] for other in self._now(time, PIT) if other != probe]
-            if not check.take(time, value, AIR, not any(other.steady(time) for other in others)):
+            if not check.take(time, value, limits, not any(other.steady(time) for other in others)):
                 return
             self.latest[probe] = (time, value)
             mean = self._mean(time)
@@ -262,10 +268,10 @@ class Session:
             if joint.removed is not None:
                 joint.highest = max(joint.highest, coldest)
 
-    def vents(self, time: float, bottom: float, top: float) -> None:
-        """The vents were moved."""
-        self.pit.move(time, Vents(bottom, top))
-        self.log.append([time, "vents", bottom, top])
+    def vents(self, time: float, *values: float) -> None:
+        """The vents, the knobs or the thermostat were moved."""
+        self.pit.move(time, setting(self.pit.grill, values))
+        self.log.append([time, "vents", *values])
 
     def strategy(self, time: float, strategy: str) -> None:
         """The vents are going to be used in another way."""
@@ -485,13 +491,7 @@ class Session:
             self.pit_lost = False
             before = self.advice.action if self.advice else None
             self.advice = advise(self.pit, self.target, self.band)
-            if self.advice.action != before and self.advice.action in (
-                "open",
-                "close",
-                "change",
-                "fuel",
-                "lid",
-            ):
+            if self.advice.action != before and self.advice.action in TOLD:
                 self._tell(time, self.advice.action)
         else:
             self.advice = None

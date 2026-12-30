@@ -12,11 +12,13 @@ the page of the integration.
 | `switch.bbq_cook` | Starts and ends the cook |
 | `sensor.bbq_temperature` | Temperature read by the grill probe |
 | `sensor.bbq_forecast_in_30_minutes` | Where it will be in half an hour if you change nothing |
-| `sensor.bbq_advice` | `hold`, `open`, `close`, `wait`, `lid`, `heating`, `fuel`, `hot`, `change`. Attributes: advised positions `bottom` and `top` (0–100), expected temperature if you follow it `if_followed`, minutes before it leaves the range `leaves_range_in` |
+| `sensor.bbq_advice` | `hold`, `open`, `close`, `wait`, `lid`, `heating`, `fuel`, `hot`, `change`; on other grills also `raise`, `lower`, `out`, `low`, `high`. Attributes: advised positions `bottom` and `top` (0–100), expected temperature if you follow it `if_followed`, minutes before it leaves the range `leaves_range_in` |
 | `number.bbq_grill_target` | Temperature to keep |
 | `select.bbq_bottom_vent`, `select.bbq_top_vent` | Current position of the vents |
+| `select.bbq_burner_1` and so on | Gas: how far each knob is turned |
+| `number.bbq_grill_set_to` | Pellet and the like: what the grill is set to, if it isn't read from Home Assistant |
 | `select.bbq_vent_strategy` | Strategy: `bottom`, `bottom_open`, `weber`, `both` |
-| `button.bbq_vents_moved_as_advised` | Marks the vents as set to the advised position |
+| `button.bbq_done_as_advised` | Marks vents, knobs or set temperature as advised |
 | `event.bbq_alert` | The last alert |
 
 There is also a selection for each probe, which sets what it measures. During a cook its attribute `problem`
@@ -46,6 +48,9 @@ If you chose who to alert, there is nothing else to do: alerts arrive by themsel
 | `open`, `close` | The vents should be opened or closed |
 | `change` | The vents should be set as the chosen strategy needs |
 | `fuel` | The charcoal seems to be running out |
+| `raise`, `lower` | The gas, or the set temperature, has to go up or down |
+| `out` | The grill is going cold by itself: flame out, or no more pellets |
+| `low`, `high` | Too cold or too hot, and BBQ Pilot has nothing else to advise |
 | `lid` | The lid is open |
 | `lost_pit`, `lost` | The probe of the grill, or of a piece of meat, hasn't answered for 5 minutes |
 | `lost_probe` | A probe hasn't answered for 5 minutes, but another one has the same job |
@@ -58,7 +63,7 @@ If you chose who to alert, there is nothing else to do: alerts arrive by themsel
 | `ready` | It has rested enough |
 | `short` | Taken off, but it stayed below the target |
 
-The alerts of a piece of meat have the attributes `meat` and `cut`, those of the vents `bottom` and `top`,
+The alerts of a piece of meat have the attributes `meat` and `cut`, those of the vents `bottom` and `top`, with gas `burner_1` and so on, with pellets `setpoint`,
 `lost_probe` and `jumpy` have `probe` and `job`, `apart` has `degrees`.
 
 ## Announcing that the meat should come off

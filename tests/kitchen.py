@@ -158,3 +158,66 @@ class Kettle:
     def reading(self) -> float:
         """What a probe on the grate reads."""
         return round(self.air + self.random.gauss(0, 0.8), 1)
+
+
+class GasGrill:
+    """Burners under a metal box: heat gets lost faster and faster as it warms up."""
+
+    def __init__(
+        self, burners: int = 3, outside: float = 15.0, power: float = 1.0, wind: float = 0.0, seed: int = 1
+    ) -> None:
+        self.knobs = [0.0] * burners
+        self.outside = self.air = self.steel = outside
+        self.power = 3600.0 * power  # W for each burner on high
+        self.wind = wind
+        self.lid = 0.0
+        self.gas = True
+        self.random = Random(seed)
+
+    def run(self, seconds: float) -> None:
+        """Move forward in time."""
+        for _ in range(round(seconds / 5)):
+            heat = sum(self.power * (0.28 + 0.72 * knob**1.2) for knob in self.knobs if knob) * self.gas
+            warm = self.air - self.outside
+            # Hot gas leaves from the back, more of it as it gets hotter
+            lost = warm * (7 + 0.035 * max(0.0, warm)) * (1 + 0.6 * self.wind)
+            lost += 60 * warm if self.lid > 0 else 0
+            swap = 25 * (self.air - self.steel)
+            self.air += (heat * 0.75 - lost - swap) * 5 / 3000
+            self.steel += (heat * 0.25 + swap - 6 * (1 + self.wind) * (self.steel - self.outside)) * 5 / 9000
+            self.lid = max(0.0, self.lid - 5)
+
+    @property
+    def reading(self) -> float:
+        """What a probe on the grate reads."""
+        return round(self.air + self.random.gauss(0, 0.8), 1)
+
+
+class PelletGrill:
+    """It holds its own probe at the temperature it is set to, more or less."""
+
+    def __init__(self, outside: float = 15.0, off: float = 0.0, gain: float = 1.0, seed: int = 1) -> None:
+        self.set = 110.0
+        self.outside = self.air = self.fire = outside
+        self.off, self.gain = off, gain  # What its own probe gets wrong
+        self.sum = 0.0
+        self.pellets = True
+        self.lid = 0.0
+        self.random = Random(seed)
+
+    def run(self, seconds: float) -> None:
+        """Move forward in time."""
+        for _ in range(round(seconds / 5)):
+            own = self.outside + (self.air - self.outside) * self.gain + self.off
+            wrong = self.set - own
+            self.sum = max(0.0, min(1.0, self.sum + wrong * 5 / 40000))
+            feed = max(0.08, min(1.0, wrong / 40 + self.sum)) * self.pellets
+            self.fire += ((self.outside + 330 * feed) - self.fire) * 5 / 240
+            self.air += (self.fire - self.air) * 5 / 500
+            self.air -= (self.air - self.outside) * 5 / 60 if self.lid > 0 else 0
+            self.lid = max(0.0, self.lid - 5)
+
+    @property
+    def reading(self) -> float:
+        """What a probe on the grate reads."""
+        return round(self.air + self.random.gauss(0, 0.8), 1)

@@ -1,4 +1,4 @@
-"""How the temperature of a charcoal grill moves, and how to set its vents.
+"""How the temperature of a grill moves, and how to set the vents of a charcoal one.
 
 Air makes the fire. The fire follows the air slowly, and the temperature follows
 the fire. A Kalman filter keeps track of four things that can't be measured:
@@ -9,6 +9,9 @@ the fire. A Kalman filter keeps track of four things that can't be measured:
 - the drift: what the vents don't explain (wind, charcoal burning out)
 
 The strength is learnt when the vents are moved, and is kept for the next cook.
+
+Grills with knobs, or with a thermostat, only differ in what their setting is
+worth, and in how fast they are. The advice for them is in `controls`.
 """
 
 from __future__ import annotations
@@ -51,9 +54,13 @@ USUAL = "bottom"
 CURVE = 0.55
 
 
+# What can be done about the temperature
+VENTS, BURNERS, THERMOSTAT, NOTHING = "vents", "burners", "thermostat", "nothing"
+
+
 @dataclass(frozen=True, slots=True)
 class Grill:
-    """A grill with a bottom vent and a top vent."""
+    """A grill, and how it answers."""
 
     key: str
     # Positions that are easy to set by hand, from closed (0) to open (1)
@@ -68,6 +75,12 @@ class Grill:
     # Seconds that the fire takes to follow the air, and the grill the fire
     fire_time: float
     grill_time: float
+    control: str = VENTS
+
+    @property
+    def known(self) -> tuple[float, float]:
+        """The strength before any cook, and how far off it can be."""
+        return self.strength, max(12.0, self.strength * 0.25)
 
 
 # Below a quarter a hair is worth ten degrees, above it hardly anything
@@ -90,6 +103,15 @@ GRILLS: dict[str, Grill] = {
             1500,
             1500,
         ),
+        # All the burners on high, with the lid closed
+        Grill("gas", (), (), 1, 0, 290, 120, 360, BURNERS),
+        # They look after themselves: the strength is how much hotter the grate
+        # is than what they are set to
+        Grill("pellet", (), (), 1, 0, 0, 0, 900, THERMOSTAT),
+        Grill("electric", (), (), 1, 0, 0, 0, 700, THERMOSTAT),
+        Grill("fan", (), (), 1, 0, 0, 0, 1200, THERMOSTAT),
+        # Offset smokers and everything else: only followed
+        Grill("other", (), (), 1, 0, 0, 0, 1200, NOTHING),
     )
 }
 
@@ -100,6 +122,58 @@ class Vents:
 
     bottom: float
     top: float
+
+    @property
+    def values(self) -> tuple[float, ...]:
+        """The positions, in order."""
+        return (self.bottom, self.top)
+
+
+@dataclass(frozen=True, slots=True)
+class Burners:
+    """How far each knob is turned, from the lowest flame to 1. Off is 0."""
+
+    values: tuple[float, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Setpoint:
+    """The temperature that a grill with a thermostat is set to."""
+
+    degrees: float
+
+    @property
+    def values(self) -> tuple[float, ...]:
+        """It alone."""
+        return (self.degrees,)
+
+
+@dataclass(frozen=True, slots=True)
+class Untouched:
+    """Nothing that can be told."""
+
+    values: tuple[float, ...] = ()
+
+
+type Setting = Vents | Burners | Setpoint | Untouched
+
+LOWEST = 0.33  # Heat of the lowest flame, compared to the highest one
+LOSSES = 0.6  # Twice the gas isn't twice as hot: more heat gets lost
+
+
+def setting(grill: Grill, values: Sequence[float]) -> Setting:
+    """The setting of this grill, from its numbers."""
+    if grill.control == VENTS:
+        return Vents(*values)
+    if grill.control == BURNERS:
+        return Burners(tuple(values))
+    return Setpoint(*values) if grill.control == THERMOSTAT else Untouched()
+
+
+def flames(burners: Burners) -> float:
+    """Heat of the burners, compared to all of them on high."""
+    heat = [LOWEST + (1 - LOWEST) * turn if turn else 0.0 for turn in burners.values]
+    return (sum(heat) / len(heat)) ** LOSSES if heat else 0.0
 
 
 def airflow(grill: Grill, vents: Vents) -> float:
@@ -131,7 +205,7 @@ class Pit:
     """What is known about the grill at this moment."""
 
     grill: Grill
-    vents: Vents
+    vents: Setting
     outside: float = 15.0
     # Strength found in the cooks before, and how far off it can be
     learnt: tuple[float, float] | None = None
@@ -157,7 +231,7 @@ class Pit:
         if self.time is not None and self.time - self.begun > 3600:
             strength, sure = self.strength
         else:
-            strength, sure = self.learnt or (self.grill.strength, self.grill.strength * 0.25)
+            strength, sure = self.learnt or self.grill.known
         start = temperature - self.outside
         self.time = self.begun = time
         self.lid = self.starving = None
@@ -179,18 +253,22 @@ class Pit:
         """What fully open vents are worth, and how far that can be off."""
         return self.values[STRENGTH], sqrt(self.spread[STRENGTH][STRENGTH])
 
-    def _transition(self, vents: Vents, seconds: float) -> _Matrix:
+    def heat(self, vents: Setting) -> float:
+        """What this setting is worth, compared to the strength."""
+        return flames(vents) if isinstance(vents, Burners) else airflow(self.grill, vents)
+
+    def _transition(self, vents: Setting, seconds: float) -> _Matrix:
         """How the four values follow from the ones before."""
         fire = 1 - exp(-seconds / self.grill.fire_time)
         body = 1 - exp(-seconds / self.grill.grill_time)
         return [
             [1 - body, body, 0.0, 0.0],
-            [0.0, 1 - fire, fire * airflow(self.grill, vents), fire],
+            [0.0, 1 - fire, fire * self.heat(vents), fire],
             [0.0, 0.0, 1.0, 0.0],
             [0.0, 0.0, 0.0, 1.0],
         ]
 
-    def _advance(self, values: list[float], vents: Vents, seconds: float) -> list[float]:
+    def _advance(self, values: list[float], vents: Setting, seconds: float) -> list[float]:
         moved = [
             sum(a * b for a, b in zip(row, values, strict=True)) for row in self._transition(vents, seconds)
         ]
@@ -199,10 +277,10 @@ class Pit:
         moved[TEMPERATURE] += body * self.outside
         return moved
 
-    def move(self, time: float, vents: Vents) -> None:
-        """The vents were moved."""
+    def move(self, time: float, vents: Setting) -> None:
+        """The vents, or the knobs, were moved."""
         if vents != self.vents:
-            self.opened = airflow(self.grill, vents) > airflow(self.grill, self.vents)
+            self.opened = self.heat(vents) > self.heat(self.vents)
             self.vents = vents
             self.moved = time
             self.warmth = self.values[TEMPERATURE] if self.values else 0.0
@@ -248,7 +326,7 @@ class Pit:
         # Being wrong isn't enough: with an open lid the readings do fall
         drop = max(12.0, 0.1 * (expected - self.outside))
         falls = temperature < max(value for _, value in self.recent) - 0.7 * drop
-        if self.lid is None and falls and temperature < expected - drop:
+        if self.lid is None and falls and temperature < self._floor(expected) - drop:
             self.lid = time
             self.lowest = temperature
         if self.lid is not None:
@@ -276,6 +354,10 @@ class Pit:
             for row, line in enumerate(self.spread)
         ]
         self.values[STRENGTH] = max(0.4 * self.grill.strength, self.values[STRENGTH])
+        self._mind_charcoal(time)
+
+    def _mind_charcoal(self, time: float) -> None:
+        """Notice when the charcoal is not enough."""
         starving = self._starves()
         if not starving:
             self.starving = None
@@ -301,6 +383,10 @@ class Pit:
     def widest(self) -> Vents:
         """As open as they get, without touching the vent that stays still."""
         return Vents(1.0, max(self.vents.top, 0.25) if self.regulate == BOTTOM else 1.0)
+
+    def _floor(self, expected: float) -> float:
+        """The lowest that it can be with the lid closed."""
+        return expected
 
     def _starves(self) -> bool:
         """Whether it cools down although it gets air."""
@@ -339,11 +425,11 @@ class Pit:
         hours = (last[0][0] - first[0][0]) / 3600
         return (sum(v for _, v in first) - sum(v for _, v in last)) / half / hours
 
-    def ahead(self, minutes: int, vents: Vents | None = None) -> list[float]:
+    def ahead(self, minutes: int, vents: Setting | None = None) -> list[float]:
         """The temperature in each of the next minutes, with these vents."""
         now, fire, strength, drift = self.values
         (cools, warms, *_), (_, keeps, *_), *_ = self._transition(vents or self.vents, STEP)
-        level = strength * airflow(self.grill, vents or self.vents) + drift
+        level = strength * self.heat(vents or self.vents) + drift
         result = []
         for _ in range(minutes):
             now = cools * now + warms * (fire + self.outside)
@@ -351,9 +437,9 @@ class Pit:
             result.append(now)
         return result
 
-    def settles(self, vents: Vents | None = None) -> float:
+    def settles(self, vents: Setting | None = None) -> float:
         """Where the temperature would stop with these vents."""
-        level = self.values[STRENGTH] * airflow(self.grill, vents or self.vents) + self.values[DRIFT]
+        level = self.values[STRENGTH] * self.heat(vents or self.vents) + self.values[DRIFT]
         return self.outside + max(0.0, level)
 
 
@@ -363,9 +449,11 @@ class Advice:
 
     # hold, close, open, wait, lid, heating, fuel (it needs charcoal),
     # hot (it has too much, and the vents can't help),
-    # change (put both vents as the strategy wants)
+    # change (put both vents as the strategy wants).
+    # Without vents: raise, lower, out (the flame or the fuel is over), and
+    # low, high when nothing can be set
     action: str
-    vents: Vents  # Where to put them: the present ones when there's nothing to do
+    vents: Setting  # Where to put them: the present ones when there's nothing to do
     now: float
     soon: float  # In half an hour, touching nothing
     then: float  # In half an hour, following the advice
@@ -531,18 +619,26 @@ def carry_on(pit: Pit, strength: float, sure: float) -> tuple[float, float]:
     before = 1 / sure**2
     mean = (value * weight + strength * before) / (weight + before)
     # Every cook is a bit different: it is never completely sure
-    return mean, max(12.0, sqrt(1 / (weight + before)) * 1.2)
+    return mean, max(6.0 if pit.grill.control == THERMOSTAT else 12.0, sqrt(1 / (weight + before)) * 1.2)
 
 
 __all__ = [
+    "BURNERS",
     "GRILLS",
+    "NOTHING",
     "STRATEGIES",
+    "THERMOSTAT",
     "USUAL",
+    "VENTS",
     "Advice",
+    "Burners",
     "Grill",
     "Pit",
+    "Setpoint",
+    "Setting",
     "Vents",
     "advise",
     "airflow",
     "carry_on",
+    "setting",
 ]

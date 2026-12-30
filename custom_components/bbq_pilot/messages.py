@@ -18,6 +18,25 @@ MESSAGES = {
             "The charcoal is running out",
             "{now} °C now, {target} °C wanted. {moves}Add lit charcoal.",
         ),
+        "raise": (
+            "The grill is cooling down",
+            "{now} °C now, {soon} °C in half an hour. {moves}Then wait 15 minutes.",
+        ),
+        "lower": (
+            "The grill is heating up",
+            "{now} °C now, {soon} °C in half an hour. {moves}Then wait 15 minutes.",
+        ),
+        "out": (
+            "The grill is going cold",
+            "{now} °C now, {target} °C wanted. Check the fuel, the fire and the power.",
+        ),
+        "out_gas": (
+            "Is the flame out?",
+            "The grill is going cold: {now} °C now, {target} °C wanted. Check it now. If the flame is out, "
+            "turn off the gas and open the lid. Wait 5 minutes before lighting it again.",
+        ),
+        "low": ("The grill is too cold", "{now} °C now, {soon} °C in half an hour, {target} °C wanted."),
+        "high": ("The grill is too hot", "{now} °C now, {soon} °C in half an hour, {target} °C wanted."),
         "lost_pit": (
             "No reading from the grill",
             "The grill probe isn't answering. Check it, and that the thermometer is on.",
@@ -78,6 +97,25 @@ MESSAGES = {
             "Il carbone sta finendo",
             "Ora {now} °C, obiettivo {target} °C. {moves}Aggiungi carbone acceso.",
         ),
+        "raise": (
+            "Il BBQ si sta raffreddando",
+            "Ora {now} °C, tra mezz'ora {soon} °C. {moves}Poi aspetta 15 minuti.",
+        ),
+        "lower": (
+            "Il BBQ si sta scaldando troppo",
+            "Ora {now} °C, tra mezz'ora {soon} °C. {moves}Poi aspetta 15 minuti.",
+        ),
+        "out": (
+            "Il BBQ si sta spegnendo",
+            "Ora {now} °C, obiettivo {target} °C. Controlla combustibile, fuoco e corrente.",
+        ),
+        "out_gas": (
+            "Fiamma spenta?",
+            "Il BBQ si raffredda: ora {now} °C, obiettivo {target} °C. Controllalo subito. Se la fiamma è spenta, "
+            "chiudi il gas e apri il coperchio. Aspetta 5 minuti prima di riaccendere.",
+        ),
+        "low": ("Il BBQ è troppo freddo", "Ora {now} °C, tra mezz'ora {soon} °C, obiettivo {target} °C."),
+        "high": ("Il BBQ è troppo caldo", "Ora {now} °C, tra mezz'ora {soon} °C, obiettivo {target} °C."),
         "lost_pit": (
             "Il BBQ non si legge più",
             "La sonda del BBQ non risponde. Controllala, e guarda se il termometro è acceso.",
@@ -123,6 +161,8 @@ MESSAGES = {
 POSITIONS = {
     "en": {
         "move": "{verb} the {vent} vent from {before} to {after}",
+        "turn": "Burner {number}: from {before} to {after}",
+        "set": "Set the grill from {before} to {after} °C",
         "and": ", and ",
         "open": "Open",
         "close": "Close",
@@ -146,6 +186,8 @@ POSITIONS = {
     },
     "it": {
         "move": "{verb} la presa {vent}: da {before} a {after}",
+        "turn": "Bruciatore {number}: da {before} a {after}",
+        "set": "Imposta il BBQ da {before} a {after} °C",
         "and": "; ",
         "open": "Apri",
         "close": "Chiudi",
@@ -166,6 +208,33 @@ POSITIONS = {
         "75": "3/4",
         "88": "7/8",
         "100": "tutta aperta",
+    },
+}
+
+KNOBS = {
+    "en": {
+        "0": "off",
+        "5": "low",
+        "12": "just above low",
+        "25": "1/4",
+        "38": "3/8",
+        "50": "half",
+        "62": "5/8",
+        "75": "3/4",
+        "88": "7/8",
+        "100": "high",
+    },
+    "it": {
+        "0": "spento",
+        "5": "minimo",
+        "12": "poco sopra il minimo",
+        "25": "1/4",
+        "38": "3/8",
+        "50": "metà",
+        "62": "5/8",
+        "75": "3/4",
+        "88": "7/8",
+        "100": "massimo",
     },
 }
 

@@ -10,7 +10,7 @@ from typing import Any
 
 from homeassistant.components.weather import ATTR_WEATHER_TEMPERATURE, ATTR_WEATHER_TEMPERATURE_UNIT
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, UnitOfTemperature
+from homeassistant.const import ATTR_TEMPERATURE, ATTR_UNIT_OF_MEASUREMENT, UnitOfTemperature
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
@@ -21,18 +21,32 @@ from homeassistant.util.unit_conversion import TemperatureConverter
 
 from .const import (
     CONF_BAND,
+    CONF_BURNERS,
     CONF_GRILL,
     CONF_NOTIFY,
     CONF_OUTSIDE,
     CONF_PROBES,
+    CONF_SETPOINT,
     DEFAULT_BAND,
     DEFAULT_TARGET,
     DOMAIN,
     NONE,
     USUAL_OUTSIDE,
 )
+from .engine.controls import LEAST, MOST, TURNS
 from .engine.cuts import CUTS, Cut
-from .engine.pit import GRILLS, STRATEGIES, USUAL, Advice, carry_on
+from .engine.pit import (
+    BURNERS,
+    GRILLS,
+    NOTHING,
+    STRATEGIES,
+    THERMOSTAT,
+    USUAL,
+    VENTS,
+    Advice,
+    Setting,
+    carry_on,
+)
 from .engine.session import OFF, PIT, Event, Joint, Session
 from .notifications import async_notify
 
@@ -66,7 +80,16 @@ class Pilot:
         self.session: Session | None = None
         self.device_id = ""  # Of the grill, for the places of the meat
         self.target = DEFAULT_TARGET
-        self.vents = (1.0, 1.0)
+        # What can be set, and where it is now. Vents are the usual case
+        self.controls: tuple[str, ...] = {
+            VENTS: ("bottom", "top"),
+            BURNERS: tuple(f"burner_{index + 1}" for index in range(entry.data.get(CONF_BURNERS, 3))),
+            THERMOSTAT: ("setpoint",),
+            NOTHING: (),
+        }[self.grill.control]
+        self.vents: tuple[float, ...] = (
+            (DEFAULT_TARGET,) if self.grill.control == THERMOSTAT else tuple(1.0 for _ in self.controls)
+        )
         self.strategy = USUAL
         self.jobs: dict[str, str] = {}
         self.meats: dict[str, dict[str, Any]] = {}
@@ -87,7 +110,8 @@ class Pilot:
         self.diary = ((await self._diary.async_load()) or {}).get("cooks", [])
         data = await self._store.async_load() or {}
         self.target = data.get("target", DEFAULT_TARGET)
-        self.vents = tuple(data.get("vents", (1.0, 1.0)))
+        if len(vents := data.get("vents", ())) == len(self.controls):
+            self.vents = tuple(vents)
         self.strategy = data["strategy"] if data.get("strategy") in STRATEGIES else USUAL
         self.learnt = tuple(data["learnt"]) if data.get("learnt") else None
         self.meats = {key: meat for key, meat in data.get("meats", {}).items() if key in self.places}
@@ -132,6 +156,36 @@ class Pilot:
         self._saved = self._now()
         await self._store.async_save(self._data())
 
+    # What can be set
+
+    def positions(self, control: str) -> tuple[float, ...]:
+        """Where a vent or a knob can be. A thermostat can be anywhere."""
+        if self.grill.control == BURNERS:
+            return TURNS
+        return getattr(self.grill, control) if self.grill.control == VENTS else ()
+
+    def shown(self, setting: Setting) -> dict[str, int]:
+        """A setting as people see it: percentages, or degrees."""
+        times = 1 if self.grill.control == THERMOSTAT else 100
+        return {
+            control: round(value * times)
+            for control, value in zip(self.controls, setting.values, strict=True)
+        }
+
+    async def async_show(self, values: dict[str, float]) -> None:
+        """Take a setting as people see it."""
+        times = 1 if self.grill.control == THERMOSTAT else 100
+        await self.async_move(**{control: value / times for control, value in values.items()})
+
+    @property
+    def tells(self) -> bool:
+        """Whether the grill itself says what it is set to: then nobody has to."""
+        return self.grill.control == THERMOSTAT and bool(self.entry.options.get(CONF_SETPOINT))
+
+    def _setpoint(self) -> float | None:
+        """What the grill is set to, when it says so itself."""
+        return self.measure(self.entry.options[CONF_SETPOINT]) if self.tells else None
+
     # Telling the entities
 
     @callback
@@ -164,6 +218,9 @@ class Pilot:
         if state.domain == "weather":
             value = state.attributes.get(ATTR_WEATHER_TEMPERATURE)
             unit = state.attributes.get(ATTR_WEATHER_TEMPERATURE_UNIT)
+        elif state.domain in ("climate", "water_heater"):
+            # Home Assistant already gives them in the unit of the user
+            value, unit = state.attributes.get(ATTR_TEMPERATURE), self.hass.config.units.temperature_unit
         else:
             value, unit = state.state, state.attributes.get(ATTR_UNIT_OF_MEASUREMENT)
         try:
@@ -206,6 +263,10 @@ class Pilot:
 
     async def _tick(self, _: datetime | None = None) -> None:
         async with self._lock:
+            if (degrees := self._setpoint()) is not None and degrees != self.vents[0]:
+                self.vents = (degrees,)
+                if self.session:
+                    self.session.vents(self._now(), degrees)
             await self._look()
         self._tell()
 
@@ -262,6 +323,8 @@ class Pilot:
             if self.session:
                 return
             now = self._now()
+            if (degrees := self._setpoint()) is not None:
+                self.vents = (degrees,)
             outside = self.entry.options.get(CONF_OUTSIDE)
             measured = self.measure(outside) if outside else None
             self.session = Session.start(
@@ -288,9 +351,8 @@ class Pilot:
             begun = session.log[0][0]
             page = self._page(session, begun, now)
             self.session = None
-            if session.pit.time is not None and now - begun > 3600:
-                usual = self.grill.strength
-                self.learnt = carry_on(session.pit, *(self.learnt or (usual, usual * 0.25)))
+            if session.pit.time is not None and now - begun > 3600 and self.controls:
+                self.learnt = carry_on(session.pit, *(self.learnt or self.grill.known))
             await _store(self.hass, self.entry.entry_id, page["id"]).async_save({"log": session.log})
             self.diary = [page, *self.diary][:KEEP]
             for old in self.diary[KEEP_LOGS:]:
@@ -345,7 +407,7 @@ class Pilot:
             if steady
             else None,
             "moves": len(moves),
-            "strategies": self._strategies(session, now, reached),
+            "strategies": self._strategies(session, now, reached) if self.grill.control == VENTS else [],
             "outside": session.pit.outside,
             "meats": [
                 {
@@ -390,15 +452,19 @@ class Pilot:
                 self.session.aim(self._now(), target)
             await self._done()
 
-    async def async_move(self, bottom: float | None = None, top: float | None = None) -> None:
-        """The vents were moved by who cooks."""
+    async def async_move(self, **moved: float) -> None:
+        """Vents, knobs or thermostat were moved by who cooks."""
         async with self._lock:
             # Only positions that the grill knows
+            def known(control: str, now: float) -> float:
+                if (new := moved.get(control)) is None:
+                    return now
+                if self.grill.control == THERMOSTAT:
+                    return max(float(LEAST), min(float(MOST), float(new)))
+                return min(self.positions(control), key=lambda value: abs(value - new))
+
             self.vents = tuple(
-                now if new is None else min(positions, key=lambda value: abs(value - new))
-                for now, new, positions in zip(
-                    self.vents, (bottom, top), (self.grill.bottom, self.grill.top), strict=True
-                )
+                known(control, now) for control, now in zip(self.controls, self.vents, strict=True)
             )
             if self.session:
                 self.session.vents(self._now(), *self.vents)
@@ -416,7 +482,7 @@ class Pilot:
     async def async_follow(self) -> None:
         """The advice on the vents was followed."""
         if self.advice:
-            await self.async_move(self.advice.vents.bottom, self.advice.vents.top)
+            await self.async_move(**dict(zip(self.controls, self.advice.vents.values, strict=True)))
 
     def _put(self, now: float, place: str) -> None:
         meat = self.meats[place]

@@ -16,6 +16,11 @@ KINDS = [
     "close",
     "change",
     "fuel",
+    "raise",
+    "lower",
+    "out",
+    "low",
+    "high",
     "lid",
     "lost_pit",
     "stalled",
@@ -54,7 +59,7 @@ class AlertEvent(PilotEntity, EventEntity):
         if event.joint:
             more = {"meat": event.joint, "cut": self.pilot.meats.get(event.joint, {}).get("cut")}
         elif advice := self.pilot.advice:
-            more = {"bottom": round(advice.vents.bottom * 100), "top": round(advice.vents.top * 100)}
+            more = dict(self.pilot.shown(advice.vents))
         if event.probe:
             more = {"probe": event.probe, "job": self.pilot.jobs.get(event.probe)}
         elif event.kind == "apart":
