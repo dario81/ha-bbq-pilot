@@ -18,6 +18,14 @@
 | The card doesn't appear | Restart Home Assistant after installing, then reload the page |
 | Home Assistant restarted during a cook | The cook goes on by itself, with the previous readings |
 
+## When a probe has a problem
+
+During a cook the problem appears in red under the name of the probe, in the card.
+
+<img src="../images/en/sonde.png" alt="A probe with readings that jump and one that doesn't answer" width="408">
+
+*Example: the two warnings were turned on just for the picture.*
+
 ## Reporting a problem
 
 [Open an issue](https://github.com/dario81/ha-bbq-pilot/issues) with the type of grill, the thermometer, the version

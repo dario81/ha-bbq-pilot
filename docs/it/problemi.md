@@ -18,6 +18,14 @@
 | La scheda non compare | Riavvia Home Assistant dopo l'installazione, poi ricarica la pagina |
 | Home Assistant si è riavviato durante la cottura | La cottura riprende da sola, con le letture precedenti |
 
+## Quando una sonda ha un problema
+
+Durante la cottura il problema compare in rosso sotto il nome della sonda, nella scheda.
+
+<img src="../images/it/sonde.png" alt="Una sonda con letture che saltano e una che non risponde" width="408">
+
+*Esempio: i due avvisi sono stati accesi apposta per la foto.*
+
 ## Segnalare un problema
 
 [Apri una segnalazione](https://github.com/dario81/ha-bbq-pilot/issues) con tipo di BBQ, termometro, versione e una
