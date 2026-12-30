@@ -63,6 +63,13 @@ async def test_setup(hass, caplog, grill) -> None:
     assert hass.states.get(entity(hass, grill, "advice")).state == "unknown"
 
 
+async def test_name_of_a_probe_that_is_late(hass, grill) -> None:
+    """When its thermometer starts later, the name comes from the registry."""
+    late = er.async_get(hass).async_get_or_create("sensor", "ink", "x", original_name="Slow probe")
+    assert grill.runtime_data.probe_name(late.entity_id) == "Slow probe"
+    assert grill.runtime_data.probe_name("sensor.nobody") == "sensor.nobody"
+
+
 async def test_config_flow(hass) -> None:
     """Add a grill, and change its probes."""
     show(hass, "sensor.a", 20)

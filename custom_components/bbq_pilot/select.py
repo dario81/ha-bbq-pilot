@@ -81,8 +81,7 @@ class ProbeSelect(PilotEntity, SelectEntity):
         super().__init__(pilot, "probe")
         self.probe = probe
         self._attr_unique_id = f"{pilot.entry.entry_id}_{probe}_job"
-        state = pilot.hass.states.get(probe)
-        self._attr_translation_placeholders = {"probe": state.name if state else probe}
+        self._attr_translation_placeholders = {"probe": pilot.probe_name(probe)}
         self._attr_options = [OFF, PIT, *pilot.places]
 
     @property

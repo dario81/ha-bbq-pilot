@@ -13,6 +13,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, UnitOfTemperature
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
@@ -192,8 +193,11 @@ class Pilot:
 
     def probe_name(self, probe: str) -> str:
         """How people call it."""
-        state = self.hass.states.get(probe)
-        return state.name if state else probe
+        if state := self.hass.states.get(probe):
+            return state.name
+        # While Home Assistant starts, its thermometer can still be missing
+        entry = er.async_get(self.hass).async_get(probe)
+        return (er.async_get_full_entity_name(self.hass, entry) if entry else "") or probe
 
     @callback
     def async_start(self) -> None:
