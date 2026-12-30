@@ -19,7 +19,8 @@ the page of the integration.
 | `button.bbq_vents_moved_as_advised` | Marks the vents as set to the advised position |
 | `event.bbq_alert` | The last alert |
 
-There is also a selection for each probe, which sets what it measures.
+There is also a selection for each probe, which sets what it measures. During a cook its attribute `problem`
+is `lost_probe` or `jumpy` if something is wrong with the probe.
 
 ## Each piece of meat
 
@@ -47,6 +48,9 @@ If you chose who to alert, there is nothing else to do: alerts arrive by themsel
 | `fuel` | The charcoal seems to be running out |
 | `lid` | The lid is open |
 | `lost_pit`, `lost` | The probe of the grill, or of a piece of meat, hasn't answered for 5 minutes |
+| `lost_probe` | A probe hasn't answered for 5 minutes, but another one has the same job |
+| `jumpy` | The temperature of a probe keeps jumping |
+| `apart` | The grill probes have been more than 25 °C apart for 10 minutes |
 | `stalled` | The meat is in the stall |
 | `wrap` | The meat has reached 68 °C and can be wrapped |
 | `nearly` | About 5 minutes left |
@@ -54,7 +58,8 @@ If you chose who to alert, there is nothing else to do: alerts arrive by themsel
 | `ready` | It has rested enough |
 | `short` | Taken off, but it stayed below the target |
 
-The alerts of a piece of meat have the attributes `meat` and `cut`, those of the vents `bottom` and `top`.
+The alerts of a piece of meat have the attributes `meat` and `cut`, those of the vents `bottom` and `top`,
+`lost_probe` and `jumpy` have `probe` and `job`, `apart` has `degrees`.
 
 ## Announcing that the meat should come off
 

@@ -91,9 +91,9 @@ class ProbeSelect(PilotEntity, SelectEntity):
         return self.pilot.jobs[self.probe]
 
     @property
-    def extra_state_attributes(self) -> dict[str, str]:
-        """Which probe it is."""
-        return {"probe": self.probe}
+    def extra_state_attributes(self) -> dict[str, str | None]:
+        """Which probe it is, and what is wrong with it while cooking."""
+        return {"probe": self.probe, "problem": self.pilot.trouble(self.probe)}
 
     async def async_select_option(self, option: str) -> None:
         """It was put somewhere else."""

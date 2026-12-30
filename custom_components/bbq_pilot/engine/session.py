@@ -13,6 +13,7 @@ from typing import Any
 from .cuts import CUTS, Cut
 from .meat import Fit, Forecast, Rest, fit, forecast, rest, stalled
 from .pit import GRILLS, USUAL, Advice, Pit, Vents, advise
+from .probes import AIR, Check, core_limits
 
 PIT = "pit"
 OFF = "off"
@@ -21,6 +22,9 @@ FRESH = 300.0  # Seconds for which a reading is good
 EVERY = 15.0  # Seconds between the readings that are kept
 KNOWN = 8.0  # Degrees that the core has to rise before times are given
 SOON = 300.0  # Seconds before the meat is to be taken off
+APART = 25.0  # Degrees between two probes of the grill that are too many
+APART_FOR = 600.0  # Seconds of it before telling
+AWAY = 40.0  # Degrees: a probe so far off isn't on the grill yet
 WRAP = 68.0  # Core temperature from which long cooks can be wrapped
 
 # Phases of a piece of meat
@@ -51,6 +55,7 @@ class Joint:
     rest: Rest | None = None
     highest: float = 0.0  # Since it was taken off
     stitch: bool = False
+    sources: frozenset[str] = frozenset()  # Probes that decided the last reading
     said: set[str] = field(default_factory=set)
 
     @property
@@ -82,6 +87,7 @@ class Event:
     time: float
     kind: str
     joint: str | None = None
+    probe: str | None = None  # When it is about a single one
 
 
 @dataclass(slots=True)
@@ -99,6 +105,16 @@ class Session:
     log: list[list[Any]] = field(default_factory=list)
     air: list[tuple[float, float]] = field(default_factory=list)
     latest: dict[str, tuple[float, float]] = field(default_factory=dict)
+    checks: dict[str, Check] = field(default_factory=dict)
+    # The probes whose mean is the temperature of the grill, and how far each
+    # one usually is from it: when one goes quiet, the others don't make a step
+    group: set[str] = field(default_factory=set)
+    apart: dict[str, float] = field(default_factory=dict)
+    level: tuple[float, float] | None = None  # When, and the last mean
+    regroup: bool = False  # One of them was given another job
+    far: float = 0.0  # Degrees between the hottest and the coldest of them
+    split: float | None = None  # Since when they are too far from each other
+    said: set[tuple[str, str]] = field(default_factory=set)
     replaying: bool = False
     pit_lost: bool = False
 
@@ -188,7 +204,7 @@ class Session:
         for probe, job in self.jobs.items():
             if job == key:
                 self.jobs[probe] = OFF
-                self.latest.pop(probe, None)
+                self._forget(time, probe)
         self.log.append([time, "drop", key])
 
     def assign(self, time: float, probe: str, job: str) -> None:
@@ -200,26 +216,48 @@ class Session:
                 self.joints[changed].stitch = True
         self.jobs[probe] = job
         # What it measured until now was something else
-        self.latest.pop(probe, None)
+        self._forget(time, probe)
         self.log.append([time, "assign", probe, job])
+
+    def _forget(self, time: float, probe: str) -> None:
+        self.latest.pop(probe, None)
+        self.checks[probe] = Check(time)
+        if probe in self.group:
+            self.group.discard(probe)
+            self.regroup = True
+        self.said = {said for said in self.said if said[1] != probe}
 
     def read(self, time: float, probe: str, value: float) -> None:
         """Take in a reading. Sockets with no probe give impossible ones."""
         if not -30 < value < 400 or self.jobs.get(probe, OFF) == OFF:
             return
-        before = self.latest.get(probe)
-        if before and time - before[0] < EVERY:
+        check = self.checks.setdefault(probe, Check(time))
+        if check.heard is not None and time - check.heard < EVERY:
             return
-        self.latest[probe] = (time, value)
         self.log.append([time, "read", probe, value])
-        if self.jobs[probe] == PIT:
-            around = self._now(time, PIT)
-            mean = sum(around) / len(around)
+        job = self.jobs[probe]
+        if job == PIT:
+            others = [self.checks[other] for other in self._now(time, PIT) if other != probe]
+            if not check.take(time, value, AIR, not any(other.steady(time) for other in others)):
+                return
+            self.latest[probe] = (time, value)
+            mean = self._mean(time)
             self.air.append((time, mean))
             self.pit.read(time, mean)
-        elif (joint := self.joints[self.jobs[probe]]).phase != READY:
+            return
+        joint = self.joints[job]
+        if joint.removed is not None:
+            check.believe(time, value)  # Probes are pulled out while it rests
+        elif not check.take(time, value, core_limits(joint.radius)):
+            return
+        self.latest[probe] = (time, value)
+        if joint.phase != READY:
             # With more probes in the same meat, the coldest one decides
-            coldest = min(self._now(time, self.jobs[probe]))
+            around = self._now(time, job)
+            coldest = min(around.values())
+            if joint.removed is None and (check.stepped or joint.sources != around.keys()):
+                joint.stitch = True
+            joint.sources = frozenset(around)
             joint.add(time, coldest)
             if joint.removed is not None:
                 joint.highest = max(joint.highest, coldest)
@@ -264,23 +302,104 @@ class Session:
 
     # What to make of it
 
-    def _now(self, time: float, job: str) -> list[float]:
-        """The latest readings of the probes with this job."""
-        return [
-            value
+    def _now(self, time: float, job: str, among: Iterable[str] | None = None) -> dict[str, float]:
+        """The latest readings of the probes with this job.
+
+        Those that keep jumping count only when there is nothing better.
+        """
+        around = {
+            probe: value
             for probe, (when, value) in self.latest.items()
-            if self.jobs.get(probe) == job and time - when <= FRESH
-        ]
+            if self.jobs.get(probe) == job and time - when <= FRESH and (among is None or probe in among)
+        }
+        good = {probe: value for probe, value in around.items() if not self.faulty(probe)}
+        return good or around
 
-    def temperature(self, time: float, job: str = PIT) -> float | None:
+    def faulty(self, probe: str) -> bool:
+        """Whether this probe keeps jumping."""
+        return probe in self.checks and self.checks[probe].faulty
+
+    def _level(self, around: dict[str, float]) -> float:
+        """The mean of the probes of the grill, also when some are missing."""
+        known = [probe for probe in around if probe in self.group] or list(around)
+        whole = self.group <= around.keys()
+        return sum(around[probe] - (0.0 if whole else self.apart.get(probe, 0.0)) for probe in known) / len(
+            known
+        )
+
+    def _mean(self, time: float) -> float:
+        """The temperature of the grill, after a new reading."""
+        around = self._now(time, PIT)
+        before = None
+        if self.regroup or not self.group & around.keys():
+            # Other probes from now on: that isn't the grill getting hotter or colder
+            if self.level and time - self.level[0] <= FRESH:
+                before = self.level[1]
+            self.group = self.group & around.keys() or set(around)
+            self.apart = {}
+            self.regroup = False
+        level = self._level(around)
+        new = {
+            probe for probe, value in around.items() if probe not in self.group and abs(value - level) <= AWAY
+        }
+        if new:
+            before = level if before is None else before
+            if not self.group <= around.keys():
+                self.apart |= {probe: around[probe] - level for probe in new}
+            self.group |= new
+            level = self._level(around)
+        if before is not None and abs(level - before) <= AWAY:
+            self.pit.shift(level - before)
+        if self.group <= around.keys() and self.pit.lid is None:
+            for probe in self.group:
+                off = around[probe] - level
+                self.apart[probe] = self.apart.get(probe, off) * 0.9 + off * 0.1
+        self.level = (time, level)
+        self.far = max(around.values()) - min(around.values())
+        if self.pit.lid is None and self.far > APART:
+            self.split = self.split or time
+        elif self.far < APART * 0.6:
+            self.split = None
+            self.said.discard(("apart", PIT))
+        return level
+
+    def temperature(self, time: float, job: str = PIT, among: Iterable[str] | None = None) -> float | None:
         """The temperature now of the grill or of a piece of meat."""
-        values = self._now(time, job)
-        if not values:
+        around = self._now(time, job, among)
+        if not around:
             return None
-        return sum(values) / len(values) if job == PIT else min(values)
+        return self._level(around) if job == PIT else min(around.values())
 
-    def _tell(self, time: float, kind: str, key: str | None = None) -> None:
-        self.events.append(Event(time, kind, key))
+    def _tell(self, time: float, kind: str, key: str | None = None, probe: str | None = None) -> None:
+        self.events.append(Event(time, kind, key, probe))
+
+    def trouble(self, time: float, probe: str) -> str | None:
+        """What is wrong with a probe that is used."""
+        job = self.jobs.get(probe, OFF)
+        if job == OFF or (job in self.joints and self.joints[job].removed is not None):
+            return None
+        check = self.checks[probe]
+        check.age(time)
+        if time - (check.since if check.heard is None else check.heard) > FRESH:
+            return "lost_probe"
+        return "jumpy" if check.faulty else None
+
+    def _mind_probes(self, time: float) -> None:
+        """Tell which probes can't be trusted."""
+        for probe, job in self.jobs.items():
+            trouble = self.trouble(time, probe)
+            for kind in ("lost_probe", "jumpy"):
+                if kind != trouble:
+                    self.said.discard((kind, probe))
+            if trouble is None or (trouble, probe) in self.said:
+                continue
+            if trouble == "lost_probe" and not self._now(time, job):
+                continue  # There is an alert for when none is left
+            self.said.add((trouble, probe))
+            self._tell(time, trouble, job if job != PIT else None, probe)
+        if self.split and time - self.split >= APART_FOR and ("apart", PIT) not in self.said:
+            self.said.add(("apart", PIT))
+            self._tell(time, "apart")
 
     def _look(self, key: str, joint: Joint) -> None:
         """Compare the model with the readings of a piece of meat."""
@@ -379,5 +498,6 @@ class Session:
             if self.air and PIT in self.jobs.values() and not self.pit_lost:
                 self.pit_lost = True
                 self._tell(time, "lost_pit")
+        self._mind_probes(time)
         for key, joint in self.joints.items():
             self._judge(time, key, joint)

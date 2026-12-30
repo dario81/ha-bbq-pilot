@@ -31,6 +31,16 @@ Alla fine calcola anche il riposo: quanto salirà ancora il cuore lontano dal fu
 togliere la carne. L'anticipo è al massimo di 8 °C, 3 °C per il pollame. È zero per le cotture low & slow, la carne
 macinata, le cosce e il pesce, che devono arrivare alla temperatura sul BBQ.
 
+## Le sonde
+
+- Un cuore non può cambiare di molti gradi in mezzo minuto, e nemmeno un BBQ chiuso. Una lettura che lo fa viene
+  tenuta da parte: conta solo se la confermano le successive, 2 per il BBQ e 3 per la carne.
+- Chi continua a saltare viene segnalato, per esempio dopo due salti in un'ora che tornano indietro. Se c'è un'altra
+  sonda con lo stesso compito, da quel momento conta solo quella.
+- Con più sonde sul BBQ vale la media. Se una si perde, resta in conto la differenza abituale dalle altre: la
+  temperatura non fa un gradino finto.
+- Salti di pochi gradi non si distinguono dalle normali variazioni e non vengono segnalati.
+
 ## Quanto sono precisi
 
 Questi risultati vengono **solo da cotture simulate**, con vento, coperchio aperto, carbone che cala e sonde

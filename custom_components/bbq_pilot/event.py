@@ -25,6 +25,9 @@ KINDS = [
     "ready",
     "short",
     "lost",
+    "lost_probe",
+    "jumpy",
+    "apart",
 ]
 
 
@@ -52,5 +55,9 @@ class AlertEvent(PilotEntity, EventEntity):
             more = {"meat": event.joint, "cut": self.pilot.meats.get(event.joint, {}).get("cut")}
         elif advice := self.pilot.advice:
             more = {"bottom": round(advice.vents.bottom * 100), "top": round(advice.vents.top * 100)}
+        if event.probe:
+            more = {"probe": event.probe, "job": self.pilot.jobs.get(event.probe)}
+        elif event.kind == "apart":
+            more = {"degrees": round(self.pilot.session.far, 1)}
         self._trigger_event(event.kind, more)
         self.async_write_ha_state()

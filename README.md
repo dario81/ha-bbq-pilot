@@ -22,6 +22,8 @@ presente in Home Assistant.
   Riconosce il coperchio aperto e avvisa quando il carbone sembra finire.
 - **Carne**: ora in cui toglierla, con un margine, temperatura a cui toglierla, riposo e ora in cui servirla.
 - **Quante sonde vuoi**, anche di termometri diversi. A ogni cottura scegli cosa misura ognuna: il BBQ o una carne.
+- **Controllo delle sonde**: scarta i salti impossibili e avvisa se una sonda è inaffidabile, non risponde o non
+  concorda con le altre.
 - **78 tagli pronti**, dalle cotture low & slow americane alla griglia, più uno libero. [Elenco completo](docs/it/tagli.md)
 - **Avvisi sul telefono**, con i pulsanti per rispondere.
 - **Diario** delle cotture passate.

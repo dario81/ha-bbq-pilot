@@ -207,6 +207,17 @@ class Pit:
             self.moved = time
             self.warmth = self.values[TEMPERATURE] if self.values else 0.0
 
+    def shift(self, step: float) -> None:
+        """Other probes are used from now on, that read higher or lower."""
+        if self.time is None:
+            return
+        for index in (TEMPERATURE, FIRE, DRIFT):  # The fire is seen through the probe too
+            self.values[index] += step
+        self.warmth += step
+        self.lowest += step
+        self.best = [(when, value + step) for when, value in self.best]
+        self.recent = [(when, value + step) for when, value in self.recent]
+
     def read(self, time: float, temperature: float) -> None:
         """Take in a reading of the probe."""
         if self.time is None:

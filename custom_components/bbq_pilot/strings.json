@@ -85,7 +85,10 @@
               "ready": "Ready to serve",
               "short": "Below the target",
               "lost": "Meat probe lost",
-              "change": "Set the vents for the strategy"
+              "change": "Set the vents for the strategy",
+              "lost_probe": "A probe lost, others work",
+              "jumpy": "Probe with unreliable readings",
+              "apart": "Grill probes too far apart"
             }
           }
         }

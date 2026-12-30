@@ -24,7 +24,7 @@ const TEXT = {
     wrapped: "nell'incarto, al caldo", covered: "coperta con alluminio", highest: "massimo {n}°", edit: "Modifica", close_: "Chiudi",
     advised: "BBQ consigliato: {n}°", set: "Imposta {n}°",
     doneness: "Cottura", core: "Al cuore", size: "Spessore", safe: "Sotto i {n}° consigliati dalle agenzie alimentari.", indicative: "Taglio sottile: guarda la temperatura, i tempi sono indicativi.",
-    guessed: "Senza sonda sul BBQ i tempi sono meno precisi.", probes: "Sonde", off: "Non usata", pit: "BBQ", meat: "Carne {n}", noReading: "nessuna lettura",
+    guessed: "Senza sonda sul BBQ i tempi sono meno precisi.", probes: "Sonde", off: "Non usata", pit: "BBQ", meat: "Carne {n}", noReading: "nessuna lettura", lost_probe: "Non risponde da oltre 5 minuti", jumpy: "Letture che saltano: controlla spinotto e cavo",
     diary: "Cotture passate", inRange: "nella fascia", average: "media", moves: "mosse", resume: "Riprendi l'ultima",
     low_and_slow: "Low & slow", roast: "Arrosti", grill_: "Griglia",
     beef: "manzo", veal: "vitello", pork: "maiale", lamb: "agnello", poultry: "pollame", game: "selvaggina", fish: "pesce", other: "altro",
@@ -57,7 +57,7 @@ const TEXT = {
     wrapped: "wrapped, somewhere warm", covered: "covered with foil", highest: "highest {n}°", edit: "Edit", close_: "Close",
     advised: "Suggested grill temperature: {n}°", set: "Set {n}°",
     doneness: "Doneness", core: "Core", size: "Thickness", safe: "Below the {n}° that food agencies advise.", indicative: "Thin cut: watch the temperature, times are indicative.",
-    guessed: "Without a probe on the grill, times are less precise.", probes: "Probes", off: "Not used", pit: "Grill", meat: "Meat {n}", noReading: "no reading",
+    guessed: "Without a probe on the grill, times are less precise.", probes: "Probes", off: "Not used", pit: "Grill", meat: "Meat {n}", noReading: "no reading", lost_probe: "Silent for more than 5 minutes", jumpy: "Readings that jump: check plug and cable",
     diary: "Past cooks", inRange: "in range", average: "average", moves: "moves", resume: "Resume the last one",
     low_and_slow: "Low & slow", roast: "Roasts", grill_: "Grill",
     beef: "beef", veal: "veal", pork: "pork", lamb: "lamb", poultry: "poultry", game: "game", fish: "fish", other: "other",
@@ -140,7 +140,7 @@ select{padding:0 12px;width:100%;max-width:100%;text-overflow:ellipsis}select op
 .meat{border-radius:18px;padding:16px;background:rgba(127,127,127,.08);display:grid;gap:12px}.tag{font-weight:600}
 .when{font-size:34px;line-height:38px;font-weight:600;font-variant-numeric:tabular-nums}.pair{display:flex;gap:8px 24px;align-items:flex-start;flex-wrap:wrap}.pair .deg span{font-size:18px;line-height:1;font-weight:400}.pair .deg{font-size:34px;line-height:38px;font-weight:600;font-variant-numeric:tabular-nums}
 .form{display:grid;gap:14px;border-top:1px solid var(--divider-color);padding-top:14px}.form label,.field{display:grid;gap:6px}.field>span,.form label>span{font-size:13px;color:var(--secondary-text-color)}
-.probe{display:grid;grid-template-columns:1fr auto minmax(120px,40%);align-items:center;gap:12px}.probe .v{font-weight:600;font-variant-numeric:tabular-nums}.probe .n{overflow-wrap:anywhere;line-height:19px}
+.probe{display:grid;grid-template-columns:1fr auto minmax(120px,40%);align-items:center;gap:12px}.probe .v{font-weight:600;font-variant-numeric:tabular-nums}.probe .n{overflow-wrap:anywhere;line-height:19px}.probe .bad{display:block;font-size:13px;line-height:17px;color:var(--alarm)}
 .page{padding:10px 0;border-top:1px solid var(--divider-color)}.err{color:var(--alarm)}
 details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;font-size:16px}
 @container (min-width:760px){.in{padding:24px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:32px}.left,.col{display:grid;gap:28px;align-content:start;min-width:0}.head.all,.err.full{grid-column:1/-1}.huge{font-size:76px;line-height:68px}.plot{height:220px}}
@@ -439,7 +439,7 @@ export class BbqPilotCard extends Base {
       return meat ? `${label}: ${this._option(`${job}_cut`, meat.cut)}` : label;
     };
     const names = short(d.probes.map((p) => p.name));
-    return `<h3>${t.probes}</h3>${d.probes.map((p, i) => `<div class="probe"><span class="n">${escape(names[i])}</span><span class="v">${p.value === null ? `<span class="soft" role="img" aria-label="${t.noReading}" title="${t.noReading}">–°</span>` : `${this._deg(p.value)}°`}</span><select aria-label="${escape(p.name)}" data-pick="probe:${escape(p.probe)}">${jobs.map((job) => `<option value="${job}"${job === p.job ? " selected" : ""}>${escape(name(job))}</option>`).join("")}</select></div>`).join("")}`;
+    return `<h3>${t.probes}</h3>${d.probes.map((p, i) => `<div class="probe"><span class="n">${escape(names[i])}${p.problem ? `<small class="bad">${t[p.problem]}</small>` : ""}</span><span class="v">${p.value === null ? `<span class="soft" role="img" aria-label="${t.noReading}" title="${t.noReading}">–°</span>` : `${this._deg(p.value)}°`}</span><select aria-label="${escape(p.name)}" data-pick="probe:${escape(p.probe)}">${jobs.map((job) => `<option value="${job}"${job === p.job ? " selected" : ""}>${escape(name(job))}</option>`).join("")}</select></div>`).join("")}`;
   }
 
   _diary(t, d, open) {

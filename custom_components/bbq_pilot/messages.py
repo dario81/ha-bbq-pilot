@@ -23,6 +23,19 @@ MESSAGES = {
             "The grill probe isn't answering. Check it, and that the thermometer is on.",
         ),
         "lost": ("{meat}: no reading", "The probe isn't answering. The last temperature was {core} °C."),
+        "lost_probe": (
+            "{probe}: no reading",
+            "It hasn't answered for 5 minutes. The cook goes on with the other probes.",
+        ),
+        "jumpy": (
+            "{probe}: it can't be trusted",
+            "Its temperature keeps jumping. Check the plug and the cable, or use another probe. "
+            "The jumps aren't counted.",
+        ),
+        "apart": (
+            "The grill probes don't agree",
+            "They are {far} °C apart. Check that none is above the coals or touching the meat.",
+        ),
         "stalled": (
             "{meat}: the stall",
             "The core is still at {core} °C. It is normal: it can last hours. Leave the lid closed.",
@@ -70,6 +83,19 @@ MESSAGES = {
             "La sonda del BBQ non risponde. Controllala, e guarda se il termometro è acceso.",
         ),
         "lost": ("{meat}: sonda persa", "La sonda non risponde. L'ultima temperatura era {core} °C."),
+        "lost_probe": (
+            "{probe}: non risponde",
+            "Nessuna lettura da 5 minuti. La cottura prosegue con le altre sonde.",
+        ),
+        "jumpy": (
+            "{probe}: letture inaffidabili",
+            "La temperatura continua a saltare. Controlla spinotto e cavo, o usa un'altra sonda. "
+            "I salti non vengono contati.",
+        ),
+        "apart": (
+            "Le sonde del BBQ non concordano",
+            "Segnano temperature distanti {far} °C. Controlla che nessuna sia sopra le braci o tocchi la carne.",
+        ),
         "stalled": (
             "{meat}: stallo",
             "Il cuore è fermo a {core} °C. È normale, può durare ore: lascia chiuso il coperchio.",

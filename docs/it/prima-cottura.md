@@ -13,7 +13,8 @@ Bluetooth accettano un solo collegamento alla volta: tieni chiusa l'app del prod
 <img src="../images/it/carne.png" alt="Scelta del taglio, della cottura e dello spessore" width="320" align="right">
 
 1. Metti una sonda sulla griglia, vicino alla carne ma senza toccarla e non sopra le braci.
-2. Nella scheda, alla voce **Sonde**, scegli cosa misura ognuna.
+2. Nella scheda, alla voce **Sonde**, scegli cosa misura ognuna. Puoi metterne più di una sul BBQ: vale la media. Più
+   sonde nella stessa carne: decide la più fredda.
 3. Premi **Aggiungi una carne**, poi scegli taglio e cottura. La temperatura al cuore si può ritoccare.
 4. Misura lo spessore. Per un pezzo piatto è lo spessore nel punto più alto; per uno rotondo è il diametro moltiplicato
    per 0,65. Un cilindro di 13 cm, per esempio, vale circa 85 mm.

@@ -13,7 +13,8 @@ one connection at a time: keep the manufacturer's app closed.
 <img src="../images/en/carne.png" alt="Choosing the cut, the doneness and the thickness" width="320" align="right">
 
 1. Put a probe on the grate, near the meat but not touching it, and not above the coals.
-2. In the card, under **Probes**, choose what each one measures.
+2. In the card, under **Probes**, choose what each one measures. You can put more than one on the grill: their mean is
+   used. With more in the same meat, the coldest one decides.
 3. Press **Add some meat**, then choose the cut and the doneness. You can adjust the core temperature.
 4. Measure the thickness. For a flat piece it is the thickness at its highest point; for a round one it is the diameter
    times 0.65. A 13 cm cylinder, for example, counts as about 85 mm.

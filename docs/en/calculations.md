@@ -31,6 +31,16 @@ It also works out the rest: how much more the core will rise away from the fire,
 the meat off. That is at most 8 °C early, 3 °C for poultry. It is zero for low & slow cooks, ground meat, legs and
 fish, which have to reach their temperature on the grill.
 
+## The probes
+
+- A core can't change by many degrees in half a minute, and neither can a closed grill. A reading that does so is set
+  aside: it counts only if the next ones confirm it, 2 for the grill and 3 for the meat.
+- A probe that keeps jumping is reported, for example after two jumps in an hour that come back. If another probe has
+  the same job, only that one counts from then on.
+- With more probes on the grill their mean is used. If one is lost, its usual difference from the others is still taken
+  into account: the temperature doesn't make a fake step.
+- Jumps of a few degrees can't be told from normal changes, and aren't reported.
+
 ## How accurate they are
 
 These results come **only from simulated cooks**, with wind, an open lid, fading charcoal and imprecise probes. Real

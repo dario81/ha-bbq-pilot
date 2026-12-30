@@ -85,7 +85,10 @@
               "ready": "Pronta da servire",
               "short": "Sotto l'obiettivo",
               "lost": "Sonda della carne persa",
-              "change": "Impostare le prese per la strategia"
+              "change": "Impostare le prese per la strategia",
+              "lost_probe": "Una sonda persa, le altre funzionano",
+              "jumpy": "Sonda con letture inaffidabili",
+              "apart": "Sonde del BBQ discordi"
             }
           }
         }

@@ -6,6 +6,8 @@
 |---|---|
 | La sonda non compare tra quelle da scegliere | Deve essere un sensore di temperatura di Home Assistant. Apri il sensore e verifica che sia in °C o °F |
 | La sonda non risponde | BBQ Pilot considera valida una lettura per 5 minuti. Controlla batteria e distanza del termometro |
+| «Letture inaffidabili» su una sonda | La temperatura salta di parecchi gradi e torna indietro: di solito è lo spinotto sporco o umido, il cavo piegato o acqua nella punta. Asciuga e pulisci lo spinotto; se continua, usa un'altra sonda |
+| «Le sonde del BBQ non concordano» | Segnano oltre 25 °C di differenza da 10 minuti. Controlla che nessuna sia sopra le braci, tocchi la carne o sia fuori dal BBQ |
 | Si interrompe a coperchio chiuso | Il metallo scherma il Bluetooth. Avvicina il ricevitore, oppure aggiungi un ponte Bluetooth ESPHome vicino al BBQ |
 | Un termometro Bluetooth non si aggiorna | Chiudi l'app del produttore: di solito il termometro accetta un solo collegamento |
 | Nessun consiglio sulle prese | Serve una sonda con il compito **BBQ** e la cottura avviata. I primi consigli arrivano dopo alcuni minuti |

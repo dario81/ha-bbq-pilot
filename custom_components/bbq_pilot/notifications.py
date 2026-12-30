@@ -62,8 +62,12 @@ async def async_notify(pilot: Pilot, event: Event, targets: list[str]) -> None:
     entry_id = pilot.entry.entry_id
     values: dict[str, Any] = {}
     actions: list[tuple[str, str]] = []
-    about = event.joint or "vents"
-    if event.joint:
+    about = event.probe or event.joint or ("probes" if event.kind == "apart" else "vents")
+    if event.probe:
+        values = {"probe": pilot.probe_name(event.probe)}
+    elif event.kind == "apart":
+        values = {"far": round(pilot.session.far)}
+    elif event.joint:
         joint = pilot.joint(event.joint)
         if joint is None:
             return

@@ -127,6 +127,7 @@ def snapshot(pilot: Pilot) -> dict[str, Any]:
                 "name": names.get(probe, probe),
                 "value": pilot.measure(probe),
                 "job": pilot.jobs[probe],
+                "problem": pilot.trouble(probe),
             }
             for probe in pilot.probes
         ],

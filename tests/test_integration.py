@@ -222,7 +222,8 @@ async def test_every_alert(hass, grill) -> None:
         for kind in KINDS:
             pilot.said = {}
             meat = "meat_1" if "{meat}" in MESSAGES[language].get(kind, ("",))[0] else None
-            await async_notify(pilot, Event(0, kind, meat), grill.options["notify"])
+            probe = PROBES[1] if "{probe}" in MESSAGES[language].get(kind, ("",))[0] else None
+            await async_notify(pilot, Event(0, kind, meat, probe), grill.options["notify"])
     await hass.async_block_till_done()
     # Moves of the vents are told only when there are some, and the lid never
     assert len(sent) == 2 * (len(KINDS) - 4)
@@ -233,6 +234,34 @@ async def test_every_alert(hass, grill) -> None:
             "mobile_app_notification_action", {"action": f"{DOMAIN}.{grill.entry_id}.{action}"}
         )
     await hass.async_block_till_done()
+
+
+async def test_bad_probes(hass, grill, freezer) -> None:
+    """Two probes on the grill: one jumps, then goes quiet."""
+    sent = async_mock_service(hass, "notify", "mobile_app_phone")
+    await choose(hass, grill, f"{PROBES[1]}_job", "pit")
+    await do(hass, "switch", "turn_on", entity(hass, grill, "cook"))
+    job = entity(hass, grill, f"{PROBES[1]}_job")
+    for step in range(40):
+        show(hass, PROBES[0], 110 + step % 2)
+        show(hass, PROBES[1], 116 + (40 if step in (20, 30) else step % 2))
+        await tick(hass, freezer)
+        if step > 5:
+            assert 112 < float(hass.states.get(entity(hass, grill, "temperature")).state) < 115
+        assert hass.states.get(job).attributes["problem"] == ("jumpy" if step > 30 else None)
+    hass.states.async_set(PROBES[1], "unavailable")
+    for step in range(12):
+        show(hass, PROBES[0], 110 + step % 2)
+        await tick(hass, freezer)
+        assert 112 < float(hass.states.get(entity(hass, grill, "temperature")).state) < 115
+    assert hass.states.get(job).attributes["problem"] == "lost_probe"
+    alert = hass.states.get(entity(hass, grill, "alert")).attributes
+    assert (alert["event_type"], alert["probe"], alert["job"]) == ("lost_probe", PROBES[1], "pit")
+    titles = [call.data["title"] for call in sent]
+    assert [title.split(": ")[1] for title in titles if "ink" in title] == [
+        "letture inaffidabili",
+        "non risponde",
+    ]
 
 
 async def test_card(hass, grill, freezer, hass_ws_client) -> None:

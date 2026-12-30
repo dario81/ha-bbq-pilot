@@ -173,3 +173,151 @@ def test_unknown_meat() -> None:
     """A probe can't measure something that isn't there."""
     with pytest.raises(ValueError, match="no lamb"):
         Session.start(0).assign(0, "x", "lamb")
+
+
+def fire(probes: dict, minutes: int, cook: Session | None = None):
+    """Cook with some probes on the grill, that show what their functions say."""
+    kettle = Kettle(charcoal=6)
+    kettle.run(900)
+    cook = cook or Session.start(0, target=115)
+    for probe in probes:
+        cook.assign(0, probe, PIT)
+    told, off = [], []
+    for step in range(minutes * 2):
+        now = step * 30.0
+        for probe, shows in probes.items():
+            if (value := shows(now / 60, kettle.reading)) is not None:
+                cook.read(now, probe, value)
+        cook.update(now)
+        told += [(round(now / 60), event.kind, event.probe) for event in cook.events]
+        cook.events.clear()
+        advice = cook.advice
+        if advice and advice.action in ("open", "close", "change") and advice.vents != cook.pit.vents:
+            kettle.bottom, kettle.top = advice.vents.bottom, advice.vents.top
+            cook.vents(now, kettle.bottom, kettle.top)
+        if now > 7200:
+            off.append(cook.temperature(now) - kettle.air)
+        kettle.run(30)
+    return cook, told, off, kettle
+
+
+def kinds(told):
+    """Only what is said about the probes."""
+    return [(kind, probe) for _, kind, probe in told if kind in ("jumpy", "lost_probe", "apart", "lost_pit")]
+
+
+def test_one_of_two_probes_of_the_grill_is_lost() -> None:
+    """The other one is enough: no step, and the grill stays where it was."""
+    cook, told, off, _ = fire(
+        {
+            "a": lambda minute, air: air - 9 if not 240 <= minute < 330 else None,
+            "b": lambda minute, air: air + 9,
+        },
+        420,
+    )
+    assert kinds(told) == [("lost_probe", "a")]
+    assert next(minute for minute, kind, _ in told if kind == "lost_probe") in (245, 246)
+    assert max(abs(value) for value in off) < 5
+    again = Session.replay(json.loads(json.dumps(cook.log)))
+    assert again.temperature(419.5 * 60) == pytest.approx(cook.temperature(419.5 * 60))
+    assert again.pit.temperature == pytest.approx(cook.pit.temperature)
+
+
+@pytest.mark.parametrize("size", [-45, -20, 20, 45])
+@pytest.mark.parametrize("alone", [True, False])
+def test_a_probe_of_the_grill_that_jumps(size, alone) -> None:
+    """It is told, and what it says in those moments isn't used."""
+    probes = {"bad": lambda minute, air: air + (size if minute > 200 and minute % 17 == 0 else 0)}
+    if not alone:
+        probes["good"] = lambda _, air: air
+    _, told, off, _ = fire(probes, 360)
+    assert kinds(told) == [("jumpy", "bad")]
+    assert max(abs(value) for value in off) < 6
+    assert not any(kind == "lid" for _, kind, _ in told)
+
+
+def test_long_jumps_next_to_a_good_probe() -> None:
+    """They look real, but the probe next to it saw nothing."""
+    _, told, off, _ = fire(
+        {
+            "bad": lambda minute, air: air - (30 if minute > 200 and minute % 25 < 4 else 0),
+            "good": lambda _, air: air,
+        },
+        360,
+    )
+    assert kinds(told) == [("jumpy", "bad")]
+    assert max(abs(value) for value in off[-200:]) < 5
+
+
+def test_probes_too_far_from_each_other() -> None:
+    """Told once, and not when they only differ a bit."""
+    _, told, _, _ = fire({"a": lambda _, air: air - 15, "b": lambda _, air: air + 15}, 90)
+    assert kinds(told) == [("apart", None)]
+    _, told, _, _ = fire({"a": lambda _, air: air - 8, "b": lambda _, air: air + 8}, 90)
+    assert kinds(told) == []
+
+
+def test_good_probes_are_left_alone() -> None:
+    """Opening the lid now and then isn't a fault of the probe."""
+    kettle = Kettle(charcoal=6)
+    kettle.run(900)
+    cook = Session.start(0, target=115)
+    cook.assign(0, "a", PIT)
+    told = []
+    for step in range(960):
+        now = step * 30.0
+        if step in (240, 300, 360, 420, 480, 700):
+            kettle.lid = 40 if step % 120 else 180
+        cook.read(now, "a", kettle.reading)
+        cook.update(now)
+        told += [event.kind for event in cook.events]
+        cook.events.clear()
+        kettle.run(30)
+    assert "jumpy" not in told
+
+
+def test_a_probe_replaced_on_the_grill() -> None:
+    """The new one is in another spot: that isn't the grill getting hotter."""
+    cook, _, _, kettle = fire({"a": lambda _, air: air}, 200)
+    now, before = 200 * 60.0, cook.pit.temperature
+    cook.assign(now, "a", OFF)
+    cook.assign(now, "b", PIT)
+    cook.read(now, "b", kettle.reading + 15)
+    assert cook.pit.temperature == pytest.approx(before + 15, abs=4)
+    assert cook.pit.lid is None
+
+
+@pytest.mark.parametrize("size", [-15, 8, 40])
+def test_a_meat_probe_that_jumps(size) -> None:
+    """The core never moves like that."""
+    cook = Session.start(0, target=115)
+    cook.put(0, "a", "pulled_pork")
+    cook.assign(0, "x", "a")
+    meat, told = Slab(0.10, 1), []
+    for step in range(480):
+        now = step * 30.0
+        real = meat.core
+        cook.read(now, "x", real + (size if step > 200 and step % 37 == 0 else 0))
+        cook.update(now) if step % 4 == 0 else None
+        told += [event.kind for event in cook.events]
+        cook.events.clear()
+        assert cook.temperature(now, "a") == pytest.approx(real, abs=1.5)
+        meat.cook(115, 30)
+    assert told.count("jumpy") == 1
+    assert "remove" not in told
+
+
+def test_meat_probe_put_in_again() -> None:
+    """Wrapping the meat moves the probe, and that is not a fault."""
+    cook = Session.start(0, target=115)
+    cook.put(0, "a", "pulled_pork")
+    cook.assign(0, "x", "a")
+    meat = Slab(0.10, 1)
+    for step in range(480):
+        now = step * 30.0
+        out = {300: 45, 301: 34, 302: 29, 303: 27, 304: 38}.get(step)
+        cook.read(now, "x", out or meat.core - (4 if step > 304 else 0))
+        cook.update(now) if step % 4 == 0 else None
+        meat.cook(115, 30)
+    assert "jumpy" not in [event.kind for event in cook.events]
+    assert cook.temperature(479 * 30.0, "a") == pytest.approx(meat.core - 4, abs=1)

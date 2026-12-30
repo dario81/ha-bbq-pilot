@@ -175,14 +175,25 @@ class Pilot:
 
     def temperature(self, job: str) -> float | None:
         """What the probes with this job measure now."""
-        values = [
-            value
+        values = {
+            probe: value
             for probe, its in self.jobs.items()
             if its == job and (value := self.measure(probe)) is not None
-        ]
+        }
         if not values:
             return None
-        return sum(values) / len(values) if job == PIT else min(values)
+        if self.session and (known := self.session.temperature(self._now(), job, values)) is not None:
+            return known  # Without the jumps of a bad probe
+        return sum(values.values()) / len(values) if job == PIT else min(values.values())
+
+    def trouble(self, probe: str) -> str | None:
+        """What is wrong with a probe, while cooking."""
+        return self.session.trouble(self._now(), probe) if self.session else None
+
+    def probe_name(self, probe: str) -> str:
+        """How people call it."""
+        state = self.hass.states.get(probe)
+        return state.name if state else probe
 
     @callback
     def async_start(self) -> None:

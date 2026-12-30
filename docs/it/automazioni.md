@@ -19,7 +19,8 @@ li trovi nella pagina dell'integrazione.
 | `button.bbq_prese_mosse_come_consigliato` | Segna le prese nella posizione consigliata |
 | `event.bbq_avviso` | L'ultimo avviso |
 
-C'è poi una selezione per ogni sonda, che ne stabilisce il compito.
+C'è poi una selezione per ogni sonda, che ne stabilisce il compito. Durante la cottura il suo attributo `problem`
+vale `lost_probe` o `jumpy` se la sonda ha un problema.
 
 ## Ogni carne
 
@@ -47,6 +48,9 @@ quando servono. Lo stesso avviso non si ripete prima di 10 minuti.
 | `fuel` | Il carbone sembra finire |
 | `lid` | Il coperchio è aperto |
 | `lost_pit`, `lost` | La sonda del BBQ, o di una carne, non risponde da 5 minuti |
+| `lost_probe` | Una sonda non risponde da 5 minuti, ma ce n'è un'altra con lo stesso compito |
+| `jumpy` | La temperatura di una sonda continua a saltare |
+| `apart` | Le sonde del BBQ distano più di 25 °C da 10 minuti |
 | `stalled` | La carne è in stallo |
 | `wrap` | La carne ha raggiunto 68 °C e si può avvolgere |
 | `nearly` | Mancano circa 5 minuti |
@@ -54,7 +58,8 @@ quando servono. Lo stesso avviso non si ripete prima di 10 minuti.
 | `ready` | Ha riposato abbastanza |
 | `short` | Tolta, ma rimasta sotto l'obiettivo |
 
-Gli avvisi di una carne hanno gli attributi `meat` e `cut`, quelli sulle prese `bottom` e `top`.
+Gli avvisi di una carne hanno gli attributi `meat` e `cut`, quelli sulle prese `bottom` e `top`,
+`lost_probe` e `jumpy` hanno `probe` e `job`, `apart` ha `degrees`.
 
 ## Annunciare in casa che la carne è da togliere
 

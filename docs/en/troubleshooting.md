@@ -6,6 +6,8 @@
 |---|---|
 | The probe isn't among those to choose | It must be a temperature sensor of Home Assistant. Open the sensor and check that it is in °C or °F |
 | The probe doesn't answer | BBQ Pilot trusts a reading for 5 minutes. Check the battery and the distance of the thermometer |
+| "It can't be trusted" about a probe | Its temperature jumps by many degrees and comes back: usually a dirty or damp plug, a bent cable or water in the tip. Dry and clean the plug; if it goes on, use another probe |
+| "The grill probes don't agree" | They have been more than 25 °C apart for 10 minutes. Check that none is above the coals, touching the meat or outside the grill |
 | It stops when the lid is closed | Metal blocks Bluetooth. Move the receiver closer, or add an ESPHome Bluetooth proxy near the grill |
 | A Bluetooth thermometer doesn't update | Close the manufacturer's app: the thermometer usually accepts only one connection |
 | No advice about the vents | You need a probe set to **Grill** and a cook that has started. The first advice comes after some minutes |
