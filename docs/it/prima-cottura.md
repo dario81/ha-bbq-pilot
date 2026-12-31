@@ -28,6 +28,7 @@ Bluetooth accettano un solo collegamento alla volta: tieni chiusa l'app del prod
 1. Accendi il carbone e sistema le prese.
 2. Indica nella scheda la posizione vera delle due prese: i consigli partono da lì. Se non sai da dove cominciare, leggi
    [come regolare le prese d'aria](prese.md). Scegli anche la strategia: potrai cambiarla durante la cottura.
+   In **Carbone** indica se è tutto insieme o a [snake](prese.md#carbone-a-snake).
 3. Premi **Avvia la cottura**, poi metti la carne con la sonda al centro della parte più spessa, lontano dall'osso e dal grasso.
 
 Se il BBQ è ancora freddo, i consigli arrivano dopo una decina di minuti di letture.
@@ -58,7 +59,7 @@ restringe.
 
 **Lo stallo.** Tra 55 e 85 °C il cuore dei pezzi grandi può fermarsi per ore, perché la superficie si asciuga e si
 raffredda. È normale. Dai 68 °C, per i tagli adatti, arriva l'avviso che puoi avvolgere la carne: se lo fai premi
-**L'ho avvolta**, così i tempi vengono ricalcolati.
+**L'ho avvolta**, così i tempi vengono ricalcolati. **L'ho avvolta** e **L'ho tolta** vogliono due tocchi: il secondo conferma.
 
 ## Togliere e far riposare
 
@@ -74,6 +75,10 @@ servire. Se rimane sotto l'obiettivo, puoi premere **Rimessa sul BBQ**.
 
 Premi due volte **Termina**: la seconda è la conferma. La cottura finisce nel diario con durata, temperatura media,
 tempo passato nella fascia e numero di mosse. Se l'hai terminata per sbaglio, usa **Riprendi l'ultima**.
+
+Tocca una cottura del diario per riaprirla. Trovi i grafici del BBQ e di ogni carne, con obiettivo e fascia di allora, e
+l'elenco di quello che è successo: prese mosse, coperchio aperto, carne avvolta e tolta. Puoi darle un voto, scrivere
+le note ed eliminarla. I grafici ci sono per le ultime 40 cotture.
 
 <img src="../images/it/diario.png" alt="Il diario delle cotture" width="560">
 

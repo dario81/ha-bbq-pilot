@@ -18,6 +18,7 @@ li trovi nella pagina dell'integrazione.
 | `select.bbq_bruciatore_1` e seguenti | Gas: quanto è girata ogni manopola |
 | `number.bbq_temperatura_impostata_sul_bbq` | Pellet e simili: temperatura impostata, se non viene letta da Home Assistant |
 | `select.bbq_strategia_delle_prese` | Strategia: `bottom`, `bottom_open`, `weber`, `both` |
+| `select.bbq_carbone` | Come è messo il carbone: `pile`, `snake` |
 | `button.bbq_fatto_come_consigliato` | Segna prese, manopole o temperatura come consigliato |
 | `event.bbq_avviso` | L'ultimo avviso |
 

@@ -14,6 +14,7 @@ from custom_components.bbq_pilot.engine.session import (
     RESTING,
     Session,
 )
+from custom_components.bbq_pilot.engine.story import story
 
 from .kitchen import Kettle, Slab
 
@@ -321,3 +322,43 @@ def test_meat_probe_put_in_again() -> None:
         meat.cook(115, 30)
     assert "jumpy" not in [event.kind for event in cook.events]
     assert cook.temperature(479 * 30.0, "a") == pytest.approx(meat.core - 4, abs=1)
+
+
+def test_story() -> None:
+    """A cook of the past tells when each thing was done."""
+    session = Session.start(0, "kettle", 110, 15, (0.5, 0.25))
+    session.charcoal(0, "snake")
+    session.put(0, "meat_1", "pulled_pork", 95, "", 85)
+    session.assign(0, "air", PIT)
+    session.assign(0, "core", "meat_1")
+    for minute in range(240):
+        now = minute * 60.0
+        session.read(now, "air", 60 if 100 <= minute < 104 else 110)
+        session.read(now + 1, "core", 10 + minute * 0.3)
+        if minute == 50:
+            session.vents(now, 0.25, 0.25)
+        if minute == 60:
+            session.correct(now, 0.1875, 0.25)
+        if minute == 70:
+            session.aim(now, 120)
+        if minute == 200:
+            session.wrap(now, "meat_1")
+        if minute == 230:
+            session.remove(now, "meat_1")
+    told = story(session.log)
+    assert told.aims == [(0, 110), (4200.0, 120)]
+    assert told.vents == [
+        (0, (0.5, 0.25), False),
+        (3000.0, (0.25, 0.25), False),
+        (3600.0, (0.1875, 0.25), True),
+    ]
+    assert [(kind, place) for _, kind, place in told.marks] == [
+        ("lid", None),
+        ("wrap", "meat_1"),
+        ("remove", "meat_1"),
+    ]
+    assert told.air == session.air
+    assert told.joints["meat_1"].core == session.joints["meat_1"].core
+    again = Session.replay(session.log)
+    assert again.pit.charcoal == "snake"
+    assert again.pit.values == session.pit.values

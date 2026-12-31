@@ -186,6 +186,13 @@
           "both": "Tutte e due"
         }
       },
+      "charcoal": {
+        "name": "Carbone",
+        "state": {
+          "pile": "Tutto insieme",
+          "snake": "Snake, in fila"
+        }
+      },
       "probe": {
         "name": "{probe}",
         "state": {

@@ -6,7 +6,7 @@ gives the same cook: after a restart, and later to learn from it.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -154,8 +154,10 @@ class Session:
         return session
 
     @classmethod
-    def replay(cls, log: Iterable[list[Any]]) -> Session:
-        """The same cook again, from its log."""
+    def replay(
+        cls, log: Iterable[list[Any]], watch: Callable[[Session, float, str], None] | None = None
+    ) -> Session:
+        """The same cook again, from its log. `watch` is called after each entry."""
         entries = iter(log)
         time, _, grill, target, outside, vents, learnt, band, *strategy = next(entries)
         session = cls.start(
@@ -172,6 +174,8 @@ class Session:
         last = time
         for when, action, *values in entries:
             getattr(session, action)(when, *values)
+            if watch:
+                watch(session, when, action)
             last = when
         session.replaying = False
         session.update(last)
@@ -275,6 +279,16 @@ class Session:
         """The vents, the knobs or the thermostat were moved."""
         self.pit.move(time, setting(self.pit.grill, values))
         self.log.append([time, "vents", *values])
+
+    def correct(self, time: float, *values: float) -> None:
+        """The vents or the knobs already were here: nobody moved them now."""
+        self.pit.correct(setting(self.pit.grill, values))
+        self.log.append([time, "correct", *values])
+
+    def charcoal(self, time: float, charcoal: str) -> None:
+        """How the charcoal is laid."""
+        self.pit.charcoal = charcoal
+        self.log.append([time, "charcoal", charcoal])
 
     def strategy(self, time: float, strategy: str) -> None:
         """The vents are going to be used in another way."""

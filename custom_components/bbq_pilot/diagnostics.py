@@ -11,7 +11,7 @@ from .pilot import PilotEntry
 
 
 async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: PilotEntry) -> dict[str, Any]:
-    """Return the cook that is going on, without the names of probes and phones."""
+    """Return the cook that is going on, without the names of probes and phones, and the notes."""
     pilot = entry.runtime_data
     names = {probe: f"probe_{index + 1}" for index, probe in enumerate(pilot.probes)}
     log = pilot.session.log if pilot.session else []
@@ -22,7 +22,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: PilotEn
         "learnt": pilot.learnt,
         "jobs": {names[probe]: job for probe, job in pilot.jobs.items()},
         "meats": pilot.meats,
-        "cooks": pilot.diary[:5],
+        "cooks": [{key: value for key, value in page.items() if key != "note"} for page in pilot.diary[:5]],
         "log": [
             [names.get(value, value) if isinstance(value, str) else value for value in item] for item in log
         ],

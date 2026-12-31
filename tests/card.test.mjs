@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { apart, axis, discVent, fill, hours, knob, language, lasts, leverAt, leverVent, order, short, sliver, vent } from "../custom_components/bbq_pilot/frontend/bbq-pilot-card.js";
+import { apart, axis, discVent, fill, hours, knob, language, lasts, leverAt, leverVent, order, settled, short, sliver, vent } from "../custom_components/bbq_pilot/frontend/bbq-pilot-card.js";
 
 test("the advice names the vent to move", () => {
   const t = { open: "both", openOne: ["bottom, a touch", "bottom", "top, a touch", "top"], hold: "fine" };
@@ -13,7 +13,7 @@ test("the advice names the vent to move", () => {
 });
 
 test("names of the probes lose the words they share", () => {
-  assert.deepEqual(short(["IHT-2PB 1259 Temperature Probe 1", "IHT-2PB 1259 Temperature Probe 2", "iBBQ 94EC Temperature Probe 1"]), ["IHT-2PB 1259 · 1", "IHT-2PB 1259 · 2", "iBBQ 94EC · 1"]);
+  assert.deepEqual(short(["Alpha 12 Temperature Probe 1", "Alpha 12 Temperature Probe 2", "Beta 34 Temperature Probe 1"]), ["Alpha 12 · 1", "Alpha 12 · 2", "Beta 34 · 1"]);
   assert.deepEqual(short(["Probe 1", "Probe 2"]), ["Probe 1", "Probe 2"]);
   assert.deepEqual(short(["Grill probe"]), ["Grill probe"]);
   assert.deepEqual(short(["Left probe", "Left probe"]), ["Left probe", "Left probe"]);
@@ -73,4 +73,9 @@ test("the vents of the Master-Touch follow the ones measured on a real grill", (
     assert.ok(draw(0.25, 0.125).includes("goal"));
     assert.ok(!draw(0.25, 0.25).includes("goal"));
   }
+});
+
+test("only the last of some quick changes counts", () => {
+  assert.deepEqual(settled([[0, "a"], [100, "b"], [105, "c"], [130, "d"], [400, "e"]]), [[0, "a"], [130, "d"], [400, "e"]]);
+  assert.deepEqual(settled([[0, "a"], [20, "b"]]), [[0, "a"], [20, "b"]]);
 });

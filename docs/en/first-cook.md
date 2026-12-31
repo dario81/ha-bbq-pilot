@@ -28,6 +28,7 @@ one connection at a time: keep the manufacturer's app closed.
 1. Light the charcoal and set the vents.
 2. Tell the card the real position of both vents: the advice starts from there. If you don't know where to begin, read
    [how to set the vents](vents.md). Choose the strategy too: you can change it during the cook.
+   In **Charcoal** say whether it is all together or in a [snake](vents.md#charcoal-in-a-snake).
 3. Press **Start the cook**, then put the meat on, with the probe in the middle of the thickest part, away from bone and fat.
 
 If the grill is still cold, advice comes after about ten minutes of readings.
@@ -57,7 +58,7 @@ The times of the meat appear when the core has risen by about 8 °C. The margin 
 
 **The stall.** Between 55 and 85 °C the core of large pieces can stop for hours, because the surface dries and cools
 down. It is normal. From 68 °C, for the cuts that suit it, you are told that you can wrap the meat: if you do, press
-**I wrapped it**, so that the times are worked out again.
+**I wrapped it**, so that the times are worked out again. **I wrapped it** and **I took it off** need two taps: the second one confirms.
 
 ## Taking it off and resting
 
@@ -73,6 +74,10 @@ stays below the target, you can press **Back on the grill**.
 
 Press **End** twice: the second time confirms. The cook goes into the diary with its length, average temperature, time
 spent in the range and number of moves. If you ended it by mistake, use **Resume the last one**.
+
+Tap a cook of the diary to open it again. You will find the charts of the grill and of each meat, with the target and the
+range of that day, and the list of what happened: vents moved, lid opened, meat wrapped and taken off. You can rate it,
+write notes and delete it. The last 40 cooks have their charts.
 
 <img src="../images/en/diario.png" alt="The diary of the cooks" width="560">
 

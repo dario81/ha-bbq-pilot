@@ -186,6 +186,13 @@
           "both": "Both vents"
         }
       },
+      "charcoal": {
+        "name": "Charcoal",
+        "state": {
+          "pile": "All together",
+          "snake": "Snake, in a line"
+        }
+      },
       "probe": {
         "name": "{probe}",
         "state": {

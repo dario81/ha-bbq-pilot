@@ -35,6 +35,17 @@ In automations use `select.bbq_vent_strategy`, with the values `bottom`, `bottom
 
 <br clear="right">
 
+### If the position in the card was wrong
+
+Tap the vent, choose **It already was here** and then the real position. BBQ Pilot corrects it without counting it as a
+move: otherwise it would expect a change of temperature that never comes.
+
+### Charcoal in a snake
+
+In a snake the briquettes are in a line and burn a little at a time, for many hours. Choose **Snake, in a line** under
+**Charcoal**: small, slow drops are no longer taken for charcoal that is running out. If the grill gets colder, you are
+first told to open the vents; the charcoal alert comes only if they are almost fully open and that is not enough.
+
 ### What the guides say
 
 Weber's guides are not all the same: for the

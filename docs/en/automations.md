@@ -18,6 +18,7 @@ the page of the integration.
 | `select.bbq_burner_1` and so on | Gas: how far each knob is turned |
 | `number.bbq_grill_set_to` | Pellet and the like: what the grill is set to, if it isn't read from Home Assistant |
 | `select.bbq_vent_strategy` | Strategy: `bottom`, `bottom_open`, `weber`, `both` |
+| `select.bbq_charcoal` | How the charcoal is laid: `pile`, `snake` |
 | `button.bbq_done_as_advised` | Marks vents, knobs or set temperature as advised |
 | `event.bbq_alert` | The last alert |
 

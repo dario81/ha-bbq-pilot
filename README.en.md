@@ -27,7 +27,7 @@ already in Home Assistant.
 - **88 cuts ready to use**: low & slow, hot & fast, roasts and grilling. [Full list](docs/en/cuts.md)
 - **Your own cuts**: save temperatures and size from the card, with the name you like. [How to](docs/en/cuts.md#your-own-cuts)
 - **Alerts on your phone**, with buttons to answer.
-- **A diary** of past cooks.
+- **A diary** of past cooks, to open again with charts, timeline, rating and notes.
 - **A card** for phones and tablets, in English and Italian, in °C or °F.
 
 BBQ Pilot only gives advice: **it doesn't move the vents and doesn't control the grill**.

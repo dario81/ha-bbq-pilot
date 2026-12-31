@@ -22,6 +22,8 @@ PLATFORMS = [
     Platform.SENSOR,
     Platform.SWITCH,
 ]
+# As people call them
+MODELS = {"weber_master_touch": "Weber Master-Touch"}
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
@@ -43,7 +45,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: PilotEntry) -> bool:
         identifiers={(DOMAIN, entry.entry_id)},
         name=entry.title,
         entry_type=dr.DeviceEntryType.SERVICE,
-        model=entry.data["grill"],
+        model=MODELS.get(entry.data["grill"], entry.data["grill"].capitalize()),
         manufacturer="BBQ Pilot",
     )
     pilot.device_id = device.id

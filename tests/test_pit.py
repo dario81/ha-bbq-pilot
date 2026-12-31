@@ -211,3 +211,36 @@ def test_no_readings() -> None:
     """There is nothing to say before the first reading."""
     with pytest.raises(ValueError, match="no readings"):
         advise(Pit(WEBER, Vents(1, 1)), 110)
+
+
+def test_position_that_was_wrong() -> None:
+    """Correcting a position isn't a move: the forecast stays where it was."""
+    pit = Pit(WEBER, Vents(0.0625, 0.25), 6, strategy="bottom")
+    for minute in range(120):
+        pit.read(minute * 60.0, 115)
+    before = pit.ahead(30)[-1]
+    moved = Pit.ahead(pit, 30, Vents(0.1875, 0.25))[-1]
+    pit.correct(Vents(0.1875, 0.25))
+    assert moved > before + 10
+    assert pit.ahead(30)[-1] == pytest.approx(before, abs=0.5)
+    assert pit.vents == Vents(0.1875, 0.25)
+    assert pit.moved is None
+
+
+def test_position_before_the_first_reading() -> None:
+    """There is nothing to work out yet."""
+    pit = Pit(WEBER, Vents(1, 1))
+    pit.correct(Vents(0.5, 1))
+    assert pit.vents == Vents(0.5, 1)
+
+
+def test_snake_does_not_run_out() -> None:
+    """It gets a bit colder now and then, and goes on for hours."""
+    for charcoal, told in (("pile", True), ("snake", False)):
+        pit = Pit(WEBER, Vents(0.25, 0.25), 6, strategy="bottom", charcoal=charcoal)
+        actions = set()
+        for minute in range(300):
+            pit.read(minute * 60.0, 115 if minute < 170 else 115 - (minute - 170) * 0.25)
+            actions.add(advise(pit, 115).action)
+        assert ("fuel" in actions) is told
+        assert told or "open" in actions

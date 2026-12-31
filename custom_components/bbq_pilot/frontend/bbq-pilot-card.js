@@ -35,6 +35,10 @@ const TEXT = {
     title: "Titolo", entry: "BBQ", showDiary: "Mostra le cotture passate", now: "ora", chartGrill: "Temperatura del BBQ, passata e prevista", chartMeat: "Temperatura al cuore, passata e prevista",
     waitingP: "In attesa", estimatingP: "Sto stimando", cooking: "In cottura", stalled: "In stallo", nearly: "Ci siamo quasi", removeP: "Toglila adesso", resting: "A riposo", readyP: "Pronta",
     stallText: "È normale, può durare ore. Tieni chiuso il coperchio.", minutes: "min", expected: "previsto", less: "Meno", more: "Più",
+    movedNow: "L'ho mossa adesso", already: "Era già così", alreadyText: "Correggo la posizione: non conta come un movimento.", charcoal: "Carbone",
+    sureTook: "Tocca ancora: l'ho tolta", sureBack: "Tocca ancora: rimessa", sureWrap: "Tocca ancora: avvolta", sureUnwrap: "Tocca ancora: tolto", erase: "Elimina questa cottura", sureErase: "Tocca ancora per eliminarla",
+    backTo: "Indietro", ended: "Durata", noLog: "Le letture di questa cottura non ci sono più: restano questi numeri.", events: "Cos'è successo", lidOpened: "Coperchio aperto", aimTo: "Obiettivo del BBQ a {n}°", setTo: "{which}: {to}", wasAt: "{which}: era già {to}", wrapAt: "avvolta{at}", unwrapAt: "tolto l'incarto{at}", removeAt: "tolta dal BBQ{at}", backAt: "rimessa sul BBQ{at}", atCore: " a {n}° al cuore", movedSign: "prese mosse", lidSign: "coperchio aperto", onGrill: "{t} sul BBQ, massimo {n}°",
+    how: "Com'è venuta?", star: "{n} stelle su 5", note: "Note", noteHint: "Peso, legna, cosa rifare o cambiare", save: "Salva le note", chartGrillDone: "Temperatura del BBQ", chartMeatDone: "Temperatura al cuore",
   },
   en: {
     name: "BBQ Pilot", description: "Vents, meat times and probes of the barbecue",
@@ -71,6 +75,10 @@ const TEXT = {
     title: "Title", entry: "Grill", showDiary: "Show past cooks", now: "now", chartGrill: "Grill temperature, past and expected", chartMeat: "Core temperature, past and expected",
     waitingP: "Waiting", estimatingP: "Estimating", cooking: "Cooking", stalled: "Stall", nearly: "Almost there", removeP: "Take it off now", resting: "Resting", readyP: "Ready",
     stallText: "It is normal, it can last hours. Keep the lid closed.", minutes: "min", expected: "expected", less: "Less", more: "More",
+    movedNow: "I moved it now", already: "It already was here", alreadyText: "This corrects the position: it doesn't count as a move.", charcoal: "Charcoal",
+    sureTook: "Tap again: I took it off", sureBack: "Tap again: it's back", sureWrap: "Tap again: I wrapped it", sureUnwrap: "Tap again: unwrapped", erase: "Delete this cook", sureErase: "Tap again to delete it",
+    backTo: "Back", ended: "Length", noLog: "The readings of this cook are gone: only these numbers are left.", events: "What happened", lidOpened: "Lid opened", aimTo: "Grill target set to {n}°", setTo: "{which}: {to}", wasAt: "{which}: already was at {to}", wrapAt: "wrapped{at}", unwrapAt: "unwrapped{at}", removeAt: "taken off{at}", backAt: "back on the grill{at}", atCore: " at {n}° in the core", movedSign: "vents moved", lidSign: "lid opened", onGrill: "{t} on the grill, highest {n}°",
+    how: "How did it turn out?", star: "{n} stars out of 5", note: "Notes", noteHint: "Weight, wood, what to repeat or change", save: "Save the notes", chartGrillDone: "Grill temperature", chartMeatDone: "Core temperature",
   },
 };
 const DOMAIN = "bbq_pilot";
@@ -103,6 +111,9 @@ export const short = (names) => {
   return names.length > 1 && new Set(cut).size === names.length && cut.every((name) => /\p{L}{2}/u.test(name)) ? cut : names;
 };
 
+/** Without the changes that lasted less than a minute: the way to the right one. */
+export const settled = (changes) => changes.filter(([time], i) => !i || i === changes.length - 1 || changes[i + 1][0] - time >= 60);
+
 /** Round times of the day for an axis, not more than the space allows. */
 export const hours = (from, to, most = 5) => {
   const step = [900, 1800, 3600, 7200, 10800, 14400, 21600, 43200].find((n) => (to - from) / n <= most) ?? 86400;
@@ -128,7 +139,7 @@ button,select{font:inherit;color:inherit;border:0;border-radius:12px;min-height:
 button{cursor:pointer;padding:0 16px;font-weight:500}button.main{background:var(--primary-color);color:var(--text-primary-color,#fff)}button.plain{background:none;color:var(--primary-color);padding:0 8px}
 button.sure{background:var(--alarm);color:var(--card-background-color,#fff)}
 button:focus-visible,select:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}button[disabled]{opacity:.4;cursor:default}
-input{font:inherit;color:inherit;border:0;border-radius:12px;min-height:44px;padding:0 12px;width:100%;min-width:0;background:rgba(127,127,127,.16)}.keep{display:flex;gap:8px}
+textarea{font:inherit;color:inherit;border:0;border-radius:12px;min-height:96px;padding:12px;width:100%;resize:vertical;background:rgba(127,127,127,.16)}input{font:inherit;color:inherit;border:0;border-radius:12px;min-height:44px;padding:0 12px;width:100%;min-width:0;background:rgba(127,127,127,.16)}.keep{display:flex;gap:8px}
 select{padding:0 12px;width:100%;max-width:100%;text-overflow:ellipsis}select option,select optgroup{color:var(--primary-text-color);background:var(--card-background-color,#fff)}
 .big{display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap}.huge{font-size:60px;line-height:56px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .fact b{display:block;font-size:20px;line-height:26px;font-weight:600;font-variant-numeric:tabular-nums}.fact{font-size:13px;line-height:17px;color:var(--secondary-text-color)}.fact b{color:var(--primary-text-color)}
@@ -151,7 +162,8 @@ select{padding:0 12px;width:100%;max-width:100%;text-overflow:ellipsis}select op
 .when{font-size:34px;line-height:38px;font-weight:600;font-variant-numeric:tabular-nums}.pair{display:flex;gap:8px 24px;align-items:flex-start;flex-wrap:wrap}.pair .deg span{font-size:18px;line-height:1;font-weight:400}.pair .deg{font-size:34px;line-height:38px;font-weight:600;font-variant-numeric:tabular-nums}
 .form{display:grid;gap:14px;border-top:1px solid var(--divider-color);padding-top:14px}.form label,.field{display:grid;gap:6px}.field>span,.form label>span{font-size:13px;color:var(--secondary-text-color)}
 .probe{display:grid;grid-template-columns:1fr auto minmax(120px,40%);align-items:center;gap:12px}.probe .v{font-weight:600;font-variant-numeric:tabular-nums}.probe .n{overflow-wrap:anywhere;line-height:19px}.probe .bad{display:block;font-size:13px;line-height:17px;color:var(--alarm)}
-.page{padding:10px 0;border-top:1px solid var(--divider-color)}.err{color:var(--alarm)}
+.page{padding:10px 0;border-top:1px solid var(--divider-color)}button.page{display:block;width:100%;text-align:left;background:none;border-radius:0;padding:10px 0;font-weight:400}.stars{color:var(--act);letter-spacing:.1em}.rate button{background:none;padding:0;width:44px;font-size:26px;color:var(--act)}.rate{display:flex}
+.log{margin:0;padding:0;list-style:none}.log li{display:flex;gap:12px;padding:6px 0;border-top:1px solid var(--divider-color)}.log time{font-variant-numeric:tabular-nums;color:var(--secondary-text-color)}.opened{fill:var(--act)}.event{stroke:var(--secondary-text-color);stroke-width:1}.signs{display:flex;gap:16px;flex-wrap:wrap}.signs svg{width:10px;height:10px;margin-right:6px}.err{color:var(--alarm)}
 details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;font-size:16px}
 @container (min-width:760px){.in{padding:24px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:32px}.left,.col{display:grid;gap:28px;align-content:start;min-width:0}.head.all,.err.full{grid-column:1/-1}.huge{font-size:76px;line-height:68px}.plot{height:220px}}
 @container (min-width:1100px){.in{padding:18px 24px;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 24px}.left{display:contents}.col{gap:20px}.huge{font-size:64px;line-height:60px}.plot{height:200px}.meat{padding:14px 16px;gap:10px}
@@ -265,7 +277,7 @@ export class BbqPilotCard extends Base {
       const root = this.attachShadow({ mode: "open" });
       root.innerHTML = `<style>${STYLE}</style><ha-card><div class="in"></div></ha-card>`;
       root.addEventListener("click", (event) => this._click(event));
-      root.addEventListener("input", (event) => event.target.dataset?.name && (this._name = event.target.value));
+      root.addEventListener("input", (event) => (event.target.dataset?.name ? (this._name = event.target.value) : event.target.dataset?.note && (this._note = event.target.value)));
       root.addEventListener("keydown", (event) => event.key === "Enter" && event.target.dataset?.name && this._keep(event.target.dataset.name, this._name?.trim()));
       root.addEventListener("change", (event) => this._change(event));
       root.addEventListener("focusout", () => setTimeout(() => this._late && this._draw()));
@@ -385,7 +397,7 @@ export class BbqPilotCard extends Base {
     const box = this.shadowRoot?.querySelector(".in");
     if (!box || !this._hass) return;
     // A list that is open would close
-    if (this.shadowRoot.activeElement?.matches("select,input")) {
+    if (this.shadowRoot.activeElement?.matches("select,input,textarea")) {
       this._late = true;
       return;
     }
@@ -398,6 +410,12 @@ export class BbqPilotCard extends Base {
     }
     const focus = this.shadowRoot.activeElement?.dataset?.do, open = this.shadowRoot.querySelector("details")?.open;
     this._plots = [];
+    const page = this._opened && d.diary.find((cook) => cook.id === this._opened);
+    if (page) {
+      box.innerHTML = this._past(t, d, page);
+      if (focus) this.shadowRoot.querySelector(`[data-do="${CSS.escape(focus)}"]`)?.focus();
+      return;
+    }
     const grill = this._grill(t, d), chart = this._chart(t, d);
     box.innerHTML = `${this._head(t, d)}<div class="left"><div class="col"><section class="${this._vent ? "pick" : ""}">${grill}</section></div><div class="col${d.running ? " busy" : ""}">${chart ? `<section>${chart}</section>` : ""}<section class="last">${this._probes(t, d)}</section>${this._diary(t, d, open)}</div></div><div class="col"><section class="${d.meats.length > 1 ? "many" : ""}${d.meats.some((m) => m.place === this._editing) ? " edit" : ""}">${this._meats(t, d)}</section></div>`;
     if (focus) this.shadowRoot.querySelector(`[data-do="${CSS.escape(focus)}"]`)?.focus();
@@ -406,7 +424,7 @@ export class BbqPilotCard extends Base {
   _head(t, d) {
     const now = Date.now() / 1000;
     return `<div class="head all"><div><h2>${escape(this._config.title || d.name)}</h2>${d.running ? `<div class="soft">${fill(t.since, { t: lasts(now - d.begun) })}</div>` : ""}</div>${
-      d.running ? `<button data-do="end" class="${this._sure ? "sure" : ""}">${this._sure ? t.sure : t.end}</button>` : `<button data-do="start" class="main">${t.start}</button>`
+      d.running ? `<button data-do="end" class="${this._sure === "end" ? "sure" : ""}">${this._sure === "end" ? t.sure : t.end}</button>` : `<button data-do="start" class="main">${t.start}</button>`
     }</div>${this._error ? `<p class="err full" role="alert">${escape(this._error)}</p>` : ""}`;
   }
 
@@ -440,9 +458,9 @@ export class BbqPilotCard extends Base {
     const pick = which ? `<div class="field"><span>${label(which)}: ${t.where}</span><div class="chips">${d.positions[i].map((value) => {
       const [key, name] = this._position(which, value);
       return `<button data-do="move:${which}:${key}" aria-pressed="${value === d.vents[i]}">${escape(name)}</button>`;
-    }).join("")}</div></div>` : "";
+    }).join("")}</div><div class="chips">${[["now", t.movedNow], ["was", t.already]].map(([key, text]) => `<button data-do="when:${key}" aria-pressed="${Boolean(this._was) === (key === "was")}">${text}</button>`).join("")}</div>${this._was ? `<span>${t.alreadyText}</span>` : ""}</div>` : "";
     return `${this._facts(t, d)}
-      ${this._advice(t, d)}${vents ? `<div class="vents${real ? " real" : ""}">${vents}</div>` : ""}${pick}${d.strategies.length ? `<label class="field way"><span>${t.strategy}</span><select data-pick="strategy:all">${d.strategies.map((key) => `<option value="${key}"${key === d.strategy ? " selected" : ""}>${escape(this._option("strategy", key))}</option>`).join("")}</select>${a && !a.fits ? `<span>${fill(t.unfit, { n: this._deg(d.target) })}</span>` : ""}</label>` : ""}`;
+      ${this._advice(t, d)}${vents ? `<div class="vents${real ? " real" : ""}">${vents}</div>` : ""}${pick}${d.strategies.length ? `<label class="field way"><span>${t.strategy}</span><select data-pick="strategy:all">${d.strategies.map((key) => `<option value="${key}"${key === d.strategy ? " selected" : ""}>${escape(this._option("strategy", key))}</option>`).join("")}</select>${a && !a.fits ? `<span>${fill(t.unfit, { n: this._deg(d.target) })}</span>` : ""}</label>` : ""}${d.layouts?.length ? `<label class="field way"><span>${t.charcoal}</span><select data-pick="charcoal:all">${d.layouts.map((key) => `<option value="${key}"${key === d.charcoal ? " selected" : ""}>${escape(this._option("charcoal", key))}</option>`).join("")}</select></label>` : ""}`;
   }
 
   /** A grill with a thermostat: what it is set to, and what it should be. */
@@ -508,8 +526,14 @@ export class BbqPilotCard extends Base {
       ${m.removed || d.running ? "" : `<div class="line small"><span class="grow">${fill(t.advised, { n: this._deg(m.grill) })}</span>${m.grill === d.target ? "" : `<button data-do="heat:${m.grill}">${fill(t.set, { n: this._deg(m.grill) })}</button>`}</div>`}
       <div class="pair">${big}${deg}</div>${notes.length ? `<div class="small">${notes.map((n) => `<div>${n}</div>`).join("")}</div>` : ""}
       ${m.history?.length > 1 ? this._plot({ label: t.chartMeat, past: m.history, next: m.curve ?? [], aim: m.target, kind: "core", low: true }) : ""}
-      ${d.running && m.history?.length ? `<div class="line">${m.removed ? `<button data-do="mark:${m.place}:removed:off">${t.back}</button>` : `<button class="${m.phase === "remove" ? "main" : ""}" data-do="mark:${m.place}:removed:on">${t.took}</button>${m.wrap_rest || m.wrapped ? `<button data-do="mark:${m.place}:wrapped:${m.wrapped ? "off" : "on"}">${m.wrapped ? t.unwrap : t.wrap}</button>` : ""}`}</div>` : ""}
+      ${d.running && m.history?.length ? `<div class="line">${m.removed ? this._twice(`mark:${m.place}:removed:off`, t.back, t.sureBack) : `${this._twice(`mark:${m.place}:removed:on`, t.took, t.sureTook, m.phase === "remove" ? "main" : "")}${m.wrap_rest || m.wrapped ? this._twice(`mark:${m.place}:wrapped:${m.wrapped ? "off" : "on"}`, m.wrapped ? t.unwrap : t.wrap, m.wrapped ? t.sureUnwrap : t.sureWrap) : ""}`}</div>` : ""}
       ${editing ? this._form(t, d, m) : ""}</article>`;
+  }
+
+  /** A button that has to be tapped twice: a wrong tap would change the cook. */
+  _twice(what, text, again, look = "") {
+    const sure = this._sure === what;
+    return `<button class="${sure ? "sure" : look}" data-do="${what}">${sure ? again : text}</button>`;
   }
 
   _form(t, d, m) {
@@ -539,31 +563,90 @@ export class BbqPilotCard extends Base {
 
   _diary(t, d, open) {
     if (this._config.diary === false || !d.diary.length) return "";
-    const cut = (key) => escape(this._option("meat_1_cut", key)), lang = language(this._hass);
-    return `<details class="full diary"${open ? " open" : ""}><summary>${t.diary}</summary>${d.running ? "" : `<button data-do="resume">${t.resume}</button>`}<div class="pages">${d.diary.map((page) => {
-      const day = new Date(page.begun).toLocaleDateString(lang, { day: "numeric", month: "long", year: "numeric" });
-      const facts = [lasts((new Date(page.ended) - new Date(page.begun)) / 1000), page.average === null ? "" : `${t.average} ${this._deg(page.average)}° (${t.target} ${this._deg(page.target)}°)`, page.in_range === null ? "" : `${page.in_range}% ${t.inRange}`, `${page.moves} ${t.moves}`];
-      const ways = (page.strategies ?? []).map((way) => `${escape(this._option("strategy", way.strategy))}: ${lasts(way.minutes * 60)}${way.in_range === null ? "" : `, ${way.in_range}% ${t.inRange}`}, ${way.moves} ${t.moves}`);
-      return `<div class="page"><b>${page.meats.map((m) => `${cut(m.cut)} ${this._deg(m.highest)}°`).join(", ") || t.grill}</b><div class="small soft">${day}: ${facts.filter(Boolean).join(", ")}${ways.map((way) => `<br>${way}`).join("")}</div></div>`;
-    }).join("")}</div></details>`;
+    return `<details class="full diary"${open ? " open" : ""}><summary>${t.diary}</summary>${d.running ? "" : `<button data-do="resume">${t.resume}</button>`}<div class="pages">${d.diary.map((page) =>
+      `<button class="page" data-do="open:${page.id}"><b>${this._what(t, page)}</b>${page.stars ? ` ${this._stars(t, page.stars)}` : ""}<div class="small soft">${this._sum(t, page)}</div></button>`).join("")}</div></details>`;
   }
 
-  _plot({ label, past, next, aim, band, kind, low, moves = [] }) {
+  _what(t, page) {
+    return page.meats.map((m) => `${escape(this._option("meat_1_cut", m.cut))} ${this._deg(m.highest)}°`).join(", ") || t.grill;
+  }
+
+  _stars(t, count) {
+    return `<span class="stars" role="img" aria-label="${fill(t.star, { n: count })}">${"★".repeat(count)}</span>`;
+  }
+
+  /** A cook in a few words. */
+  _sum(t, page) {
+    const day = new Date(page.begun).toLocaleDateString(language(this._hass), { day: "numeric", month: "long", year: "numeric" });
+    const facts = [lasts((new Date(page.ended) - new Date(page.begun)) / 1000), page.average === null ? "" : `${t.average} ${this._deg(page.average)}° (${t.target} ${this._deg(page.target)}°)`, page.in_range === null ? "" : `${page.in_range}% ${t.inRange}`, `${page.moves} ${t.moves}`];
+    const ways = (page.strategies ?? []).map((way) => `${escape(this._option("strategy", way.strategy))}: ${lasts(way.minutes * 60)}${way.in_range === null ? "" : `, ${way.in_range}% ${t.inRange}`}, ${way.moves} ${t.moves}`);
+    return `${day}: ${facts.filter(Boolean).join(", ")}${ways.map((way) => `<br>${way}`).join("")}`;
+  }
+
+  /** A cook of the diary, drawn as when it was going on. */
+  _past(t, d, page) {
+    const story = this._story, fact = (label, value) => `<div class="fact">${label}<b>${value}</b></div>`;
+    const facts = `<div class="big">${fact(t.ended, lasts((new Date(page.ended) - new Date(page.begun)) / 1000))}${page.average === null ? "" : fact(`${t.grill}, ${t.average}`, `${this._deg(page.average)}°`)}${page.in_range === null ? "" : fact(t.inRange, `${page.in_range}%`)}${page.outside === undefined ? "" : fact(t.outside, `${this._deg(page.outside)}°`)}</div>`;
+    let left = "", list = "", right = "";
+    if (story === "loading") left = `<p class="soft">${t.loading}</p>`;
+    else if (!story?.air) left = `<p class="soft">${story === "gone" ? t.noLog : escape(story ?? "")}</p>`;
+    else {
+      const lids = story.marks.filter(([, kind]) => kind === "lid").map(([time]) => time), moves = settled(story.vents).slice(1).filter(([, , was]) => !was).map(([time]) => time);
+      const sign = (path, text) => `<span><svg viewBox="0 0 8 8" aria-hidden="true">${path}</svg>${text}</span>`;
+      if (story.air.length > 1) left = `<div>${this._plot({ label: t.chartGrillDone, past: story.air, next: [], aim: story.aims.at(-1)[1], aims: story.aims, band: story.band, kind: "pit", moves, lids })}<div class="signs small soft">${moves.length ? sign('<path class="moved" d="M4 1l4 6h-8z"/>', t.movedSign) : ""}${lids.length ? sign('<rect class="opened" x="1" y="1" width="6" height="6"/>', t.lidSign) : ""}</div></div>`;
+      list = `<h3>${t.events}</h3><ol class="log">${this._events(t, d, story).map(([time, text]) => `<li><time>${this._time(time)}</time><span>${text}</span></li>`).join("")}</ol>`;
+      right = story.meats.map((m) => `<article class="meat"><div><h3>${escape(this._option("meat_1_cut", m.cut))}</h3><div class="small soft">${fill(t.onGrill, { t: lasts((m.removed ?? m.history.at(-1)[0]) - m.history[0][0]), n: this._deg(m.highest) })}, ${t.target} ${this._deg(m.target)}°, ${m.size} mm</div></div>${
+        m.history.length > 1 ? this._plot({ label: t.chartMeatDone, past: m.history, next: [], aim: m.target, kind: "core", low: true, lines: [m.wrapped, m.removed].filter(Boolean) }) : ""}</article>`).join("");
+    }
+    const stars = page.stars ?? 0, said = this._noted === page.id ? ` <b role="status">${t.kept}</b>` : "";
+    return `<div class="head all"><div><h2>${this._what(t, page)}</h2><div class="soft">${this._sum(t, page)}</div></div><button data-do="shut">${t.backTo}</button></div>${this._error ? `<p class="err full" role="alert">${escape(this._error)}</p>` : ""}
+      <div class="left"><div class="col"><section>${facts}${left}</section></div>${list ? `<div class="col"><section class="last">${list}</section></div>` : ""}</div>
+      <div class="col"><section>${right}<div class="field"><span>${t.how}</span><div class="rate">${[1, 2, 3, 4, 5].map((n) => `<button data-do="star:${n}" aria-label="${fill(t.star, { n })}" aria-pressed="${n === stars}">${n <= stars ? "★" : "☆"}</button>`).join("")}</div></div>
+      <label class="field"><span>${t.note}${said}</span><textarea data-note="1" maxlength="1000" placeholder="${t.noteHint}">${escape(this._note ?? page.note ?? "")}</textarea></label><button data-do="note">${t.save}</button>${this._twice("erase", t.erase, t.sureErase)}</section></div>`;
+  }
+
+  /** What was done, in order, in words. */
+  _events(t, d, story) {
+    const names = d.controls ?? ["bottom", "top"], result = [], said = { lid: "lidOpened", wrap: "wrapAt", unwrap: "unwrapAt", remove: "removeAt", back: "backAt" };
+    settled(story.aims).slice(1).forEach(([time, value]) => result.push([time, fill(t.aimTo, { n: this._deg(value) })]));
+    let before = story.vents[0][1];
+    for (const [time, now, was] of settled(story.vents).slice(1)) {
+      names.forEach((which, i) => {
+        if (now[i] === before[i]) return;
+        const label = which === "setpoint" ? t.setpoint : which.startsWith("burner_") ? fill(t.burner, { n: which.split("_")[1] }) : t[which];
+        const name = (value) => (which === "setpoint" ? `${this._deg(value)}°` : escape(this._position(which, value)[1]));
+        result.push([time, fill(was ? t.wasAt : t.setTo, { which: label, to: was ? name(now[i]) : `${name(before[i])} → ${name(now[i])}` })]);
+      });
+      before = now;
+    }
+    for (const [time, kind, place] of story.marks) {
+      const meat = story.meats.find((m) => m.place === place), core = meat?.history.filter((p) => p[0] <= time).at(-1);
+      const text = fill(t[said[kind]], { at: core ? fill(t.atCore, { n: this._deg(core[1]) }) : "" });
+      result.push([time, meat ? `${escape(this._option("meat_1_cut", meat.cut))}: ${text}` : text]);
+    }
+    return result.sort((a, b) => a[0] - b[0]);
+  }
+
+  _plot({ label, past, next, aim, band, kind, low, moves = [], aims, lids = [], lines = [] }) {
     const width = Math.max(240, Math.round(this._plotWidth(low))), height = low ? 130 : this._width >= 1100 ? 200 : this._width >= 760 ? 220 : 180;
     const left = 34, right = 10, top = 10, bottom = 22, last = past.at(-1), all = [...past, ...next];
     const from = past[0][0], to = Math.max(all.at(-1)[0], from + 600);
-    const y = axis([...all.map((p) => p[1]), aim - (band ?? 0), aim + (band ?? 0)].map((v) => (this._fahrenheit ? v * 1.8 + 32 : v)));
+    const y = axis([...all.map((p) => p[1]), ...(aims ?? [[0, aim]]).flatMap(([, v]) => [v - (band ?? 0), v + (band ?? 0)])].map((v) => (this._fahrenheit ? v * 1.8 + 32 : v)));
     const X = (time) => left + ((time - from) / (to - from)) * (width - left - right), raw = (v) => top + ((y.to - v) / (y.to - y.from)) * (height - top - bottom), Y = (v) => raw(this._fahrenheit ? v * 1.8 + 32 : v);
     const path = (line) => line.map(([time, v], i) => `${i ? "L" : "M"}${X(time).toFixed(1)} ${Y(v).toFixed(1)}`).join("");
     const id = this._plots.push({ all, X, Y, last: last[0], width }) - 1;
+    // The target may have been changed on the way
+    const steps = settled(aims ?? [[from, aim]]).filter(([time], i, all) => i === all.length - 1 || all[i + 1][0] > from);
+    const spans = steps.map(([time, v], i) => [i ? +X(time).toFixed(1) : left, i < steps.length - 1 ? +X(Math.min(to, steps[i + 1][0])).toFixed(1) : width - right, v]);
     const marks = hours(from, to, width < 420 ? 4 : 7).filter((time) => X(time) > left + 14 && X(time) < width - 24);
     return `<div class="plot${low ? " low" : ""}" data-plot="${id}"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${label}">
-      ${band ? `<rect class="zone" x="${left}" width="${width - left - right}" y="${Y(aim + band).toFixed(1)}" height="${(Y(aim - band) - Y(aim + band)).toFixed(1)}"/>` : ""}
+      ${band ? spans.map(([a, b, v]) => `<rect class="zone" x="${a}" width="${(b - a).toFixed(1)}" y="${Y(v + band).toFixed(1)}" height="${(Y(v - band) - Y(v + band)).toFixed(1)}"/>`).join("") : ""}
       ${y.steps.map((v) => `<line class="rule" x1="${left}" x2="${width - right}" y1="${raw(v)}" y2="${raw(v)}"/><text x="${left - 6}" y="${raw(v) + 4}" text-anchor="end">${v}°</text>`).join("")}
       ${marks.map((time) => `<text x="${X(time).toFixed(1)}" y="${height - 5}" text-anchor="middle">${this._time(time)}</text>`).join("")}
-      <line class="aim" x1="${left}" x2="${width - right}" y1="${Y(aim)}" y2="${Y(aim)}"/>
+      ${spans.map(([a, b, v]) => `<line class="aim" x1="${a}" x2="${b}" y1="${Y(v)}" y2="${Y(v)}"/>`).join("")}
+      ${lines.map((time) => `<line class="event" x1="${X(time).toFixed(1)}" x2="${X(time).toFixed(1)}" y1="${top}" y2="${height - bottom}"/>`).join("")}
       ${next.length ? `<line class="now" x1="${X(last[0])}" x2="${X(last[0])}" y1="${top}" y2="${height - bottom}"/>` : ""}
-      ${moves.filter((time) => time >= from).map((time) => `<path class="moved" d="M${X(time).toFixed(1)} ${height - bottom - 6}l4 6h-8z"/>`).join("")}
+      ${moves.filter((time) => time >= from).map((time) => `<path class="moved" d="M${X(time).toFixed(1)} ${height - bottom - 6}l4 6h-8z"/>`).join("")}${lids.map((time) => `<rect class="opened" x="${(X(time) - 3).toFixed(1)}" y="${top}" width="6" height="6"/>`).join("")}
       <path class="past ${kind}" d="${path(past)}"/>${next.length ? `<path class="next ${kind}" d="${path([last, ...next.filter((p) => p[0] > last[0])])}"/>` : ""}
       <circle class="dot ${kind}" cx="${X(last[0])}" cy="${Y(last[1])}" r="5"/></svg></div>`;
   }
@@ -604,18 +687,30 @@ export class BbqPilotCard extends Base {
     const button = event.composedPath().find((el) => el?.dataset?.do);
     if (!button) return;
     const [what, ...rest] = button.dataset.do.split(":"), d = this._data;
-    if (what !== "end") this._sure = false;
+    if (["end", "mark", "erase"].includes(what)) {
+      const again = this._sure === button.dataset.do;
+      this._sure = again ? undefined : button.dataset.do;
+      clearTimeout(this._unsure);
+      if (!again) {
+        this._unsure = setTimeout(() => ((this._sure = undefined), this._draw()), 5000);
+        this._draw();
+        return;
+      }
+    } else this._sure = undefined;
     this._refused = undefined;
     if (what === "start") this._call("switch", "turn_on", "cook");
-    else if (what === "end") {
-      if (this._sure) this._call("switch", "turn_off", "cook");
-      this._sure = !this._sure;
-      clearTimeout(this._unsure);
-      this._unsure = setTimeout(() => ((this._sure = false), this._draw()), 5000);
-    } else if (what === "followed") this._call("button", "press", "followed");
-    else if (what === "vent") this._vent = this._vent === rest[0] ? undefined : rest[0];
+    else if (what === "end") this._call("switch", "turn_off", "cook");
+    else if (what === "followed") this._call("button", "press", "followed");
+    else if (what === "vent") {
+      this._vent = this._vent === rest[0] ? undefined : rest[0];
+      this._was = false;
+    } else if (what === "when") this._was = rest[0] === "was";
     else if (what === "move") {
-      this._call("select", "select_option", rest[0].startsWith("burner_") ? rest[0] : `${rest[0]}_vent`, { option: rest[1] });
+      if (this._was) {
+        const i = (d.controls ?? ["bottom", "top"]).indexOf(rest[0]);
+        this._ws("correct", { control: rest[0], value: d.positions[i].find((value) => this._position(rest[0], value)[0] === rest[1]) });
+      } else this._call("select", "select_option", rest[0].startsWith("burner_") ? rest[0] : `${rest[0]}_vent`, { option: rest[1] });
+      this._was = false;
       this._vent = undefined;
     } else if (what === "step") this._step(rest[0], +rest[1]);
     else if (what === "heat") this._send("target", (d.target = +rest[0]));
@@ -630,6 +725,52 @@ export class BbqPilotCard extends Base {
       this._call("select", "select_option", `${rest[0]}_cut`, { option: "none" });
     } else if (what === "mark") this._call("switch", `turn_${rest[2]}`, `${rest[0]}_${rest[1]}`);
     else if (what === "resume") this._resume(d);
+    else if (what === "open") this._look(rest[0]);
+    else if (what === "shut") this._opened = this._story = this._note = undefined;
+    else if (what === "star") this._write(d, +rest[0]);
+    else if (what === "note") this._write(d);
+    else if (what === "erase") {
+      this._ws("erase", { cook: this._opened });
+      this._opened = this._story = this._note = undefined;
+    }
+    this._draw();
+  }
+
+  /** A command of the integration. Says whether it worked. */
+  async _ws(what, data) {
+    this._error = undefined;
+    try {
+      return (await this._hass.callWS({ type: `${DOMAIN}/${what}`, ...data, ...(this._config.entry ? { entry_id: this._config.entry } : {}) })) ?? true;
+    } catch (error) {
+      this._error = fill(this._t.failed, { e: error?.message ?? error });
+      this._draw();
+      return false;
+    }
+  }
+
+  /** Open a cook of the diary. */
+  async _look(cook) {
+    this._opened = cook;
+    this._story = "loading";
+    this._note = undefined;
+    let story;
+    try {
+      story = await this._hass.callWS({ type: `${DOMAIN}/cook`, cook, ...(this._config.entry ? { entry_id: this._config.entry } : {}) });
+    } catch (error) {
+      story = error?.code === "not_found" ? "gone" : fill(this._t.failed, { e: error?.message ?? error });
+    }
+    if (this._opened !== cook) return;
+    this._story = story;
+    this._draw();
+  }
+
+  /** Keep the notes and the stars. The same star again takes them away. */
+  async _write(d, star) {
+    const page = d.diary.find((cook) => cook.id === this._opened), now = page.stars ?? 0;
+    const note = this._note ?? page.note ?? "", stars = star === undefined ? now : star === now ? 0 : star;
+    if (!(await this._ws("note", { cook: page.id, note, stars }))) return;
+    this._noted = page.id;
+    setTimeout(() => ((this._noted = undefined), this._draw()), 4000);
     this._draw();
   }
 
@@ -689,6 +830,7 @@ export class BbqPilotCard extends Base {
       if (this._adding) this._editing = name;
       this._adding = false;
     } else if (what === "strategy") this._call("select", "select_option", "strategy", { option: select.value });
+    else if (what === "charcoal") this._call("select", "select_option", "charcoal", { option: select.value });
     else if (what === "probe") this._call("select", "select_option", `${name}_job`, { option: select.value });
     select.blur();
   }

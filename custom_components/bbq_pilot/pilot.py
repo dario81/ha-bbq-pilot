@@ -43,8 +43,10 @@ from .engine.controls import LEAST, MOST, TURNS
 from .engine.cuts import CUTS, Cut
 from .engine.pit import (
     BURNERS,
+    CHARCOAL,
     GRILLS,
     NOTHING,
+    PILE,
     STRATEGIES,
     THERMOSTAT,
     USUAL,
@@ -54,6 +56,7 @@ from .engine.pit import (
     carry_on,
 )
 from .engine.session import OFF, PIT, Event, Joint, Session
+from .engine.story import Story, story
 from .notifications import async_notify
 from .own_cuts import name_error, own_cuts, save_cut
 
@@ -112,6 +115,7 @@ class Pilot:
             (DEFAULT_TARGET,) if self.grill.control == THERMOSTAT else tuple(1.0 for _ in self.controls)
         )
         self.strategy = USUAL
+        self.charcoal = PILE
         self.jobs: dict[str, str] = {}
         self.meats: dict[str, dict[str, Any]] = {}
         self.learnt: tuple[float, float] | None = None
@@ -134,6 +138,7 @@ class Pilot:
         if len(vents := data.get("vents", ())) == len(self.controls):
             self.vents = tuple(vents)
         self.strategy = data["strategy"] if data.get("strategy") in STRATEGIES else USUAL
+        self.charcoal = data["charcoal"] if data.get("charcoal") in CHARCOAL else PILE
         self.learnt = tuple(data["learnt"]) if data.get("learnt") else None
         self.meats = {key: meat for key, meat in data.get("meats", {}).items() if key in self.places}
         # At first: one for the grill, and the others each in its own meat
@@ -166,6 +171,7 @@ class Pilot:
             "target": self.target,
             "vents": list(self.vents),
             "strategy": self.strategy,
+            "charcoal": self.charcoal,
             "jobs": dict(self.jobs),
             "meats": {key: dict(meat) for key, meat in self.meats.items()},
             "learnt": list(self.learnt) if self.learnt else None,
@@ -392,6 +398,8 @@ class Pilot:
                 self.entry.options.get(CONF_BAND, DEFAULT_BAND),
                 self.strategy,
             )
+            if self.charcoal != PILE:
+                self.session.charcoal(now, self.charcoal)
             for place in self.meats:
                 self._put(now, place)
             self._share_jobs(now)
@@ -463,6 +471,7 @@ class Pilot:
             else None,
             "moves": len(moves),
             "strategies": self._strategies(session, now, reached) if self.grill.control == VENTS else [],
+            "charcoal": session.pit.charcoal if self.grill.control == VENTS else None,
             "outside": session.pit.outside,
             "meats": [
                 {
@@ -507,8 +516,38 @@ class Pilot:
                 self.session.aim(self._now(), target)
             await self._done()
 
-    async def async_move(self, **moved: float) -> None:
-        """Vents, knobs or thermostat were moved by who cooks."""
+    async def async_story(self, cook: str) -> Story | None:
+        """What happened in a cook of the diary, to show it again."""
+        if not (log := await self.async_log(cook)):
+            return None
+        return await self.hass.async_add_executor_job(story, log)
+
+    async def async_note(self, cook: str, note: str, stars: int) -> bool:
+        """Write down how a cook of the diary turned out."""
+        async with self._lock:
+            if not (page := next((page for page in self.diary if page["id"] == cook), None)):
+                return False
+            page |= {"note": note.strip(), "stars": stars}
+            await self._diary.async_save({"cooks": self.diary})
+        self.tell()
+        return True
+
+    async def async_erase(self, cook: str) -> bool:
+        """Take a cook out of the diary, with all its readings."""
+        async with self._lock:
+            if not any(page["id"] == cook for page in self.diary):
+                return False
+            self.diary = [page for page in self.diary if page["id"] != cook]
+            await self._diary.async_save({"cooks": self.diary})
+            await _store(self.hass, self.entry.entry_id, cook).async_remove()
+        self.tell()
+        return True
+
+    async def async_move(self, *, already: bool = False, **moved: float) -> None:
+        """Vents, knobs or thermostat were moved by who cooks.
+
+        `already` is when they were there before: only the note of it was wrong.
+        """
         async with self._lock:
             # Only positions that the grill knows
             def known(control: str, now: float) -> float:
@@ -522,7 +561,7 @@ class Pilot:
                 known(control, now) for control, now in zip(self.controls, self.vents, strict=True)
             )
             if self.session:
-                self.session.vents(self._now(), *self.vents)
+                (self.session.correct if already else self.session.vents)(self._now(), *self.vents)
             await self._done()
 
     async def async_strategy(self, strategy: str) -> None:
@@ -532,6 +571,15 @@ class Pilot:
                 self.strategy = strategy
                 if self.session:
                     self.session.strategy(self._now(), strategy)
+            await self._done()
+
+    async def async_lay(self, charcoal: str) -> None:
+        """Say how the charcoal is laid, also in the middle of a cook."""
+        async with self._lock:
+            if charcoal != self.charcoal:
+                self.charcoal = charcoal
+                if self.session:
+                    self.session.charcoal(self._now(), charcoal)
             await self._done()
 
     async def async_follow(self) -> None:

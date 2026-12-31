@@ -19,7 +19,7 @@ from homeassistant.loader import async_get_integration
 
 from .const import DOMAIN
 from .engine.cuts import CUTS
-from .engine.pit import STRATEGIES, VENTS
+from .engine.pit import CHARCOAL, STRATEGIES, VENTS
 from .engine.session import PIT, Joint
 from .own_cuts import LONGEST, own_cuts
 from .pilot import Pilot
@@ -27,7 +27,8 @@ from .pilot import Pilot
 FILE = "bbq-pilot-card.js"
 URL = f"/{DOMAIN}/{FILE}"
 POINTS = 160  # Of every line: more can't be seen
-PAGES = 20  # Of the diary
+PAGES = 40  # Of the diary
+NOTE = 1000  # Letters in a note
 
 
 async def async_register_card(hass: HomeAssistant) -> None:
@@ -37,7 +38,8 @@ async def async_register_card(hass: HomeAssistant) -> None:
     version = (await async_get_integration(hass, DOMAIN)).version
     add_extra_js_url(hass, f"{URL}?v={version}")
     websocket_api.async_register_command(hass, _subscribe)
-    websocket_api.async_register_command(hass, _keep)
+    for command in (_keep, _correct, _cook, _note, _erase):
+        websocket_api.async_register_command(hass, command)
 
 
 def thin(line: Sequence[tuple[float, float]], points: int = POINTS) -> list[list[float]]:
@@ -123,6 +125,8 @@ def snapshot(pilot: Pilot) -> dict[str, Any]:
         "vents": list(pilot.vents),
         "strategy": pilot.strategy,
         "strategies": list(STRATEGIES) if pilot.grill.control == VENTS else [],
+        "charcoal": pilot.charcoal,
+        "layouts": list(CHARCOAL) if pilot.grill.control == VENTS else [],
         "positions": [list(pilot.positions(control)) for control in pilot.controls],
         "temperature": pilot.temperature(PIT),
         "places": pilot.places,
@@ -196,6 +200,102 @@ async def _keep(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
             connection.send_error(msg["id"], error.translation_key or "failed", str(error))
         else:
             connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/correct",
+        vol.Optional("entry_id"): str,
+        vol.Required("control"): str,
+        vol.Required("value"): vol.All(vol.Coerce(float), vol.Range(0, 1)),
+    }
+)
+@websocket_api.async_response
+async def _correct(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """A vent or a knob already was in this position."""
+    if pilot := _pilot(hass, connection, msg):
+        await pilot.async_move(already=True, **{msg["control"]: msg["value"]})
+        connection.send_result(msg["id"])
+
+
+def _done(connection: websocket_api.ActiveConnection, msg: dict[str, Any], result: Any) -> None:
+    """Answer about a cook of the diary, if it is there."""
+    if result:
+        connection.send_result(msg["id"], None if result is True else result)
+    else:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "There is no such cook")
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/cook",
+        vol.Optional("entry_id"): str,
+        vol.Required("cook"): str,
+    }
+)
+@websocket_api.async_response
+async def _cook(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Send a cook of the diary, to look at it again."""
+    if not (pilot := _pilot(hass, connection, msg)):
+        return
+    told = await pilot.async_story(msg["cook"])
+    result = told and {
+        "begun": told.begun,
+        "band": told.band,
+        "air": thin(told.air, POINTS * 2),
+        "aims": told.aims,
+        "vents": told.vents,
+        "marks": told.marks,
+        "meats": [
+            {
+                "place": place,
+                "cut": joint.cut.key,
+                "target": joint.target,
+                "size": joint.size or joint.cut.size,
+                "wrapped": joint.wrapped,
+                "removed": joint.removed,
+                "highest": max(value for _, value in joint.core),
+                "history": thin(joint.core, POINTS * 2),
+            }
+            for place, joint in told.joints.items()
+            if joint.core
+        ],
+    }
+    _done(connection, msg, result)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/note",
+        vol.Optional("entry_id"): str,
+        vol.Required("cook"): str,
+        vol.Required("note"): vol.All(str, vol.Length(max=NOTE)),
+        vol.Required("stars"): vol.All(int, vol.Range(0, 5)),
+    }
+)
+@websocket_api.async_response
+async def _note(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Write down how a cook turned out."""
+    if pilot := _pilot(hass, connection, msg):
+        _done(connection, msg, await pilot.async_note(msg["cook"], msg["note"], msg["stars"]))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/erase",
+        vol.Optional("entry_id"): str,
+        vol.Required("cook"): str,
+    }
+)
+@websocket_api.async_response
+async def _erase(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Delete a cook of the diary."""
+    if pilot := _pilot(hass, connection, msg):
+        _done(connection, msg, await pilot.async_erase(msg["cook"]))
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe", vol.Optional("entry_id"): str})

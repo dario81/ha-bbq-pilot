@@ -307,6 +307,47 @@ async def test_card(hass, grill, freezer, hass_ws_client) -> None:
     assert not (await client.receive_json())["success"]
 
 
+async def test_past_cooks(hass, grill, freezer, hass_ws_client) -> None:
+    """A cook of the diary can be looked at again, judged and deleted."""
+    pilot = grill.runtime_data
+    await choose(hass, grill, "charcoal", "snake")
+    await choose(hass, grill, "cut", "picanha", "meat_1")
+    await do(hass, "switch", "turn_on", entity(hass, grill, "cook"))
+    assert pilot.session.pit.charcoal == "snake"
+    for minute in range(20):
+        show(hass, PROBES[0], 100 + minute)
+        show(hass, PROBES[1], 10 + minute)
+        await tick(hass, freezer, 60)
+    client = await hass_ws_client(hass)
+
+    async def ask(what: str, **data):
+        await client.send_json_auto_id({"type": f"{DOMAIN}/{what}", **data})
+        return await client.receive_json()
+
+    # The vent was already there: it isn't a move
+    assert (await ask("correct", control="bottom", value=0.25))["success"]
+    assert pilot.vents[0] == pilot.session.pit.vents.bottom == 0.25
+    assert pilot.session.pit.moved is None
+    await do(hass, "switch", "turn_off", entity(hass, grill, "cook"))
+    (page,) = pilot.diary
+    assert (page["charcoal"], page["moves"]) == ("snake", 0)
+
+    told = (await ask("cook", cook=page["id"]))["result"]
+    assert told["air"][-1][1] == 119
+    assert told["vents"][-1][1:] == [[0.25, pilot.vents[1]], True]
+    assert (told["meats"][0]["cut"], told["meats"][0]["highest"]) == ("picanha", 29)
+    assert (await ask("note", cook=page["id"], note=" Good ", stars=4))["success"]
+    assert (pilot.diary[0]["note"], pilot.diary[0]["stars"]) == ("Good", 4)
+    assert not (await ask("note", cook=page["id"], note="", stars=6))["success"]
+    assert "Good" not in json.dumps(await async_get_config_entry_diagnostics(hass, grill))
+
+    for what, more in (("cook", {}), ("note", {"note": "", "stars": 0}), ("erase", {})):
+        assert (await ask(what, cook="no", **more))["error"]["code"] == "not_found"
+    assert (await ask("erase", cook=page["id"]))["success"]
+    assert pilot.diary == []
+    assert await pilot.async_log(page["id"]) is None
+
+
 async def test_diagnostics(hass, grill) -> None:
     """Neither the names of the probes nor the phones are in it."""
     await choose(hass, grill, "cut", "brisket", "meat_1")

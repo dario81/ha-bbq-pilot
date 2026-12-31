@@ -197,6 +197,10 @@ def _times(a: _Matrix, b: _Matrix) -> _Matrix:
     ]
 
 
+# How the charcoal is laid: all together, or in a line that burns from one end
+PILE, SNAKE = "pile", "snake"
+CHARCOAL = (PILE, SNAKE)
+
 TEMPERATURE, FIRE, STRENGTH, DRIFT = range(4)
 
 
@@ -210,6 +214,7 @@ class Pit:
     # Strength found in the cooks before, and how far off it can be
     learnt: tuple[float, float] | None = None
     strategy: str = USUAL
+    charcoal: str = PILE  # How it is laid
     time: float | None = None
     begun: float = 0.0
     aim: float = 0.0  # The temperature that is wanted
@@ -221,6 +226,7 @@ class Pit:
     warmth: float = 0.0  # Temperature at that moment
     # What the grill could reach with everything open, every five minutes
     best: list[tuple[float, float]] = field(default_factory=list)
+    path: list[tuple[float, float]] = field(default_factory=list)  # The temperature, as often
     lowest: float = 0.0  # Temperature reached with the lid open
     recent: list[tuple[float, float]] = field(default_factory=list)  # Readings
     closed: float | None = None  # When it was closed again
@@ -235,7 +241,7 @@ class Pit:
         start = temperature - self.outside
         self.time = self.begun = time
         self.lid = self.starving = None
-        self.best = []
+        self.best, self.path = [], []
         self.recent = [(time, temperature)]
         self.values = [temperature, max(start, 0.0), strength, 0.0]
         widths = (3.0, 40.0, sure, 20.0)
@@ -285,6 +291,34 @@ class Pit:
             self.moved = time
             self.warmth = self.values[TEMPERATURE] if self.values else 0.0
 
+    def correct(self, vents: Setting) -> None:
+        """The vents weren't where they were thought to be: nothing was moved.
+
+        The fire doesn't change. What does is how much of it is due to the vents.
+        """
+        if vents == self.vents:
+            return
+        before, self.vents = self.vents, vents
+        if self.time is None:
+            return
+        level = self.values[STRENGTH] * self.heat(before) + self.values[DRIFT]
+        # How well this explains the same fire, and which value is the least sure
+        weights = (self.heat(vents), 1.0)
+        wrong = level - self.values[STRENGTH] * weights[0] - self.values[DRIFT]
+        column = [
+            sum(
+                self.spread[row][index] * weight
+                for index, weight in zip((STRENGTH, DRIFT), weights, strict=True)
+            )
+            for row in (STRENGTH, DRIFT)
+        ]
+        total = sum(value * weight for value, weight in zip(column, weights, strict=True))
+        for index, value in zip((STRENGTH, DRIFT), column, strict=True):
+            self.values[index] += value / total * wrong
+        # What was learnt with the wrong position is worth less
+        self.spread[DRIFT][DRIFT] += 100.0
+        self.best, self.starving = [], None
+
     def shift(self, step: float) -> None:
         """Other probes are used from now on, that read higher or lower."""
         if self.time is None:
@@ -294,6 +328,7 @@ class Pit:
         self.warmth += step
         self.lowest += step
         self.best = [(when, value + step) for when, value in self.best]
+        self.path = [(when, value + step) for when, value in self.path]
         self.recent = [(when, value + step) for when, value in self.recent]
 
     def read(self, time: float, temperature: float) -> None:
@@ -365,6 +400,7 @@ class Pit:
             self.starving = time
         if not self.best or time - self.best[-1][0] >= 300:
             self.best = [*self.best[-11:], (time, self.settles(Vents(1.0, 1.0)))]
+            self.path = [*self.path[-3:], (time, self.values[TEMPERATURE])]
 
     @property
     def regulate(self) -> str:
@@ -395,12 +431,18 @@ class Pit:
         recent = self.closed is not None and self.time is not None and self.time - self.closed < 2400
         if not known or recent or not self.aim:
             return False
-        most = self.widest
+        if len(self.path) > 2 and now > self.path[-3][1] + 1.5:
+            return False  # A fire that is dying doesn't warm it up
+        snake = self.charcoal == SNAKE
+        # A snake that gets cold needs air first, from both vents
+        most = Vents(1.0, 1.0) if snake else self.widest
         air = airflow(self.grill, self.vents) / airflow(self.grill, most)
         ahead = self.ahead(HORIZON)[-1]
         # Almost everything is open, and it isn't enough
         stuck = air > 0.85 and max(now, ahead) < self.aim - 4 and ahead < now + 3
         weakens = self.weakens()
+        if snake:
+            return stuck  # It burns a little at a time, for hours: slow changes tell nothing
         # More air was given, and it goes on cooling down
         useless = (
             self.opened

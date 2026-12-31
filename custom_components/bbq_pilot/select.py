@@ -9,7 +9,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import NONE
 from .engine.cuts import CUTS
-from .engine.pit import BURNERS, STRATEGIES, VENTS
+from .engine.pit import BURNERS, CHARCOAL, STRATEGIES, VENTS
 from .engine.session import OFF, PIT
 from .entity import PilotEntity
 from .own_cuts import own_cuts
@@ -27,7 +27,11 @@ async def async_setup_entry(
     async_add_entities(
         [
             *(VentSelect(pilot, which) for which in pilot.controls if pilot.grill.control == VENTS),
-            *([StrategySelect(pilot, "strategy")] if pilot.grill.control == VENTS else []),
+            *(
+                [StrategySelect(pilot, "strategy"), CharcoalSelect(pilot, "charcoal")]
+                if pilot.grill.control == VENTS
+                else []
+            ),
             *(BurnerSelect(pilot, which) for which in pilot.controls if pilot.grill.control == BURNERS),
             *(ProbeSelect(pilot, probe) for probe in pilot.probes),
             *(CutSelect(pilot, "cut", place) for place in pilot.places),
@@ -80,6 +84,21 @@ class StrategySelect(PilotEntity, SelectEntity):
     async def async_select_option(self, option: str) -> None:
         """Another way was chosen."""
         await self.pilot.async_strategy(option)
+
+
+class CharcoalSelect(PilotEntity, SelectEntity):
+    """How the charcoal is laid."""
+
+    _attr_options = list(CHARCOAL)
+
+    @property
+    def current_option(self) -> str | None:
+        """How it is now."""
+        return self.pilot.charcoal
+
+    async def async_select_option(self, option: str) -> None:
+        """It is laid in another way."""
+        await self.pilot.async_lay(option)
 
 
 class ProbeSelect(PilotEntity, SelectEntity):

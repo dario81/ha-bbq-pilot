@@ -27,7 +27,7 @@ presente in Home Assistant.
 - **88 tagli pronti**: low & slow, hot & fast, arrosti e griglia. [Elenco completo](docs/it/tagli.md)
 - **I tuoi tagli**: salva dalla scheda temperature e misure con il nome che vuoi. [Come si fa](docs/it/tagli.md#i-tuoi-tagli)
 - **Avvisi sul telefono**, con i pulsanti per rispondere.
-- **Diario** delle cotture passate.
+- **Diario** delle cotture passate, da riaprire con grafici, cronologia, voto e note.
 - **Scheda** per telefono e tablet, in italiano e in inglese, in °C o °F.
 
 BBQ Pilot consiglia soltanto: **non muove le prese d'aria e non comanda il BBQ**.

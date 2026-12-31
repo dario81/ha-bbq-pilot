@@ -45,6 +45,9 @@
       },
       "burner": {
         "default": "mdi:gas-burner"
+      },
+      "charcoal": {
+        "default": "mdi:campfire"
       }
     },
     "sensor": {

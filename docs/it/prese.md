@@ -35,6 +35,17 @@ Nelle automazioni si usa `select.bbq_strategia_delle_prese`, con i valori `botto
 
 <br clear="right">
 
+### Se la posizione segnata era sbagliata
+
+Tocca la presa, scegli **Era già così** e poi la posizione vera. BBQ Pilot la corregge senza contarla come un movimento:
+altrimenti si aspetterebbe un cambio di temperatura che non arriva.
+
+### Carbone a snake
+
+Nello snake i bricchetti sono in fila e bruciano poco alla volta, per molte ore. Scegli **Snake, in fila** alla voce
+**Carbone**: i piccoli cali lenti non vengono presi per carbone che finisce. Se il BBQ si raffredda, prima ti viene
+consigliato di aprire le prese; l'avviso del carbone arriva solo se sono già quasi tutte aperte e non basta.
+
 ### Che cosa dicono le guide
 
 Le guide Weber non sono tutte uguali: per il
