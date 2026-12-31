@@ -426,6 +426,7 @@ class Session:
             joint.wrapped,
             joint.found.meat if joint.found else None,
             joint.cut.shape,
+            joint.cut.kind,
         )
 
     def _judge(self, time: float, key: str, joint: Joint) -> None:
