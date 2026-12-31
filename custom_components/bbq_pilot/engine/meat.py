@@ -2,13 +2,15 @@
 
 The meat is flat, a roll or a ball, divided into shells. Heat enters from the surface, travels
 towards the core, and part of it is spent drying the surface: that is what makes
-long cooks stall. Four numbers describe a piece of meat, and are found by
+long cooks stall. Five numbers describe a piece of meat, and are found by
 comparing the model with the readings since the start of the cook:
 
 - rate: how fast heat travels through it (it depends mostly on the size)
 - biot: how easily heat enters from the outside
 - wet: how much the drying surface cools it
 - water: how long the drying goes on
+- depth: how far from the core the probe is. A probe that isn't in the middle
+  heats up sooner, but the piece as a whole still takes its time
 
 Before the readings can tell, the numbers stay close to what is usual for the cut.
 """
@@ -19,15 +21,14 @@ from bisect import bisect_right
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from math import exp, isfinite, log, sqrt
+from statistics import median
 
 SHELLS = 8
 DIFFUSIVITY = 1.35e-7  # m²/s, of meat
 CONDUCTIVITY = 0.45  # W/(m K), of meat
-SURFACE = 20.0  # W/(m² K), from the air of a closed grill to the meat
-USUAL_WET = 1.8
-USUAL_WATER = 100.0
-WRAPPED = 0.08  # What is left of the drying in foil or butcher paper
+WRAPPED = 0.02  # What is left of the drying in foil or butcher paper
 ROOM = 22.0
+LONGEST = 30 * 3600
 
 _EDGES = [index / SHELLS for index in range(SHELLS + 1)]
 # For each shape
@@ -42,6 +43,23 @@ type Reading = tuple[float, float]
 
 
 @dataclass(frozen=True, slots=True)
+class Usual:
+    """What to expect from a kind of meat, whatever its size.
+
+    See docs/en/times.md for where the numbers come from.
+    """
+
+    surface: float = 20.0  # W/(m² K), from the grill to the meat
+    wet: float = 1.5
+    water: float = 100.0
+
+
+USUAL = Usual()
+_DEPTH = 0.1  # Few probes are exactly in the middle
+_DEEPEST = 0.7
+
+
+@dataclass(frozen=True, slots=True)
 class Meat:
     """The numbers that describe a piece of meat."""
 
@@ -52,27 +70,37 @@ class Meat:
     # have heated the whole piece
     water: float
     shape: int = 1
+    depth: float = 0.0  # Of the probe: 0 in the core, 1 on the surface
 
     @classmethod
-    def usual(cls, radius: float, shape: int = 1) -> Meat:
-        """What to expect from the size alone."""
+    def usual(cls, radius: float, shape: int = 1, kind: Usual = USUAL) -> Meat:
+        """What to expect from the size and the kind of meat."""
         return cls(
             DIFFUSIVITY / radius**2,
-            SURFACE * radius / CONDUCTIVITY,
-            USUAL_WET,
-            USUAL_WATER,
+            kind.surface * radius / CONDUCTIVITY,
+            kind.wet,
+            kind.water,
             shape,
         )
 
     @classmethod
     def of(cls, numbers: Sequence[float], shape: int) -> Meat:
-        """From the logarithms of the numbers."""
-        return cls(*(exp(value) for value in numbers[:4]), shape)
+        """From the numbers to look for."""
+        return cls(*(exp(value) for value in numbers[:4]), shape, max(0.0, min(_DEEPEST, numbers[4])))
 
     @property
     def numbers(self) -> list[float]:
-        """The logarithms of the numbers."""
-        return [log(self.rate), log(self.biot), log(self.wet), log(self.water)]
+        """The numbers to look for: logarithms, and the depth of the probe."""
+        return [log(self.rate), log(self.biot), log(self.wet), log(self.water), self.depth]
+
+    def read(self, state: State) -> float:
+        """What the probe says, where it is."""
+        place = self.depth * SHELLS - 0.5
+        if place <= 0:
+            return state.shells[0]
+        index = int(place)
+        inner, outer = state.shells[index : index + 2]
+        return inner + (outer - inner) * (place - index)
 
 
 @dataclass(slots=True)
@@ -103,11 +131,17 @@ def vapour(temperature: float) -> float:
     return 0.6108 * exp(17.27 * temperature / (temperature + 237.3))
 
 
-_AIR = vapour(12)  # Already in the air
+_DAMP = vapour(38)  # In the air of a grill: from the fire and the meat itself
+_DRY = vapour(12)  # In a room
 
 
-def step(meat: Meat, state: State, air: float, seconds: float, wrapped: bool = False) -> None:
-    """Move the meat forward in time, in the air at that temperature."""
+def step(
+    meat: Meat, state: State, air: float, seconds: float, wrapped: bool = False, damp: float = _DAMP
+) -> None:
+    """Move the meat forward in time, in the air at that temperature.
+
+    On cold meat the damp air leaves water instead of taking it, and warms it up.
+    """
     # Drying, as a straight line around the last temperature of the surface
     around = min(state.surface, 100.0)
     pressure = vapour(around)
@@ -115,10 +149,8 @@ def step(meat: Meat, state: State, air: float, seconds: float, wrapped: bool = F
     # It fades out when there is little water left
     fade = 1 / (1 + exp(min(50.0, (state.dried / meat.water - 0.8) * 10)))
     wet = meat.wet * fade * (WRAPPED if wrapped else 1.0)
-    if pressure <= _AIR:
-        wet = 0.0
     biot = meat.biot * (1 + wet * slope)
-    drive = (air - wet * (pressure - slope * around - _AIR)) / (1 + wet * slope)
+    drive = (air - wet * (pressure - slope * around - damp)) / (1 + wet * slope)
     enter = 1 / (_HALF + 1 / biot)
 
     # Heat between the shells: solved all together, so that long steps are safe
@@ -151,8 +183,30 @@ def step(meat: Meat, state: State, air: float, seconds: float, wrapped: bool = F
     inside = 1 / _HALF
     state.surface = (inside * value[-1] + biot * drive) / (inside + biot)
     if wet:
-        lost = wet * max(0.0, vapour(min(state.surface, 100.0)) - _AIR)
+        lost = wet * max(0.0, vapour(min(state.surface, 100.0)) - damp)
         state.dried += (meat.shape + 1) * scale * meat.biot * lost
+
+
+def standard(
+    radius: float,
+    shape: int,
+    kind: Usual,
+    air: float,
+    target: float,
+    start: float = 5.0,
+    wrap: float | None = None,
+) -> tuple[Reading, ...]:
+    """The usual curve of the core, before there are any readings.
+
+    `wrap` is the core temperature at which it is wrapped, if it is.
+    """
+    meat, state = Meat.usual(radius, shape, kind), State.even(start)
+    length = min(300.0, max(5.0, 0.0025 / meat.rate))
+    curve = [(0.0, start)]
+    while curve[-1][1] < target and curve[-1][0] < LONGEST:
+        step(meat, state, air, length, wrap is not None and state.core >= wrap)
+        curve.append((curve[-1][0] + length, state.core))
+    return tuple(curve)
 
 
 @dataclass(frozen=True, slots=True)
@@ -224,10 +278,19 @@ def _solve(matrix: list[list[float]], known: list[float]) -> list[float]:
     return [rows[index][size] / rows[index][index] for index in range(size)]
 
 
+def _ahead(air: Sequence[float], aim: float) -> float:
+    """What the grill will be like from now on.
+
+    An open lid doesn't count, and the grill is on its way to where it is aimed.
+    """
+    lately = median(air)
+    return lately + max(-15.0, min(15.0, aim - lately)) / 2
+
+
 # How far from the usual each number can be, on a logarithmic scale
-_USUAL_SPREAD = (0.35, 0.35, 0.6, 0.4)
+_USUAL_SPREAD = (0.35, 0.35, 0.35, 0.5, 0.2)
 _AIR_SPREAD = 0.12
-_NOISE = 0.6  # °C that the model can be wrong by, besides the numbers
+_NOISE = 1.5  # °C that the model can be wrong by, besides the numbers
 
 
 def fit(
@@ -238,6 +301,7 @@ def fit(
     wrapped: float | None = None,
     guess: Meat | None = None,
     shape: int = 1,
+    kind: Usual = USUAL,
 ) -> Fit:
     """Find the numbers of the meat from the readings.
 
@@ -252,7 +316,7 @@ def fit(
     measured = _grid(core, start, seconds, count)
     known = _grid(air, start, seconds, count) if air else None
 
-    centre = Meat.usual(radius, shape).numbers
+    centre = replace(Meat.usual(radius, shape, kind), depth=_DEPTH).numbers
     spread = list(_USUAL_SPREAD)
     numbers = guess.numbers if guess else centre[:]
     if known is None:
@@ -270,9 +334,9 @@ def fit(
 
     def run(values: list[float]) -> tuple[list[float], State]:
         meat = Meat.of(values, shape)
-        fixed = exp(values[4]) if known is None else 0.0
+        fixed = exp(values[5]) if known is None else 0.0
         state = State.even(measured[0])
-        cores = [state.core]
+        cores = [meat.read(state)]
         for index in range(1, count + 1):
             time = start + index * seconds
             step(
@@ -282,7 +346,7 @@ def fit(
                 seconds,
                 wrapped is not None and time > wrapped,
             )
-            cores.append(state.core)
+            cores.append(meat.read(state))
         return cores, state
 
     def cost(values: list[float], cores: list[float]) -> float:
@@ -295,58 +359,67 @@ def fit(
         )
 
     size = len(numbers)
-    cores, state = run(numbers)
-    best = cost(numbers, cores)
-    damping = 0.01
-    matrix: list[list[float]] = []
-    for _ in range(8):
-        columns = []
-        for index in range(size):
-            moved = numbers[:]
-            moved[index] += 0.02
-            columns.append([(b - a) / 0.02 for a, b in zip(cores, run(moved)[0], strict=True)])
-        matrix = [
-            [
+
+    def search(numbers: list[float]) -> tuple[float, list[float], list[float], State, list[list[float]]]:
+        """Go downhill from there to the numbers that explain the readings best."""
+        cores, state = run(numbers)
+        best = cost(numbers, cores)
+        damping = 0.01
+        matrix: list[list[float]] = []
+        for _ in range(8):
+            columns = []
+            for index in range(size):
+                moved = numbers[:]
+                moved[index] += 0.02
+                columns.append([(b - a) / 0.02 for a, b in zip(cores, run(moved)[0], strict=True)])
+            matrix = [
+                [
+                    sum(
+                        weight**2 * columns[row][index] * columns[column][index]
+                        for index, weight in zip(chosen, weights, strict=True)
+                    )
+                    + (1 / spread[row] ** 2 if row == column else 0.0)
+                    for column in range(size)
+                ]
+                for row in range(size)
+            ]
+            wanted = [
                 sum(
-                    weight**2 * columns[row][index] * columns[column][index]
+                    weight**2 * columns[row][index] * (measured[index] - cores[index])
                     for index, weight in zip(chosen, weights, strict=True)
                 )
-                + (1 / spread[row] ** 2 if row == column else 0.0)
-                for column in range(size)
+                + (centre[row] - numbers[row]) / spread[row] ** 2
+                for row in range(size)
             ]
-            for row in range(size)
-        ]
-        wanted = [
-            sum(
-                weight**2 * columns[row][index] * (measured[index] - cores[index])
-                for index, weight in zip(chosen, weights, strict=True)
-            )
-            + (centre[row] - numbers[row]) / spread[row] ** 2
-            for row in range(size)
-        ]
-        gained = 0.0
-        for _ in range(5):
-            damped = [
-                [value * (1 + damping) if row == column else value for column, value in enumerate(line)]
-                for row, line in enumerate(matrix)
-            ]
-            move = [max(-0.6, min(0.6, value)) for value in _solve(damped, wanted)]
-            tried = [a + b for a, b in zip(numbers, move, strict=True)]
-            tried_cores, tried_state = run(tried)
-            tried_cost = cost(tried, tried_cores)
-            if isfinite(tried_cost) and tried_cost < best:
-                gained = best - tried_cost
-                numbers, cores, state, best = (
-                    tried,
-                    tried_cores,
-                    tried_state,
-                    tried_cost,
-                )
-                damping = max(1e-4, damping / 5)
+            gained = 0.0
+            for _ in range(5):
+                damped = [
+                    [value * (1 + damping) if row == column else value for column, value in enumerate(line)]
+                    for row, line in enumerate(matrix)
+                ]
+                move = [max(-0.6, min(0.6, value)) for value in _solve(damped, wanted)]
+                tried = [a + b for a, b in zip(numbers, move, strict=True)]
+                tried[4] = max(0.0, min(_DEEPEST, tried[4]))
+                tried_cores, tried_state = run(tried)
+                tried_cost = cost(tried, tried_cores)
+                if isfinite(tried_cost) and tried_cost < best:
+                    gained = best - tried_cost
+                    numbers, cores, state, best = tried, tried_cores, tried_state, tried_cost
+                    damping = max(1e-4, damping / 5)
+                    break
+                damping *= 6
+            if gained < 0.02:
                 break
-            damping *= 6
-        if gained < 0.02:
-            break
+        return best, numbers, cores, state, matrix
+
+    found = search(numbers)
+    if found[3].dried > 0.4 * kind.water:
+        # Until the drying ends nothing tells how much water there was, and going
+        # downhill doesn't find that it has ended: also start from drier meat
+        drier = centre[:]
+        drier[3] -= 0.45
+        found = min(found, search(drier), key=lambda result: result[0])
+    _, numbers, cores, state, matrix = found
 
     inverse = [
         _solve(matrix, [1.0 if row == column else 0.0 for row in range(size)]) for column in range(size)
@@ -356,11 +429,8 @@ def fit(
     recent = min(count, max(1, round(600 / seconds)))
     shift = sum(measured[-index] - cores[-index] for index in range(1, recent + 1)) / recent
     state.shells = [value + shift for value in state.shells]
-    if known is None:
-        ahead = exp(numbers[4])
-    else:
-        latest = known[-max(1, round(1200 / seconds)) :]
-        ahead = sum(latest) / len(latest)
+    lately = max(1, round(5400 / seconds))
+    ahead = exp(numbers[5]) if known is None else _ahead(known[-lately:], usual_air)
     return Fit(
         Meat.of(numbers, shape),
         state,
@@ -388,12 +458,13 @@ def rest(found: Fit, state: State | None = None, room: float = ROOM) -> Rest:
     # Still air gives and takes much less heat than a grill
     meat = replace(found.meat, biot=found.meat.biot * 0.45, wet=found.meat.wet * 0.5)
     length = max(20.0, 0.004 / found.meat.rate)
-    peak, when = state.core, 0.0
+    peak, when = meat.read(state), 0.0
     for index in range(1, 400):
-        step(meat, state, room, length)
-        if state.core > peak:
-            peak, when = state.core, index * length
-        elif state.core < peak - 0.05:
+        step(meat, state, room, length, damp=_DRY)
+        now = meat.read(state)
+        if now > peak:
+            peak, when = now, index * length
+        elif now < peak - 0.05:
             break
     return Rest(peak, when)
 
@@ -411,9 +482,6 @@ class Forecast:
     curve: tuple[Reading, ...]  # Of the core, until it is taken off
 
 
-LONGEST = 30 * 3600
-
-
 def _until(
     found: Fit, meat: Meat, air: float, target: float, wrapped: bool, carryover: float
 ) -> tuple[float | None, list[State], float]:
@@ -422,17 +490,19 @@ def _until(
     length = min(300.0, max(15.0, 0.0025 / meat.rate))
     state = found.state.copy()
     states = [state.copy()]
-    when: float | None = 0.0 if state.core >= target else None
+    now = meat.read(state)
+    when: float | None = 0.0 if now >= target else None
     if when is None:
         for index in range(1, int(LONGEST / length)):
-            before = state.core
+            before = now
             step(meat, state, air, length, wrapped)
             states.append(state.copy())
-            if state.core >= target:
-                part = (target - before) / max(1e-6, state.core - before)
+            now = meat.read(state)
+            if now >= target:
+                part = (target - before) / max(1e-6, now - before)
                 when = (index - 1 + min(1.0, max(0.0, part))) * length
                 break
-            if index > 20 and state.core - before < length * 0.1 / 3600:
+            if index > 20 and now - before < length * 0.1 / 3600:
                 break  # It has stopped heating up
     if not carryover or when == 0:
         return when, states, length
@@ -440,7 +510,7 @@ def _until(
     # The first moment from which the heat already inside does the rest
     local = replace(found, meat=meat)
     low = next(
-        (index for index, state in enumerate(states) if state.core >= target - carryover),
+        (index for index, state in enumerate(states) if meat.read(state) >= target - carryover),
         len(states),
     )
     high = len(states) - 1
@@ -458,6 +528,21 @@ def _until(
     return early, states[: high + 1], length
 
 
+def _root(spread: Sequence[Sequence[float]]) -> list[list[float]]:
+    """Moves that don't depend on each other, and that together make that spread."""
+    size = len(spread)
+    moves = [[0.0] * size for _ in range(size)]
+    for column in range(size):
+        for row in range(column, size):
+            left = spread[row][column] - sum(move[row] * move[column] for move in moves[:column])
+            if row == column:
+                pivot = sqrt(max(left, 1e-9))
+                moves[column][row] = pivot
+            else:
+                moves[column][row] = left / pivot
+    return moves
+
+
 def forecast(found: Fit, target: float, carryover: float = 0.0, wrapped: bool = False) -> Forecast:
     """When to take the meat off, so that it reaches the target.
 
@@ -466,35 +551,33 @@ def forecast(found: Fit, target: float, carryover: float = 0.0, wrapped: bool = 
     remove_in, states, length = _until(found, found.meat, found.air, target, wrapped, carryover)
     last = states[-1] if remove_in is None else states[min(len(states) - 1, round(remove_in / length))]
     after = rest(found, last)
-    curve = tuple((index * length, state.core) for index, state in enumerate(states))
+    curve = tuple((index * length, found.meat.read(state)) for index, state in enumerate(states))
 
-    # The same, moving one number at a time by as much as it may be wrong
+    # The same, moving the numbers by as much as they may be wrong
     earliest = latest = None
     if remove_in is not None:
-        base = found.meat.numbers
-        size = len(found.spread)
+        base = [*found.meat.numbers, log(found.air)]
         changes = []
-        for index in range(size):
-            width = sqrt(max(0.0, found.spread[index][index])) or 1e-3
-            values = [*base, log(found.air)]
-            # The numbers move together: the others follow this one
-            for other in range(size):
-                values[other] += found.spread[index][other] / width / sqrt(size)
+        for column in _root(found.spread):
+            values = [a + b for a, b in zip(base, [*column, 0.0], strict=False)]
             moved = _until(
                 found,
                 Meat.of(values, found.meat.shape),
-                exp(values[4]),
+                exp(values[5]),
                 target,
                 wrapped,
                 carryover,
             )[0]
-            changes.append((LONGEST if moved is None else moved) - remove_in)
+            # It may even stop heating up: that counts, but not as if it took days
+            changes.append((remove_in * 3 if moved is None else moved) - remove_in)
         # The fire doesn't stay the same, and neither does the meat
         changes.append(remove_in * 0.12 + (found.time - found.begun) * 0.04 + 60)
-        width = sqrt(sum(value**2 for value in changes))
-        earliest = max(0.0, remove_in - 1.3 * width)
-        latest = min(float(LONGEST), remove_in + 1.3 * width)
-    return Forecast(remove_in, last.core, earliest, latest, after.peak, after.seconds, curve)
+        width = 1.3 * sqrt(sum(value**2 for value in changes))
+        # A cook can last much longer than expected, but not end before now
+        more = 1 + width / max(remove_in, 1.0)
+        earliest = remove_in / more
+        latest = min(float(LONGEST), remove_in * more)
+    return Forecast(remove_in, found.meat.read(last), earliest, latest, after.peak, after.seconds, curve)
 
 
 def stalled(core: Sequence[Reading], found: Fit | None = None) -> bool:

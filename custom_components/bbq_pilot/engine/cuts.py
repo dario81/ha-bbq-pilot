@@ -9,6 +9,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from .meat import Usual
+
 # Core temperatures to serve at. The first one of each is the default.
 _BEEF = {
     "medium_rare": 54.0,
@@ -126,10 +128,44 @@ class Cut:
         return 0 if (self.style == GRILL) != (key in _SWAPPED) else 1
 
     @property
+    def kind(self) -> Usual:
+        """How meat like this usually heats up and dries."""
+        key = self.key.removeprefix("hot_")
+        if key in _KINDS:
+            return _KINDS[key]
+        minced = self.through or self.doneness is _GROUND
+        if self.style == GRILL:
+            return _SLOW_GRILLED if minced or self.animal == "poultry" else _GRILLED
+        if self.style in LONG:
+            return _MOIST if minced or self.animal == "poultry" else _TENDER
+        return _BIRD if self.animal == "poultry" else _ROAST
+
+    @property
     def radius(self) -> float:
         """How far the core is from the surface, in metres."""
         return self.size / 1000 * (0.5, 0.77, 1.0)[self.shape]
 
+
+# Set so that the times of the model match the published ones: docs/en/times.md
+_TENDER = Usual(20, 1.5, 165)  # Shoulder, brisket, beef ribs: they dry for hours
+_THIN_TENDER = Usual(20, 1.5, 200)  # Pork ribs, cheeks, cubes: a lot of surface
+_FAT = Usual(20, 1.5, 150)  # Belly: less water to lose
+_MOIST = Usual(20, 1.5, 100)  # Done before the long stall
+_ROAST = Usual(18, 1.5, 100)
+_ROLLED = Usual(25, 1.2, 80)
+_BIRD = Usual(30, 1.2, 80)  # Hollow, under a skin
+_GRILLED = Usual(55, 0.8, 80)  # Hot metal and coals right below
+_SLOW_GRILLED = Usual(35, 1.0, 80)  # Away from the strongest heat
+_KINDS = {
+    "spare_ribs": _THIN_TENDER,
+    "baby_back_ribs": _THIN_TENDER,
+    "beef_cheeks": _THIN_TENDER,
+    "pork_cheeks": _THIN_TENDER,
+    "pork_belly": _FAT,
+    "pork_belly_burnt_ends": _THIN_TENDER,
+    "porchetta": _ROLLED,
+    "turkey": _MOIST,
+}
 
 _BALLS = {"burnt_ends", "pork_belly_burnt_ends"}
 # Flat cuts that aren't grilled, and round ones that are

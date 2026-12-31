@@ -6,7 +6,7 @@ from math import exp
 
 import pytest
 
-from custom_components.bbq_pilot.engine.cuts import CUTS, GRILL, HOT, LOW, Cut
+from custom_components.bbq_pilot.engine.cuts import CUTS, GRILL, HOT, LONG, LOW, Cut
 from custom_components.bbq_pilot.engine.meat import (
     Meat,
     State,
@@ -15,6 +15,7 @@ from custom_components.bbq_pilot.engine.meat import (
     forecast,
     rest,
     stalled,
+    standard,
     step,
 )
 
@@ -35,6 +36,7 @@ def left(core, air, cut, time, target, grill, wrapped=None):
         grill,
         wrapped,
         shape=cut.shape,
+        kind=cut.kind,
     )
     return forecast(found, target, wrapped=wrapped is not None)
 
@@ -57,31 +59,91 @@ def test_time_left(key, grill, minutes, damp, tolerance, measured) -> None:
     """From halfway on, the time is right within some part of the whole cook."""
     cut = CUTS[key]
     target = next(iter(cut.doneness.values()))
-    core, air = cook(Slab(cut.radius * 2.1, cut.shape, damp=damp), steady(grill), minutes)
+    # Long cooks lose about a third of their weight, short ones much less
+    water = 0.3 if cut.style in LONG else 0.13
+    core, air = cook(Slab(cut.radius * 2.1, cut.shape, damp=damp, water=water), steady(grill), minutes)
     end = when(core, target)
     assert end
     for part in (0.5, 0.7, 0.9):
         plan = left(core, air if measured else None, cut, end * part, target, grill)
         assert plan.remove_in is not None
-        assert plan.remove_in == pytest.approx(end * (1 - part), abs=end * tolerance + 60)
         assert plan.earliest <= plan.remove_in <= plan.latest
+        if cut.style in LONG and part == 0.5:
+            # In the middle of the stall nothing tells when it will end
+            assert plan.earliest <= end * (1 - part) <= plan.latest
+        else:
+            assert plan.remove_in == pytest.approx(end * (1 - part), abs=end * tolerance + 60)
+
+
+# Hours, from docs/en/times.md
+@pytest.mark.parametrize(
+    ("key", "least", "most"),
+    [
+        ("pulled_pork", 10, 16),
+        ("brisket", 10, 18),
+        ("beef_plate_ribs", 6, 9),
+        ("short_ribs", 5, 8),
+        ("spare_ribs", 5, 7),
+        ("baby_back_ribs", 3, 5),
+        ("lamb_shank", 4, 5.5),
+        ("hot_pulled_pork", 5, 8),
+        ("hot_brisket", 5.5, 9),
+        ("smoked_turkey", 3.5, 5),
+        ("smoked_chicken", 2, 3),
+        ("whole_chicken", 1, 1.4),
+        ("turkey", 3, 4),
+        ("pork_loin", 1.3, 2.3),
+    ],
+)
+def test_standard_times(key, least, most) -> None:
+    """Before any reading, the times are those that are published."""
+    cut = CUTS[key]
+    curve = standard(cut.radius, cut.shape, cut.kind, cut.grill, next(iter(cut.doneness.values())))
+    assert least <= curve[-1][0] / 3600 <= most
+
+
+def test_long_cooks_stall() -> None:
+    """The core spends hours between 65 and 75 degrees."""
+    cut = CUTS["pulled_pork"]
+    curve = standard(cut.radius, cut.shape, cut.kind, cut.grill, 95)
+    assert 2 < (when(curve, 75) - when(curve, 65)) / 3600 < 5
+
+
+@pytest.mark.parametrize("layer", [8, 12])
+def test_probe_far_from_the_core(layer) -> None:
+    """It heats up sooner, but the meat won't be ready much sooner."""
+    cut = CUTS["pulled_pork"]
+    meat = Slab(cut.radius * 2, cut.shape, start=8, water=0.25)
+    core, air = [], []
+    for minute in range(1500):
+        core.append((minute * 60.0, round(meat.layers[layer], 1)))
+        air.append((minute * 60.0, 115.0))
+        meat.cook(115, 60)
+    end = when(core, 95)
+    for time in (1800, 3600, 7200):
+        plan = left(core, air, cut, time, 95, 115)
+        assert plan.earliest <= end - time <= plan.latest
+        assert plan.remove_in == pytest.approx(end - time, rel=0.35)
+
+
+def test_open_lid_does_not_change_the_time_left() -> None:
+    """The grill gets back to its temperature by itself."""
+    cut = CUTS["brisket"]
+    core, air = cook(Slab(cut.radius * 2, cut.shape, water=0.3), steady(115), 240)
+    before = left(core, air, cut, 14400, 95, 115).remove_in
+    opened = [(time, value - (45 if time > 14000 else 0)) for time, value in air]
+    assert left(core, opened, cut, 14400, 95, 115).remove_in == pytest.approx(before, rel=0.1)
 
 
 def test_wrapping_shortens_the_cook() -> None:
     """Wrapped meat doesn't dry, and gets out of the stall."""
     cut = CUTS["pulled_pork"]
-    meat = Meat.usual(cut.radius, cut.shape)
 
-    def lasts(wrapped: bool) -> int:
-        state = State.even(5)
-        for index in range(3000):
-            step(meat, state, 115, 60, wrapped and state.core > 68)
-            if state.core >= 95:
-                return index
-        return 3000
+    def lasts(wrap: float | None) -> float:
+        return standard(cut.radius, cut.shape, cut.kind, 115, 95, wrap=wrap)[-1][0]
 
-    # On the pretend meat it saves from 2 to 12 percent
-    assert 0.85 < lasts(True) / lasts(False) < 0.97
+    # Measured on two shoulders: 10 hours instead of 14 (docs/en/times.md)
+    assert 0.65 < lasts(68) / lasts(None) < 0.9
 
 
 @pytest.mark.parametrize("key", ["ribeye", "roast_beef", "leg_of_lamb"])
@@ -97,7 +159,7 @@ def test_carryover(key) -> None:
         air.append((now, 150.0))
         meat.cook(150, 30)
         if index > 20 and meat.layers[0] > 40:
-            found = fit(core, air, cut.radius, 150, shape=cut.shape)
+            found = fit(core, air, cut.radius, 150, shape=cut.shape, kind=cut.kind)
             plan = forecast(found, target, cut.carryover)
             if plan.remove_in is not None and plan.remove_in <= 60:
                 break

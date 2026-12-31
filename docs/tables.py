@@ -6,9 +6,9 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 CODE = ROOT / "custom_components" / "bbq_pilot"
-sys.path.insert(0, str(CODE / "engine"))
+sys.path.insert(0, str(CODE))
 
-from cuts import CUTS, GRILL, HOT, LOW, ROAST  # noqa: E402
+from engine.cuts import CUTS, GRILL, HOT, LOW, ROAST  # noqa: E402
 
 PAGES = {
     "it": (

@@ -94,6 +94,7 @@ type: custom:bbq-pilot-card
 - [Gas, pellet, electric and other grills](docs/en/other-grills.md)
 - [Cuts: temperatures, sizes and rest](docs/en/cuts.md)
 - [Entities, alerts and automations](docs/en/automations.md)
+- [How the times of the meat are estimated](docs/en/times.md)
 - [How the calculations work, and how accurate they are](docs/en/calculations.md)
 - [Troubleshooting](docs/en/troubleshooting.md)
 
