@@ -385,6 +385,19 @@
       "core": {
         "name": "Cuore"
       },
+      "pace": {
+        "name": "Velocità di salita",
+        "state_attributes": {
+          "trend": {
+            "name": "Tendenza",
+            "state": {
+              "faster": "Accelera",
+              "steady": "Costante",
+              "slower": "Rallenta"
+            }
+          }
+        }
+      },
       "phase": {
         "name": "Fase",
         "state": {

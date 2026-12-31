@@ -34,6 +34,7 @@ I posti per la carne sono tanti quante le sonde: **Carne 1**, **Carne 2** e cos�
 | `select.carne_1_taglio`, `select.carne_1_cottura` | Taglio e grado di cottura |
 | `number.carne_1_obiettivo_al_cuore`, `number.carne_1_spessore` | Temperatura e misura |
 | `sensor.carne_1_cuore` | Temperatura al cuore |
+| `sensor.carne_1_velocita_di_salita` | Di quanti gradi sale il cuore in un'ora, in °C/h o °F/h. L'attributo `trend` vale `faster`, `steady` o `slower`. Non c'è valore dopo averla tolta e finché le letture sono poche |
 | `sensor.carne_1_fase` | `waiting`, `estimating`, `cooking`, `stalled`, `nearly`, `remove`, `resting`, `ready`. Tra gli attributi: `remove_at_temperature`, `earliest`, `latest`, `expected_peak`, `rest_minutes` |
 | `sensor.carne_1_da_togliere_alle`, `sensor.carne_1_tempo_rimasto` | Quando toglierla, e tra quanti minuti |
 | `sensor.carne_1_in_tavola_alle` | Quando avrà riposato abbastanza |

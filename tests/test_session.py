@@ -406,6 +406,30 @@ def test_probe_moved_by_who_cooks() -> None:
     assert max(abs(b - a) for a, b in zip(values, values[1:], strict=False)) < 3
 
 
+def test_pace_of_the_meat() -> None:
+    """How fast it goes up is known while it cooks, but not across a probe that was moved."""
+    cook = Session.start(0)
+    cook.put(0, "a", "pulled_pork", 95)
+    cook.assign(0, "p", "a")
+    meat, seen = cook.joints["a"], {}
+    for minute in range(121):
+        if minute == 60:
+            cook.move(minute * 60.0, "a")
+        cook.read(minute * 60.0, "p", round(30 + minute * 0.1 + (4 if minute >= 60 else 0), 1))
+        seen[minute] = meat.pace(minute * 60.0)
+    assert seen[10] is None
+    assert seen[59].rate == pytest.approx(6, abs=0.3)
+    assert seen[70] is None
+    assert seen[120].rate == pytest.approx(6, abs=0.3)
+    line = meat.paces(200)
+    assert all(rate == pytest.approx(6, abs=0.3) for _, rate in line)
+    assert not [time for time, _ in line if 3600 <= time < 4500]
+    assert meat.pace(120 * 60.0 + 600) is None  # The probe went quiet
+    cook.remove(7200, "a")
+    assert meat.pace(7200) is None
+    assert meat.paces(200) == line
+
+
 def test_meat_put_on_now() -> None:
     """What the probe measured before isn't meat."""
     cook = Session.start(0, target=115)

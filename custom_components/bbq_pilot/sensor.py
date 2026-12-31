@@ -144,6 +144,17 @@ _TEMPERATURE = {
     "suggested_display_precision": 0,
 }
 
+
+def _pace(pilot: Pilot, place: str | None) -> float | None:
+    if not (pace := pilot.pace(place)):
+        return None
+    return round(pace.rate * (1.8 if pilot.fahrenheit else 1), 1)
+
+
+def _trend(pilot: Pilot, place: str | None) -> dict[str, Any]:
+    return {"trend": pace.trend} if (pace := pilot.pace(place)) else {}
+
+
 GRILL = (
     PilotSensorDescription(
         key="temperature",
@@ -171,6 +182,13 @@ MEAT = (
         **_TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
         value=lambda pilot, place: pilot.temperature(place),
+    ),
+    PilotSensorDescription(
+        key="pace",
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        value=_pace,
+        more=_trend,
     ),
     PilotSensorDescription(
         key="phase",
@@ -212,6 +230,9 @@ class PilotSensor(PilotEntity, SensorEntity):
         """Remember where the value comes from."""
         super().__init__(pilot, description.key, place)
         self.entity_description = description
+        if description.key == "pace":
+            # Home Assistant converts degrees, but not degrees an hour
+            self._attr_native_unit_of_measurement = "°F/h" if pilot.fahrenheit else "°C/h"
 
     @property
     def native_value(self) -> Any:

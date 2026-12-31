@@ -80,6 +80,9 @@
       "core": {
         "default": "mdi:thermometer-probe"
       },
+      "pace": {
+        "default": "mdi:speedometer"
+      },
       "phase": {
         "default": "mdi:progress-clock"
       },

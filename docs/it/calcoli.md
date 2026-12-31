@@ -32,6 +32,11 @@ Alla fine calcola anche il riposo: quanto salirà ancora il cuore lontano dal fu
 togliere la carne. L'anticipo è al massimo di 8 °C, 3 °C per il pollame. È zero per le cotture low & slow e hot & fast, la carne
 macinata, le cosce e il pesce, che devono arrivare alla temperatura sul BBQ.
 
+La velocità di salita è la pendenza della retta che passa per le letture degli ultimi 20 minuti. Con i termometri a gradi interi
+i minuti sono 40, e sopra i 60 °C all'ora ne bastano 5. «Accelera» e «rallenta» confrontano la velocità con quella dello stesso
+tempo prima: la differenza deve essere di almeno 1,5 °C all'ora e di un quarto. Se dici che hai messo la carne o
+spostato la sonda, le letture di prima e dei 4 minuti dopo non contano.
+
 ## Le sonde
 
 - Un cuore non può cambiare di molti gradi in mezzo minuto, e nemmeno un BBQ chiuso. Una lettura che lo fa viene

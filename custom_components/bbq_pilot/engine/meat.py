@@ -17,9 +17,10 @@ Before the readings can tell, the numbers stay close to what is usual for the cu
 
 from __future__ import annotations
 
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
+from itertools import pairwise
 from math import exp, isfinite, log, sqrt
 from statistics import median
 
@@ -290,7 +291,16 @@ def _ahead(air: Sequence[float], aim: float) -> float:
 # How far from the usual each number can be, on a logarithmic scale
 _USUAL_SPREAD = (0.35, 0.35, 0.35, 0.5, 0.2)
 _AIR_SPREAD = 0.12
-_SETTLES = 240.0  # Seconds for a probe to warm up in another spot
+SETTLES = 240.0  # Seconds for a probe to warm up in another spot
+# How fast the core goes up: seconds that are looked at
+USUALLY = 1200.0
+WHOLE = 2400.0  # With whole degrees
+QUICK = 300.0  # When it goes up by at least FAST degrees an hour
+FAST = 60.0
+FASTER = "faster"
+STEADY = "steady"
+SLOWER = "slower"
+
 _NOISE = 1.5  # °C that the model can be wrong by, besides the numbers
 
 
@@ -340,7 +350,7 @@ def fit(
     if moved is not None:
         # Not while it was being moved
         calm = [
-            index for index in chosen if not moved - 60 < start + index * seconds < moved + _SETTLES + seconds
+            index for index in chosen if not moved - 60 < start + index * seconds < moved + SETTLES + seconds
         ]
         chosen = calm or [count]
     weights = [
@@ -446,7 +456,7 @@ def fit(
     # What the model still gets wrong is taken from the last readings
     recent = min(count, max(1, round(600 / seconds)))
     if moved is not None:
-        recent = max(1, min(recent, int((now - moved - _SETTLES) / seconds)))
+        recent = max(1, min(recent, int((now - moved - SETTLES) / seconds)))
         # Where it was before doesn't matter from now on
         inverse = [row[:-1] for row in inverse[:-1]]
     shift = sum(measured[-index] - cores[-index] for index in range(1, recent + 1)) / recent
@@ -622,3 +632,51 @@ def slope(readings: Sequence[Reading]) -> float:
     if not below:
         return 0.0
     return sum((time - middle) * (value - mean) for time, value in readings) / below
+
+
+@dataclass(frozen=True, slots=True)
+class Pace:
+    """How fast the core is going up."""
+
+    rate: float  # Degrees an hour
+    trend: str | None  # Compared with a while ago, when that is known
+
+
+def _line(core: Sequence[Reading], end: float, length: float, since: float) -> float | None:
+    """Degrees an hour in this long before `end`, unless too little of it was measured."""
+    first = bisect_left(core, max(end - length, since), key=lambda reading: reading[0])
+    last = bisect_right(core, end, key=lambda reading: reading[0])
+    recent = core[first:last]
+    if len(recent) < 5 or recent[-1][0] - recent[0][0] < length * 0.75:
+        return None
+    return slope(recent) * 3600
+
+
+def pace(core: Sequence[Reading], since: float = 0.0) -> Pace | None:
+    """How fast the core goes up now, and whether that is changing.
+
+    Readings before `since` don't count: the probe was somewhere else.
+    """
+    if not core:
+        return None
+    now = core[-1][0]
+    first = bisect_left(core, max(now - WHOLE, since), key=lambda reading: reading[0])
+    values = sorted({value for _, value in core[first:]})
+    if not values:
+        return None
+    # Thermometers with whole degrees go up in steps: it takes longer to see how fast
+    whole = all(b - a > 0.45 for a, b in pairwise(values)) and (len(values) > 1 or values[0] % 1 == 0)
+    length = WHOLE if whole else USUALLY
+    quick = _line(core, now, QUICK, since)
+    if quick is not None and abs(quick) >= FAST:
+        length = QUICK
+    rate = _line(core, now, length, since)
+    if rate is None:
+        return None
+    before = _line(core, now - length, length, since)
+    if before is None:
+        return Pace(rate, None)
+    change = rate - before
+    if abs(change) < max(1.5, 0.25 * max(abs(rate), abs(before))):
+        return Pace(rate, STEADY)
+    return Pace(rate, FASTER if change > 0 else SLOWER)

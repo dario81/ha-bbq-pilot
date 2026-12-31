@@ -385,6 +385,19 @@
       "core": {
         "name": "Core"
       },
+      "pace": {
+        "name": "Rate of rise",
+        "state_attributes": {
+          "trend": {
+            "name": "Trend",
+            "state": {
+              "faster": "Speeding up",
+              "steady": "Steady",
+              "slower": "Slowing down"
+            }
+          }
+        }
+      },
       "phase": {
         "name": "Phase",
         "state": {

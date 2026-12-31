@@ -34,6 +34,7 @@ const TEXT = {
     loading: "Carico…", missing: "Aggiungi prima l'integrazione BBQ Pilot.", failed: "Comando non riuscito: {e}",
     title: "Titolo", entry: "BBQ", showDiary: "Mostra le cotture passate", now: "ora", chartGrill: "Temperatura del BBQ, passata e prevista", chartMeat: "Temperatura al cuore, passata e prevista",
     waitingP: "In attesa", estimatingP: "Sto stimando", cooking: "In cottura", stalled: "In stallo", nearly: "Ci siamo quasi", removeP: "Toglila adesso", resting: "A riposo", readyP: "Pronta",
+    faster: "accelera", steady: "costante", slower: "rallenta", perHour: "/ora", chartPace: "Velocità di salita della carne, in gradi all'ora",
     stallText: "È normale, può durare ore. Tieni chiuso il coperchio.", minutes: "min", expected: "previsto", less: "Meno", more: "Più",
     movedNow: "L'ho mossa adesso", already: "Era già così", alreadyText: "Correggo la posizione: non conta come un movimento.", charcoal: "Carbone",
     placed: "Carne messa adesso", surePlaced: "Tocca ancora: messa adesso", moved: "Ho spostato la sonda", sureMoved: "Tocca ancora: spostata", placedAt: "messa sul BBQ{at}", movedAt: "sonda spostata",
@@ -75,6 +76,7 @@ const TEXT = {
     loading: "Loading…", missing: "Add the BBQ Pilot integration first.", failed: "It didn't work: {e}",
     title: "Title", entry: "Grill", showDiary: "Show past cooks", now: "now", chartGrill: "Grill temperature, past and expected", chartMeat: "Core temperature, past and expected",
     waitingP: "Waiting", estimatingP: "Estimating", cooking: "Cooking", stalled: "Stall", nearly: "Almost there", removeP: "Take it off now", resting: "Resting", readyP: "Ready",
+    faster: "speeding up", steady: "steady", slower: "slowing down", perHour: "/h", chartPace: "How fast the meat went up, in degrees an hour",
     stallText: "It is normal, it can last hours. Keep the lid closed.", minutes: "min", expected: "expected", less: "Less", more: "More",
     movedNow: "I moved it now", already: "It already was here", alreadyText: "This corrects the position: it doesn't count as a move.", charcoal: "Charcoal",
     placed: "Meat goes on now", surePlaced: "Tap again: on now", moved: "I moved the probe", sureMoved: "Tap again: moved", placedAt: "put on the grill{at}", movedAt: "probe moved",
@@ -389,6 +391,12 @@ export class BbqPilotCard extends Base {
     return shown.toLocaleString(language(this._hass), { minimumFractionDigits: digits, maximumFractionDigits: digits });
   }
 
+  /** Degrees an hour, with the sign. */
+  _pace(value) {
+    const shown = this._fahrenheit ? value * 1.8 : value, digits = Math.abs(shown) < 9.95 ? 1 : 0;
+    return `${shown.toLocaleString(language(this._hass), { minimumFractionDigits: digits, maximumFractionDigits: digits, signDisplay: "exceptZero" })}°${this._t.perHour}`;
+  }
+
   get _fahrenheit() {
     return this._hass.config?.unit_system?.temperature === "°F";
   }
@@ -508,7 +516,7 @@ export class BbqPilotCard extends Base {
     const number = m.place.split("_")[1], probed = d.probes.some((p) => p.job === m.place), editing = this._editing === m.place;
     const now = Date.now() / 1000, notes = [];
     let big = "";
-    const deg = `<div><div class="small soft">${t.core}</div><div class="deg">${this._deg(m.core)}°<span class="soft"> / ${this._deg(m.target)}°</span></div></div>`;
+    const deg = `<div><div class="small soft">${t.core}</div><div class="deg">${this._deg(m.core)}°<span class="soft"> / ${this._deg(m.target)}°</span></div>${m.pace === undefined ? "" : `<div class="small soft">${this._pace(m.pace)}${m.trend ? `, ${t[m.trend]}` : ""}</div>`}</div>`;
     if (m.removed) {
       const how = m.wrap_rest ? t.wrapped : t.covered;
       big = `<div><div class="small soft">${fill(t.serve, { t: "" }).trim()}</div><div class="when">${this._time(m.serve_at)}</div></div>`;
@@ -599,7 +607,7 @@ export class BbqPilotCard extends Base {
       if (story.air.length > 1) left = `<div>${this._plot({ label: t.chartGrillDone, past: story.air, next: [], aim: story.aims.at(-1)[1], aims: story.aims, band: story.band, kind: "pit", moves, lids })}<div class="signs small soft">${moves.length ? sign('<path class="moved" d="M4 1l4 6h-8z"/>', t.movedSign) : ""}${lids.length ? sign('<rect class="opened" x="1" y="1" width="6" height="6"/>', t.lidSign) : ""}</div></div>`;
       list = `<h3>${t.events}</h3><ol class="log">${this._events(t, d, story).map(([time, text]) => `<li><time>${this._time(time)}</time><span>${text}</span></li>`).join("")}</ol>`;
       right = story.meats.map((m) => `<article class="meat"><div><h3>${escape(this._option("meat_1_cut", m.cut))}</h3><div class="small soft">${fill(t.onGrill, { t: lasts((m.removed ?? m.history.at(-1)[0]) - m.history[0][0]), n: this._deg(m.highest) })}, ${t.target} ${this._deg(m.target)}°, ${m.size} mm</div></div>${
-        m.history.length > 1 ? this._plot({ label: t.chartMeatDone, past: m.history, next: [], aim: m.target, kind: "core", low: true, lines: [m.wrapped, m.removed].filter(Boolean) }) : ""}</article>`).join("");
+        m.history.length > 1 ? this._plot({ label: t.chartMeatDone, past: m.history, next: [], aim: m.target, kind: "core", low: true, lines: [m.wrapped, m.removed].filter(Boolean) }) : ""}${m.paces?.length > 1 ? `<div class="small soft">${t.chartPace}</div>${this._plot({ label: t.chartPace, past: m.paces, next: [], aims: [], kind: "core", low: true, pace: true, lines: [m.wrapped].filter(Boolean) })}` : ""}</article>`).join("");
     }
     const stars = page.stars ?? 0, said = this._noted === page.id ? ` <b role="status">${t.kept}</b>` : "";
     return `<div class="head all"><div><h2>${this._what(t, page)}</h2><div class="soft">${this._sum(t, page)}</div></div><button data-do="shut">${t.backTo}</button></div>${this._error ? `<p class="err full" role="alert">${escape(this._error)}</p>` : ""}
@@ -630,14 +638,16 @@ export class BbqPilotCard extends Base {
     return result.sort((a, b) => a[0] - b[0]);
   }
 
-  _plot({ label, past, next, aim, band, kind, low, moves = [], aims, lids = [], lines = [] }) {
+  _plot({ label, past, next, aim, band, kind, low, moves = [], aims, lids = [], lines = [], pace }) {
+    // Degrees an hour have no 32 to add
+    const shown = (v) => (this._fahrenheit ? v * 1.8 + (pace ? 0 : 32) : v);
     const width = Math.max(240, Math.round(this._plotWidth(low))), height = low ? 130 : this._width >= 1100 ? 200 : this._width >= 760 ? 220 : 180;
     const left = 34, right = 10, top = 10, bottom = 22, last = past.at(-1), all = [...past, ...next];
     const from = past[0][0], to = Math.max(all.at(-1)[0], from + 600);
-    const y = axis([...all.map((p) => p[1]), ...(aims ?? [[0, aim]]).flatMap(([, v]) => [v - (band ?? 0), v + (band ?? 0)])].map((v) => (this._fahrenheit ? v * 1.8 + 32 : v)));
-    const X = (time) => left + ((time - from) / (to - from)) * (width - left - right), raw = (v) => top + ((y.to - v) / (y.to - y.from)) * (height - top - bottom), Y = (v) => raw(this._fahrenheit ? v * 1.8 + 32 : v);
+    const y = axis([...all.map((p) => p[1]), ...(aims ?? [[0, aim]]).flatMap(([, v]) => [v - (band ?? 0), v + (band ?? 0)]), ...(pace ? [0] : [])].map(shown));
+    const X = (time) => left + ((time - from) / (to - from)) * (width - left - right), raw = (v) => top + ((y.to - v) / (y.to - y.from)) * (height - top - bottom), Y = (v) => raw(shown(v));
     const path = (line) => line.map(([time, v], i) => `${i ? "L" : "M"}${X(time).toFixed(1)} ${Y(v).toFixed(1)}`).join("");
-    const id = this._plots.push({ all, X, Y, last: last[0], width }) - 1;
+    const id = this._plots.push({ all, X, Y, last: last[0], width, pace }) - 1;
     // The target may have been changed on the way
     const steps = settled(aims ?? [[from, aim]]).filter(([time], i, all) => i === all.length - 1 || all[i + 1][0] > from);
     const spans = steps.map(([time, v], i) => [i ? +X(time).toFixed(1) : left, i < steps.length - 1 ? +X(Math.min(to, steps[i + 1][0])).toFixed(1) : width - right, v]);
@@ -670,7 +680,7 @@ export class BbqPilotCard extends Base {
     const [time, value] = plot.all.reduce((best, p) => (Math.abs(plot.X(p[0]) - x) < Math.abs(plot.X(best[0]) - x) ? p : best));
     const tip = document.createElement("div");
     tip.className = "tip";
-    tip.textContent = `${this._time(time)}: ${this._deg(value)}°${time > plot.last ? ` ${this._t.expected}` : ""}`;
+    tip.textContent = `${this._time(time)}: ${plot.pace ? this._pace(value) : `${this._deg(value)}°`}${time > plot.last ? ` ${this._t.expected}` : ""}`;
     box.append(tip);
     const half = tip.offsetWidth / 2;
     tip.style.left = `${Math.min(rect.width - half, Math.max(half, (plot.X(time) / plot.width) * rect.width))}px`;

@@ -12,7 +12,7 @@ from typing import Any
 
 from .controls import advise, make_pit
 from .cuts import CUTS, Cut
-from .meat import Fit, Forecast, Rest, fit, forecast, rest, slope, stalled
+from .meat import SETTLES, Fit, Forecast, Pace, Rest, fit, forecast, pace, rest, slope, stalled
 from .pit import GRILLS, USUAL, VENTS, Advice, Pit, setting
 from .probes import AIR, FAST_AIR, Check, core_limits
 
@@ -89,6 +89,30 @@ class Joint:
                 self.shifted = (time, step)
         self.stitch = False
         self.core.append((time, value))
+
+    @property
+    def settled(self) -> list[float]:
+        """When its probe had warmed up, each time that it was in another spot."""
+        times = (self.placed, self.moved, self.shifted[0] if self.shifted else None)
+        return [time + SETTLES for time in times if time is not None]
+
+    def pace(self, time: float) -> Pace | None:
+        """How fast it is going up, while it is on the grill."""
+        if self.removed is not None or not self.core or time - self.core[-1][0] > FRESH:
+            return None
+        return pace(self.core, max(self.settled, default=0.0))
+
+    def paces(self, points: int) -> list[tuple[float, float]]:
+        """The same all along the cook, to draw it."""
+        core = [reading for reading in self.core if self.removed is None or reading[0] <= self.removed]
+        marks = self.settled
+        line = []
+        for end in range(len(core), 0, -max(1, -(-len(core) // points))):
+            time = core[end - 1][0]
+            found = pace(core[:end], max((mark for mark in marks if mark - SETTLES <= time), default=0.0))
+            if found:
+                line.append((time, found.rate))
+        return line[::-1]
 
     def moving(self, time: float) -> bool:
         """Whether its probe has just been moved."""

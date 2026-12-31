@@ -57,6 +57,10 @@ matters is that the card knows how they really are.
 
 The times of the meat appear when the core has risen by about 8 °C. The margin is wide at first, then it narrows.
 
+**The rate.** Below the core temperature you read how many degrees it goes up in an hour, for example "+7.1°/h, speeding up".
+Near zero the meat is in the stall; when the number goes up again, the stall is ending. It appears after about a quarter
+of an hour of readings, half an hour with thermometers that only show whole degrees.
+
 **The stall.** Between 55 and 85 °C the core of large pieces can stop for hours, because the surface dries and cools
 down. It is normal. From 68 °C, for the cuts that suit it, you are told to check the bark: if it is dark and
 firm, and doesn't come off with a fingernail, you can wrap the meat. If it is soft or wet, wait. When you wrap it, press
@@ -80,7 +84,7 @@ stays below the target, you can press **Back on the grill**.
 Press **End** twice: the second time confirms. The cook goes into the diary with its length, average temperature, time
 spent in the range and number of moves. If you ended it by mistake, use **Resume the last one**.
 
-Tap a cook of the diary to open it again. You will find the charts of the grill and of each meat, with the target and the
+Tap a cook of the diary to open it again. You will find the charts of the grill and of each meat, also with its rate of rise, with the target and the
 range of that day, and the list of what happened: vents moved, lid opened, meat wrapped and taken off. You can rate it,
 write notes and delete it. The last 40 cooks have their charts.
 

@@ -74,6 +74,8 @@ def _meat(pilot: Pilot, place: str) -> dict[str, Any]:
         "core": pilot.temperature(place),
         "phase": None,
     }
+    if pace := pilot.pace(place):
+        result |= {"pace": round(pace.rate, 1), "trend": pace.trend}
     return result | _progress(joint) if joint else result
 
 
@@ -259,6 +261,7 @@ async def _cook(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
                 "removed": joint.removed,
                 "highest": max(value for _, value in joint.core),
                 "history": thin(joint.core, POINTS * 2),
+                "paces": thin(joint.paces(POINTS)),
             }
             for place, joint in told.joints.items()
             if joint.core

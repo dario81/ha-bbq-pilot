@@ -302,6 +302,11 @@ async def test_card(hass, grill, freezer, hass_ws_client) -> None:
     last = (await client.receive_json())["event"]
     assert last["advice"]["curve"][0][1] == pytest.approx(119, abs=3)
     assert last["meats"][0]["history"][-1][1] == 29
+    assert last["meats"][0]["pace"] == pytest.approx(60, abs=1)
+    pace = hass.states.get(entity(hass, grill, "pace", "meat_1"))
+    assert float(pace.state) == pytest.approx(60, abs=1)
+    assert pace.attributes["unit_of_measurement"] == "°C/h"
+    assert "trend" in pace.attributes
     assert last["meats"][0]["curve"][-1][0] == pytest.approx(last["meats"][0]["remove_at"], abs=300)
     await client.send_json_auto_id({"type": f"{DOMAIN}/subscribe", "entry_id": "no"})
     assert not (await client.receive_json())["success"]
@@ -336,6 +341,7 @@ async def test_past_cooks(hass, grill, freezer, hass_ws_client) -> None:
     assert told["air"][-1][1] == 119
     assert told["vents"][-1][1:] == [[0.25, pilot.vents[1]], True]
     assert (told["meats"][0]["cut"], told["meats"][0]["highest"]) == ("picanha", 29)
+    assert told["meats"][0]["paces"][-1][1] == pytest.approx(60, abs=1)
     assert (await ask("note", cook=page["id"], note=" Good ", stars=4))["success"]
     assert (pilot.diary[0]["note"], pilot.diary[0]["stars"]) == ("Good", 4)
     assert not (await ask("note", cook=page["id"], note="", stars=6))["success"]

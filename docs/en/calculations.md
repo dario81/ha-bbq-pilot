@@ -32,6 +32,11 @@ It also works out the rest: how much more the core will rise away from the fire,
 the meat off. That is at most 8 °C early, 3 °C for poultry. It is zero for low & slow and hot & fast cooks, ground meat, legs
 and fish, which have to reach their temperature on the grill.
 
+The rate of rise is the slope of the line through the readings of the last 20 minutes. With thermometers that show whole degrees it
+is 40 minutes, and above 60 °C an hour 5 are enough. "Speeding up" and "slowing down" compare it with the rate over
+the same time before: the difference has to be at least 1.5 °C an hour and a quarter. If you say that you put the meat on or
+moved the probe, the readings from before and from the next 4 minutes don't count.
+
 ## The probes
 
 - A core can't change by many degrees in half a minute, and neither can a closed grill. A reading that does so is set

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from math import exp
+from math import exp, floor
 
 import pytest
 
@@ -13,6 +13,7 @@ from custom_components.bbq_pilot.engine.meat import (
     beginning,
     fit,
     forecast,
+    pace,
     rest,
     stalled,
     standard,
@@ -226,6 +227,35 @@ def test_stall() -> None:
     assert not stalled(flat[:20])
     assert not stalled([(time, value - 40) for time, value in flat])
     assert not stalled([(time, 60 + time / 300) for time, _ in flat])
+
+
+def test_pace() -> None:
+    """Degrees an hour, and whether they are more or less than before."""
+
+    def line(*rates, start=60.0, digits=1, minutes=40):
+        value, result = start, []
+        for rate in rates:
+            for _ in range(minutes * 2):
+                value += rate / 120
+                result.append((len(result) * 30.0, floor(value * 10**digits) / 10**digits))
+        return result
+
+    for digits in (0, 1):
+        now = pace(line(6, 6, digits=digits))
+        assert now.rate == pytest.approx(6, abs=1), digits
+        assert now.trend == "steady"
+    assert pace(line(1, 8)[:110]).trend == "faster"
+    assert pace(line(9, 2)[:110]).trend == "slower"
+    # A steak: the last five minutes are enough
+    quick = pace(line(150, minutes=6))
+    assert quick.rate == pytest.approx(150, abs=8)
+    # In the stall, also when nothing changes
+    assert pace(line(0)).rate == 0
+    # Too early to tell, or the probe has just been moved
+    assert pace([]) is None
+    assert pace(line(6, minutes=10)) is None
+    assert pace(line(6), since=1800) is None
+    assert pace(line(6), since=9999) is None
 
 
 def test_too_cold_a_grill() -> None:

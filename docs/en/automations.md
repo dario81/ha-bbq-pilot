@@ -34,6 +34,7 @@ There are as many places for the meat as probes: **Meat 1**, **Meat 2** and so o
 | `select.meat_1_cut`, `select.meat_1_doneness` | Cut and doneness |
 | `number.meat_1_core_target`, `number.meat_1_thickness` | Temperature and size |
 | `sensor.meat_1_core` | Core temperature |
+| `sensor.meat_1_rate_of_rise` | How many degrees the core goes up in an hour, in °C/h or °F/h. The attribute `trend` is `faster`, `steady` or `slower`. There is no value once the meat is off, or while there are few readings |
 | `sensor.meat_1_phase` | `waiting`, `estimating`, `cooking`, `stalled`, `nearly`, `remove`, `resting`, `ready`. Attributes include `remove_at_temperature`, `earliest`, `latest`, `expected_peak`, `rest_minutes` |
 | `sensor.meat_1_take_off_at`, `sensor.meat_1_time_left` | When to take it off, and in how many minutes |
 | `sensor.meat_1_serve_at` | When it will have rested enough |

@@ -41,6 +41,7 @@ from .const import (
 )
 from .engine.controls import LEAST, MOST, TURNS
 from .engine.cuts import CUTS, Cut
+from .engine.meat import Pace
 from .engine.pit import (
     BURNERS,
     CHARCOAL,
@@ -286,6 +287,16 @@ class Pilot:
         if self.session:
             usual = self.session.quiet(probe, usual, 1.0 if whole else 0.1)
         return self._now() - last.timestamp() > usual
+
+    @property
+    def fahrenheit(self) -> bool:
+        """What the user reads temperatures in."""
+        return self.hass.config.units.temperature_unit == UnitOfTemperature.FAHRENHEIT
+
+    def pace(self, place: str) -> Pace | None:
+        """How fast a piece of meat is going up."""
+        joint = self.joint(place)
+        return joint.pace(self._now()) if joint else None
 
     def temperature(self, job: str) -> float | None:
         """What the probes with this job measure now."""

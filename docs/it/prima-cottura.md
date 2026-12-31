@@ -58,6 +58,10 @@ solo che la scheda sappia come stanno davvero.
 Gli orari della carne compaiono quando il cuore è salito di circa 8 °C. All'inizio il margine è largo, poi si
 restringe.
 
+**La velocità.** Sotto la temperatura al cuore leggi di quanti gradi sale in un'ora, per esempio «+7,1°/ora, accelera».
+Vicino a zero la carne è in stallo; quando il numero risale lo stallo sta finendo. Compare dopo circa un quarto d'ora di
+letture, mezz'ora con i termometri che segnano solo gradi interi.
+
 **Lo stallo.** Tra 55 e 85 °C il cuore dei pezzi grandi può fermarsi per ore, perché la superficie si asciuga e si
 raffredda. È normale. Dai 68 °C, per i tagli adatti, arriva l'avviso di controllare il bark, la crosta:
 se è scuro e sodo, e con l'unghia non si stacca, puoi avvolgere la carne. Se è molle o bagnato aspetta. Quando avvolgi premi
@@ -81,7 +85,7 @@ servire. Se rimane sotto l'obiettivo, puoi premere **Rimessa sul BBQ**.
 Premi due volte **Termina**: la seconda è la conferma. La cottura finisce nel diario con durata, temperatura media,
 tempo passato nella fascia e numero di mosse. Se l'hai terminata per sbaglio, usa **Riprendi l'ultima**.
 
-Tocca una cottura del diario per riaprirla. Trovi i grafici del BBQ e di ogni carne, con obiettivo e fascia di allora, e
+Tocca una cottura del diario per riaprirla. Trovi i grafici del BBQ e di ogni carne, anche con la velocità di salita, con obiettivo e fascia di allora, e
 l'elenco di quello che è successo: prese mosse, coperchio aperto, carne avvolta e tolta. Puoi darle un voto, scrivere
 le note ed eliminarla. I grafici ci sono per le ultime 40 cotture.
 
