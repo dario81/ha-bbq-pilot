@@ -279,7 +279,7 @@ def _solve(matrix: list[list[float]], known: list[float]) -> list[float]:
     return [rows[index][size] / rows[index][index] for index in range(size)]
 
 
-def _ahead(air: Sequence[float], aim: float) -> float:
+def ahead(air: Sequence[float], aim: float) -> float:
     """What the grill will be like from now on.
 
     An open lid doesn't count, and the grill is on its way to where it is aimed.
@@ -462,11 +462,11 @@ def fit(
     shift = sum(measured[-index] - cores[-index] for index in range(1, recent + 1)) / recent
     state.shells = [value + shift for value in state.shells]
     lately = max(1, round(5400 / seconds))
-    ahead = exp(numbers[5]) if known is None else _ahead(known[-lately:], usual_air)
+    coming = exp(numbers[5]) if known is None else ahead(known[-lately:], usual_air)
     return Fit(
         Meat.of(numbers, shape),
         state,
-        ahead,
+        coming,
         start,
         max(measured) - measured[0],
         now,

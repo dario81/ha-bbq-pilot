@@ -9,7 +9,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .engine.controls import LEAST, MOST
 from .entity import PilotEntity
-from .pilot import PilotEntry
+from .pilot import COOLEST_OVEN, HOTTEST_OVEN, PilotEntry
 
 PARALLEL_UPDATES = 0
 
@@ -25,6 +25,7 @@ async def async_setup_entry(
             # When the grill says it itself there is nothing to ask
             *([Thermostat(pilot, "setpoint")] if "setpoint" in pilot.controls and not pilot.tells else []),
             *(MeatTarget(pilot, "meat_target", place) for place in pilot.places),
+            *(Oven(pilot, "oven", place) for place in pilot.places),
             *(MeatSize(pilot, "size", place) for place in pilot.places),
         ]
     )
@@ -110,3 +111,21 @@ class MeatSize(_MeatNumber):
     _attr_native_unit_of_measurement = UnitOfLength.MILLIMETERS
     _attr_native_min_value = 8
     _attr_native_max_value = 200
+
+
+class Oven(_MeatNumber):
+    """How hot the oven is, for meat that goes on there."""
+
+    _attr_device_class = NumberDeviceClass.TEMPERATURE
+    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+    _attr_native_min_value = COOLEST_OVEN
+    _attr_native_max_value = HOTTEST_OVEN
+
+    @property
+    def native_value(self) -> float | None:
+        """What it is set to."""
+        return self.pilot.oven(self.place)
+
+    async def async_set_native_value(self, value: float) -> None:
+        """It was set to something else."""
+        await self.pilot.async_oven(self.place, value)

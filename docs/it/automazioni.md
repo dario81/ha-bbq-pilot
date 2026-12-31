@@ -40,6 +40,8 @@ I posti per la carne sono tanti quante le sonde: **Carne 1**, **Carne 2** e cos�
 | `sensor.carne_1_in_tavola_alle` | Quando avrà riposato abbastanza |
 | `switch.carne_1_avvolta`, `switch.carne_1_tolta_dal_bbq` | Da accendere quando la avvolgi o la togli |
 | `button.carne_1_carne_messa_adesso` | Da premere quando metti la carne: le letture di prima non contano |
+| `switch.carne_1_in_forno`, `number.carne_1_forno` | Da accendere quando la passi in forno, e a quanti gradi è. Se è avvolta accendi anche `switch.carne_1_avvolta` |
+| `button.carne_1_un_punto_e_indietro` | Da premere quando sposti la sonda in un punto meno cotto. Se l'avevi tolta, torna in cottura |
 | `button.carne_1_sonda_spostata` | Da premere quando sposti la sonda nella stessa carne |
 
 ## Gli avvisi

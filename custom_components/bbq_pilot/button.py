@@ -41,7 +41,7 @@ class FollowedButton(PilotEntity, ButtonEntity):
 class MeatButton(PilotEntity, ButtonEntity):
     """The meat was put on now, or its probe was moved."""
 
-    actions: ClassVar = {"placed": "place", "moved": "move"}
+    actions: ClassVar = {"placed": "place", "moved": "move", "behind": "behind"}
 
     @property
     def available(self) -> bool:
@@ -49,7 +49,7 @@ class MeatButton(PilotEntity, ButtonEntity):
         joint = self.pilot.joint(self.place)
         return (
             joint is not None
-            and joint.removed is None
+            and (joint.removed is None or self.translation_key == "behind")
             and (self.translation_key == "placed" or bool(joint.core))
         )
 

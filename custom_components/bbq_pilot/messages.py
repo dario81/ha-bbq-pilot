@@ -70,7 +70,7 @@ MESSAGES = {
         ),
         "remove": (
             "{meat}: take it off now",
-            "The core is at {core} °C, and it will get to about {peak} °C. "
+            "The core is at {core} °C, and it will get to about {peak} °C. {check}"
             "Let it rest from {least} to {most} minutes, {how}.",
         ),
         "ready": ("{meat}: ready", "It has rested enough. Enjoy your meal!"),
@@ -78,6 +78,7 @@ MESSAGES = {
             "{meat}: below the target",
             "It got to {highest} °C instead of {target} °C. Put it back on for a while if you want it more done.",
         ),
+        "check": "First try it in several spots: if one is behind, put the probe there. ",
         "rest_wrapped": "wrapped, in a cooler box or in the oven off",
         "rest_open": "loosely covered with foil",
     },
@@ -150,14 +151,15 @@ MESSAGES = {
         ),
         "remove": (
             "{meat}: togli adesso",
-            "Il cuore è a {core} °C e salirà a circa {peak} °C. "
+            "Il cuore è a {core} °C e salirà a circa {peak} °C. {check}"
             "Fai riposare da {least} a {most} minuti, {how}.",
         ),
         "ready": ("{meat}: pronto", "Il riposo è sufficiente. Buon appetito!"),
         "short": (
             "{meat}: sotto l'obiettivo",
-            "È arrivato a {highest} °C invece di {target} °C. Se lo vuoi più cotto, rimettilo un po' sul BBQ.",
+            "È arrivato a {highest} °C invece di {target} °C. Se lo vuoi più cotto, rimettilo un po' a cuocere.",
         ),
+        "check": "Prima provala in più punti: se uno è indietro, metti lì la sonda. ",
         "rest_wrapped": "nell'incarto, in una borsa termica o nel forno spento",
         "rest_open": "coperto con un foglio di alluminio senza stringere",
     },

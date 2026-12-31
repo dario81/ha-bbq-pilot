@@ -7,12 +7,12 @@ gives the same cook: after a restart, and later to learn from it.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from .controls import advise, make_pit
 from .cuts import CUTS, Cut
-from .meat import SETTLES, Fit, Forecast, Pace, Rest, fit, forecast, pace, rest, slope, stalled
+from .meat import SETTLES, Fit, Forecast, Pace, Rest, ahead, fit, forecast, pace, rest, slope, stalled
 from .pit import GRILLS, USUAL, VENTS, Advice, Pit, setting
 from .probes import AIR, FAST_AIR, Check, core_limits
 
@@ -65,6 +65,10 @@ class Joint:
     shifted: tuple[float, float] | None = None  # The last time it was stitched, and by how much
     placed: float | None = None  # When it was put on, if they said so
     moved: float | None = None  # When its probe was put in another spot
+    # When it went into an oven, or that was set to something else, and how hot it
+    # is. None is for when it went back on the grill
+    ovens: list[tuple[float, float | None]] = field(default_factory=list)
+    behinds: list[float] = field(default_factory=list)  # When a spot that was less done was found
     sources: frozenset[str] = frozenset()  # Probes that decided the last reading
     said: set[str] = field(default_factory=set)
 
@@ -89,6 +93,42 @@ class Joint:
                 self.shifted = (time, step)
         self.stitch = False
         self.core.append((time, value))
+
+    @property
+    def oven(self) -> float | None:
+        """How hot the oven is, when it is in one."""
+        return self.ovens[-1][1] if self.ovens else None
+
+    def spot(self) -> list[tuple[float, float]]:
+        """What its probe would have measured, always in the spot where it is now.
+
+        All the spots go up in the same way, some slower: the readings of the
+        one before are brought down to where this one was found.
+        """
+        core = self.core
+        for found in self.behinds:
+            old = [reading for reading in core if reading[0] <= found]
+            new = [reading for reading in core if reading[0] >= found + SETTLES]
+            if old and new and old[-1][1] - old[0][1] > KNOWN:
+                least = old[0][1]
+                part = (new[0][1] - least) / (old[-1][1] - least)
+                if 0 < part < 1:
+                    old = [(time, least + (value - least) * part) for time, value in old]
+            core = old + new
+        return core
+
+    def around(self, air: list[tuple[float, float]]) -> list[tuple[float, float]]:
+        """The air around it: of the grill, and then of the oven."""
+        if not self.ovens:
+            return air
+        now = self.core[-1][0]
+        result = [reading for reading in air if reading[0] < self.ovens[0][0]]
+        for (since, degrees), (until, _) in zip(self.ovens, [*self.ovens[1:], (now + 1, None)], strict=True):
+            if degrees is None:
+                result += [reading for reading in air if since <= reading[0] < until]
+            else:
+                result += [(since + 60.0 * index, degrees) for index in range(int((until - since) // 60) + 1)]
+        return result
 
     @property
     def settled(self) -> list[float]:
@@ -175,6 +215,14 @@ class Session:
     said: set[tuple[str, str]] = field(default_factory=set)
     replaying: bool = False
     pit_lost: bool = False
+
+    @property
+    def idle(self) -> bool:
+        """Nothing is left on the grill: the meat went on in an oven."""
+        joints = self.joints.values()
+        return any(joint.ovens for joint in joints) and all(
+            joint.removed is not None or joint.oven is not None for joint in joints
+        )
 
     @classmethod
     def start(
@@ -308,6 +356,8 @@ class Session:
             if not check.take(time, value, limits, not any(other.steady(time) for other in others)):
                 return
             self.latest[probe] = (time, value)
+            if self.idle:
+                return  # It is cooling down, or used for something else
             mean = self._mean(time)
             self.air.append((time, mean))
             self.pit.read(time, mean)
@@ -377,6 +427,8 @@ class Session:
         joint.moved = joint.shifted = joint.wrapped = joint.removed = None
         joint.found = joint.plan = joint.rest = None
         joint.stitch = False
+        joint.behinds.clear()
+        joint.ovens.clear()
         joint.said.clear()
         joint.phase = ESTIMATING if joint.core else WAITING
         for probe, job in self.jobs.items():
@@ -386,6 +438,32 @@ class Session:
 
     def move(self, time: float, key: str) -> None:
         """The probe was put in another spot of the same meat."""
+        self._shift(time, key)
+        self.log.append([time, "move", key])
+
+    def behind(self, time: float, key: str) -> None:
+        """Another spot is less done, and the probe is there now: it isn't ready."""
+        joint = self.joints[key]
+        if joint.removed is not None and joint.core:
+            # Since it was taken off the probe has been in and out
+            joint.core = [reading for reading in joint.core if reading[0] <= joint.removed]
+            joint.core.append((time, joint.core[-1][1]))
+            joint.removed = joint.rest = None
+        joint.phase = COOKING
+        self._shift(time, key)
+        joint.behinds.append(time)
+        self.log.append([time, "behind", key])
+
+    def oven(self, time: float, key: str, degrees: float | None) -> None:
+        """The meat goes on in an oven this hot, or back on the grill."""
+        joint = self.joints[key]
+        joint.ovens.append((time, degrees))
+        joint.removed = joint.rest = None
+        joint.said -= {NEARLY, REMOVE}
+        joint.phase = COOKING if joint.core else WAITING
+        self.log.append([time, "oven", key, degrees])
+
+    def _shift(self, time: float, key: str) -> None:
         joint = self.joints[key]
         joint.move(time)
         for probe, job in self.jobs.items():
@@ -394,7 +472,6 @@ class Session:
         joint.said -= {NEARLY, REMOVE}
         if joint.phase in (NEARLY, REMOVE):
             joint.phase = COOKING
-        self.log.append([time, "move", key])
 
     def remove(self, time: float, key: str, removed: bool = True) -> None:
         """The meat was taken off the grill, or put back."""
@@ -504,7 +581,9 @@ class Session:
     def trouble(self, time: float, probe: str) -> str | None:
         """What is wrong with a probe that is used."""
         job = self.jobs.get(probe, OFF)
-        if job == OFF or (job in self.joints and self.joints[job].removed is not None):
+        if job == OFF or (
+            self.idle if job == PIT else job in self.joints and self.joints[job].removed is not None
+        ):
             return None
         check = self.checks[probe]
         check.age(time)
@@ -525,7 +604,12 @@ class Session:
                 continue  # There is an alert for when none is left
             self.said.add((trouble, probe))
             self._tell(time, trouble, job if job != PIT else None, probe)
-        if self.split and time - self.split >= APART_FOR and ("apart", PIT) not in self.said:
+        if (
+            self.split
+            and not self.idle
+            and time - self.split >= APART_FOR
+            and ("apart", PIT) not in self.said
+        ):
             self.said.add(("apart", PIT))
             self._tell(time, "apart")
 
@@ -534,20 +618,26 @@ class Session:
         if joint.core[-1][0] - joint.core[0][0] < 300:
             return
         begun = joint.core[0][0]
-        air = [reading for reading in self.air if reading[0] >= begun]
+        air = joint.around([reading for reading in self.air if reading[0] >= begun])
         # The grill has to be measured almost all the time
         enough = len(air) > 5 and air[0][0] - begun < 1200 and joint.core[-1][0] - air[-1][0] < 1200
         joint.found = fit(
-            joint.core,
+            joint.spot(),
             air if enough else None,
             joint.radius,
-            self.target,
+            self.target if joint.oven is None else joint.oven,
             joint.wrapped,
             joint.found.meat if joint.found else None,
             joint.cut.shape,
             joint.cut.kind,
-            joint.moved,
+            None if joint.behinds and joint.moved == joint.behinds[-1] else joint.moved,
         )
+        if joint.ovens:
+            # What was around it before doesn't tell what comes now
+            since = joint.ovens[-1][0]
+            lately = [value for time, value in self.air if time >= since]
+            air_now = joint.oven or (ahead(lately, self.target) if lately else self.target)
+            joint.found = replace(joint.found, air=air_now)
 
     def _judge(self, time: float, key: str, joint: Joint) -> None:
         """Decide what to say about a piece of meat."""
@@ -570,6 +660,11 @@ class Session:
                 self._tell(time, "lost", key)
             return
         joint.said.discard("lost")
+        if joint.behinds and time < joint.behinds[-1] + SETTLES + 60:
+            # Not known yet how much less done that spot is
+            joint.plan = None
+            joint.phase = ESTIMATING
+            return
         self._look(key, joint)
         now = joint.core[-1][1]
         found = joint.found
@@ -598,7 +693,8 @@ class Session:
         for phase in (NEARLY, REMOVE, STALLED):
             if joint.phase == phase and phase not in joint.said:
                 joint.said.add(phase)
-                self._tell(time, phase, key)
+                if phase != STALLED or joint.oven is None:
+                    self._tell(time, phase, key)
         if (
             joint.cut.wrap_rest
             and joint.wrapped is None
@@ -612,7 +708,10 @@ class Session:
         """Work everything out again. Once a minute is enough."""
         if self.replaying:
             return
-        if self._now(time, PIT):
+        if self.idle:
+            self.advice = None
+            self.pit_lost = False
+        elif self._now(time, PIT):
             self.pit_lost = False
             before = self.advice.action if self.advice else None
             self.advice = advise(self.pit, self.target, self.band)

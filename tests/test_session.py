@@ -430,6 +430,112 @@ def test_pace_of_the_meat() -> None:
     assert meat.paces(200) == line
 
 
+def test_oven() -> None:
+    """The meat is wrapped and goes on in an oven, while the grill goes out."""
+    cook = Session.start(0, target=110)
+    cook.put(0, "a", "pulled_pork", 90, size=85)
+    cook.assign(0, "x", "a")
+    cook.assign(0, "p", PIT)
+    meat, joint, said, left = Slab(0.085, 1), cook.joints["a"], {}, {}
+    inside, now = 0.0, 0.0
+    while meat.core < 90:
+        if not inside and meat.core >= 66:
+            inside = now
+            meat.wrapped = True
+            cook.wrap(now, "a")
+            cook.oven(now, "a", 140)
+            assert cook.idle
+        air = 140 if inside else 110
+        cook.read(now, "p", max(15, 110 - (now - inside) / 60) if inside else 110)
+        cook.read(now, "x", round(meat.core, 1))
+        if now % 300 == 0:
+            cook.update(now)
+            for event in cook.events:
+                said.setdefault(event.kind, event.time)
+            cook.events.clear()
+            if joint.plan and joint.plan.remove_in is not None:
+                left[now] = joint.plan.remove_in
+        meat.cook(air, 30)
+        now += 30.0
+        assert now < 20 * 3600
+    assert joint.oven == 140
+    assert joint.found.air == 140
+    assert cook.advice is None
+    # The grill going out isn't a fault any more, nor is it measured
+    assert not {"out", "low", "open", "fuel", "lost_pit", "lost", "stalled"} & {
+        kind for kind, time in said.items() if time >= inside
+    }
+    assert cook.air[-1][0] <= inside
+    assert cook.trouble(now + 3600, "p") is None
+    # Half an hour later the time left is known
+    soon = min(time for time in left if time >= inside + 1800)
+    assert left[soon] == pytest.approx(now - soon, rel=0.25, abs=900)
+    assert "nearly" in said
+    # The same after a restart, and in the diary
+    again = Session.replay(cook.log)
+    assert again.idle
+    assert again.joints["a"].found.air == 140
+    cook.remove(now, "a")
+    assert cook.idle
+    # Some more in the oven, and then back on the grill
+    cook.oven(now + 60, "a", 150)
+    assert (joint.removed, joint.phase, joint.oven) == (None, "cooking", 150)
+    cook.oven(now + 120, "a", None)
+    assert not cook.idle
+    for wait in (150, 180, 210, 240):
+        cook.read(now + wait, "p", 100)
+    assert cook.air[-1] == (now + 240, 100)
+    marks = story(cook.log).marks
+    assert [mark[1:] for mark in marks if mark[1] in ("oven", "grill")] == [
+        ("oven", "a", 140),
+        ("oven", "a", 150),
+        ("grill", "a", None),
+    ]
+
+
+def test_another_spot_is_behind() -> None:
+    """It was taken off, but it isn't done everywhere."""
+    cook = Session.start(0, target=120)
+    cook.put(0, "a", "pulled_pork", 90, size=85)
+    cook.assign(0, "x", "a")
+    cook.assign(0, "p", PIT)
+    meat, joint, now, removed = Slab(0.085, 1), cook.joints["a"], 0.0, None
+    while now < 20 * 3600 and joint.phase != "ready":
+        # First it is nearer to the surface
+        there = meat.core if removed else meat.layers[14]
+        if removed is None and there >= 90:
+            removed = now
+            cook.remove(now, "a")
+        if removed and now - removed > 600:
+            break
+        cook.read(now, "p", 120)
+        cook.read(now, "x", there)
+        if not removed and now % 600 == 0:
+            cook.update(now)
+        meat.cook(25 if removed else 120, 30)
+        now += 30.0
+    assert joint.phase == "resting"
+    cook.behind(now, "a")
+    assert (joint.removed, joint.rest, joint.phase) == (None, None, "cooking")
+    begun = now
+    while meat.core < 90:
+        cook.read(now, "p", 120)
+        cook.read(now, "x", meat.core)
+        if (now - begun) % 600 == 0:
+            cook.update(now)
+            if now == begun:
+                assert joint.phase == "estimating"  # Not ready again
+            if now - begun == 1200:
+                plan = joint.plan
+        meat.cook(120, 30)
+        now += 30.0
+    assert plan.earliest < now - begun - 1200 < plan.latest
+    assert plan.remove_in == pytest.approx(now - begun - 1200, abs=900)
+    assert cook.joints["a"].found.error < 4
+    assert Session.replay(cook.log).joints["a"].core == joint.core
+    assert story(cook.log).marks[-1][1:] == ("behind", "a")
+
+
 def test_meat_put_on_now() -> None:
     """What the probe measured before isn't meat."""
     cook = Session.start(0, target=115)

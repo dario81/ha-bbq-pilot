@@ -84,6 +84,9 @@
       },
       "moved": {
         "name": "Sonda spostata"
+      },
+      "behind": {
+        "name": "Un punto è indietro"
       }
     },
     "event": {
@@ -127,6 +130,9 @@
       },
       "size": {
         "name": "Spessore"
+      },
+      "oven": {
+        "name": "Forno"
       },
       "setpoint": {
         "name": "Temperatura impostata sul BBQ"
@@ -430,6 +436,9 @@
       },
       "removed": {
         "name": "Tolta dal BBQ"
+      },
+      "in_oven": {
+        "name": "In forno"
       }
     }
   },

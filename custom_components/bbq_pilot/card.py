@@ -22,7 +22,7 @@ from .engine.cuts import CUTS
 from .engine.pit import CHARCOAL, STRATEGIES, VENTS
 from .engine.session import PIT, Joint
 from .own_cuts import LONGEST, own_cuts
-from .pilot import Pilot
+from .pilot import COOLEST_OVEN, HOTTEST_OVEN, Pilot
 
 FILE = "bbq-pilot-card.js"
 URL = f"/{DOMAIN}/{FILE}"
@@ -38,7 +38,7 @@ async def async_register_card(hass: HomeAssistant) -> None:
     version = (await async_get_integration(hass, DOMAIN)).version
     add_extra_js_url(hass, f"{URL}?v={version}")
     websocket_api.async_register_command(hass, _subscribe)
-    for command in (_keep, _correct, _cook, _note, _erase):
+    for command in (_keep, _correct, _oven, _cook, _note, _erase):
         websocket_api.async_register_command(hass, command)
 
 
@@ -71,6 +71,7 @@ def _meat(pilot: Pilot, place: str) -> dict[str, Any]:
         "rest": list(cut.rest),
         "wrap_rest": cut.wrap_rest,
         "thin": cut.thin,
+        "oven": pilot.oven(place),
         "core": pilot.temperature(place),
         "phase": None,
     }
@@ -87,6 +88,7 @@ def _progress(joint: Joint) -> dict[str, Any]:
         "placed": joint.placed,
         "wrapped": joint.wrapped,
         "removed": joint.removed,
+        "in_oven": joint.oven is not None,
         "history": thin(joint.core),
     }
     if joint.removed is not None:
@@ -152,6 +154,7 @@ def snapshot(pilot: Pilot) -> dict[str, Any]:
         result |= {
             "begun": session.log[0][0],
             "outside": session.pit.outside,
+            "idle": session.idle,
             "air": thin(session.air),
             "moves": [entry[0] for entry in session.log if entry[1] == "vents"],
         }
@@ -221,6 +224,27 @@ async def _correct(
     if pilot := _pilot(hass, connection, msg):
         await pilot.async_move(already=True, **{msg["control"]: msg["value"]})
         connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/oven",
+        vol.Optional("entry_id"): str,
+        vol.Required("place"): str,
+        vol.Required("degrees"): vol.All(vol.Coerce(float), vol.Range(COOLEST_OVEN, HOTTEST_OVEN)),
+        vol.Required("wrapped"): bool,
+    }
+)
+@websocket_api.async_response
+async def _oven(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The meat goes on in an oven."""
+    if pilot := _pilot(hass, connection, msg):
+        try:
+            await pilot.async_oven(msg["place"], msg["degrees"], True, msg["wrapped"])
+        except ServiceValidationError as error:
+            connection.send_error(msg["id"], error.translation_key or "failed", str(error))
+        else:
+            connection.send_result(msg["id"])
 
 
 def _done(connection: websocket_api.ActiveConnection, msg: dict[str, Any], result: Any) -> None:

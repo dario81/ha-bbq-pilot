@@ -37,6 +37,9 @@ i minuti sono 40, e sopra i 60 °C all'ora ne bastano 5. «Accelera» e «rallen
 tempo prima: la differenza deve essere di almeno 1,5 °C all'ora e di un quarto. Se dici che hai messo la carne o
 spostato la sonda, le letture di prima e dei 4 minuti dopo non contano.
 
+Quando la passi in forno, la temperatura intorno alla carne diventa quella del forno. Se dici che un punto è indietro, le letture
+di prima vengono riportate in proporzione a quel punto. Nei primi 20-30 minuti gli orari possono sbagliare parecchio: guarda il margine.
+
 ## Le sonde
 
 - Un cuore non può cambiare di molti gradi in mezzo minuto, e nemmeno un BBQ chiuso. Una lettura che lo fa viene

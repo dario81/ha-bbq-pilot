@@ -375,6 +375,56 @@ async def test_meat_buttons(hass, grill, freezer) -> None:
         await pilot.async_note_meat("meat_2", "move")
 
 
+async def test_oven(hass, grill, freezer, hass_ws_client) -> None:
+    """The meat goes on in an oven, and a spot of it is behind."""
+    pilot = grill.runtime_data
+    inside, heat, removed, behind = (
+        entity(hass, grill, key, "meat_1") for key in ("in_oven", "oven", "removed", "behind")
+    )
+    assert hass.states.get(heat).state == "unavailable"
+    await choose(hass, grill, "cut", "pulled_pork", "meat_1")
+    assert float(hass.states.get(heat).state) == 125
+    await do(hass, "switch", "turn_on", entity(hass, grill, "cook"))
+    for minute in range(10):
+        show(hass, PROBES[0], 110)
+        show(hass, PROBES[1], 20 + minute)
+        await tick(hass, freezer, 60)
+    client = await hass_ws_client(hass)
+
+    async def oven(**data):
+        await client.send_json_auto_id({"type": f"{DOMAIN}/oven", "wrapped": True, **data})
+        return await client.receive_json()
+
+    assert (await oven(place="meat_2", degrees=130))["error"]["code"] == "no_meat"
+    assert not (await oven(place="meat_1", degrees=20))["success"]
+    assert (await oven(place="meat_1", degrees=130))["success"]
+    joint = pilot.joint("meat_1")
+    assert joint.oven == 130
+    assert joint.wrapped is not None
+    assert hass.states.get(inside).state == "on"
+    told = snapshot(pilot)
+    assert told["idle"]
+    assert "advice" not in told
+    assert (told["meats"][0]["in_oven"], told["meats"][0]["oven"]) == (True, 130)
+    await do(hass, "number", "set_value", heat, value=140)
+    assert joint.oven == 140
+    moves = len(joint.ovens)
+    await do(hass, "switch", "turn_on", inside)
+    assert len(joint.ovens) == moves
+    await do(hass, "switch", "turn_on", removed)
+    assert hass.states.get(inside).state == "off"
+    await do(hass, "button", "press", behind)
+    assert joint.removed is None
+    assert hass.states.get(inside).state == "on"
+    await do(hass, "switch", "turn_off", inside)
+    assert joint.oven is None
+    assert not snapshot(pilot)["idle"]
+    # What was chosen for the oven is there also after a restart
+    await hass.config_entries.async_reload(grill.entry_id)
+    await hass.async_block_till_done()
+    assert float(hass.states.get(heat).state) == 140
+
+
 async def test_stall_is_not_a_lost_probe(hass, grill, freezer) -> None:
     """The same temperature for a quarter of an hour, but only where meat stalls."""
     pilot = grill.runtime_data

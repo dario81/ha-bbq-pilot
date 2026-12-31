@@ -37,6 +37,9 @@ is 40 minutes, and above 60 °C an hour 5 are enough. "Speeding up" and "slowing
 the same time before: the difference has to be at least 1.5 °C an hour and a quarter. If you say that you put the meat on or
 moved the probe, the readings from before and from the next 4 minutes don't count.
 
+When you move it to the oven, the temperature around the meat becomes that of the oven. If you say that another spot is behind, the
+earlier readings are scaled down to that spot. In the first 20-30 minutes the times can be quite wrong: look at the range.
+
 ## The probes
 
 - A core can't change by many degrees in half a minute, and neither can a closed grill. A reading that does so is set

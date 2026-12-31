@@ -80,6 +80,22 @@ Per arrosti e bistecche l'avviso arriva prima della temperatura scelta, perché 
 riposo. Premi **L'ho tolta** e lascia la sonda dentro: vedrai la temperatura più alta raggiunta e l'ora in cui
 servire. Se rimane sotto l'obiettivo, puoi premere **Rimessa sul BBQ**.
 
+**Provala in più punti.** La sonda conosce solo il punto in cui è infilata. Se ne trovi uno meno cotto, sposta lì la sonda e
+premi due volte **Un punto è indietro**: la carne torna in cottura e dopo circa 5 minuti hai i nuovi orari.
+
+## Finire in forno
+
+Puoi affumicare nel BBQ e finire in forno, di solito con la carne avvolta. Lascia la sonda dentro, poi:
+
+1. Premi **Passata in forno** e imposta i gradi del forno.
+2. Scegli **Avvolta o coperta**, oppure **Scoperta**.
+
+Da quel momento orari e avvisi usano i gradi del forno. Se li cambi, aggiornali nella scheda. Se sul BBQ non resta altra
+carne, consigli e avvisi sul fuoco si fermano e puoi spegnerlo. **Sul BBQ, dal forno** serve se la rimetti sul fuoco. Non premere
+**Termina** finché la carne è in forno: chiuderebbe anche i suoi orari e i suoi avvisi.
+
+Il calcolo si fida dei gradi che scrivi: molti forni sbagliano di 10 °C o più.
+
 ## Alla fine
 
 Premi due volte **Termina**: la seconda è la conferma. La cottura finisce nel diario con durata, temperatura media,

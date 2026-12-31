@@ -40,6 +40,8 @@ There are as many places for the meat as probes: **Meat 1**, **Meat 2** and so o
 | `sensor.meat_1_serve_at` | When it will have rested enough |
 | `switch.meat_1_wrapped`, `switch.meat_1_taken_off` | To turn on when you wrap it or take it off |
 | `button.meat_1_meat_put_on_now` | To press when the meat goes on: earlier readings don't count |
+| `switch.meat_1_in_the_oven`, `number.meat_1_oven` | To turn on when you move it to the oven, and how hot that is. If it is wrapped, turn on `switch.meat_1_wrapped` too |
+| `button.meat_1_another_spot_is_behind` | To press when you move the probe to a spot that is less done. If you had taken the meat off, it goes back to cooking |
 | `button.meat_1_probe_moved` | To press when you move the probe within the same meat |
 
 ## The alerts

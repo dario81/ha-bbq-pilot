@@ -34,6 +34,9 @@ const TEXT = {
     loading: "Carico…", missing: "Aggiungi prima l'integrazione BBQ Pilot.", failed: "Comando non riuscito: {e}",
     title: "Titolo", entry: "BBQ", showDiary: "Mostra le cotture passate", now: "ora", chartGrill: "Temperatura del BBQ, passata e prevista", chartMeat: "Temperatura al cuore, passata e prevista",
     waitingP: "In attesa", estimatingP: "Sto stimando", cooking: "In cottura", stalled: "In stallo", nearly: "Ci siamo quasi", removeP: "Toglila adesso", resting: "A riposo", readyP: "Pronta",
+    toOven: "Passata in forno", ovenAsk: "Com'è adesso, nel forno?", oven: "Forno", ovenWrapped: "Avvolta o coperta", ovenOpen: "Scoperta", inOven: "in forno a {n}°", toGrill: "Sul BBQ, dal forno", sureGrill: "Tocca ancora: sul BBQ", backOven: "Rimessa in forno", ovenAt: "in forno a {n}°{at}", grillAt: "dal forno al BBQ{at}", neverOven: "Con il forno a questa temperatura non arriva all'obiettivo.",
+    behind: "Un punto è indietro", sureBehind: "Sonda in quel punto? Tocca ancora", behindAt: "un punto era indietro, sonda spostata lì", tryIt: "Provala in più punti. Se uno è indietro, metti lì la sonda e premi il pulsante qui sotto.",
+    idle: "Niente sul BBQ", idleText: "La carne è in forno: puoi spegnere il BBQ. I consigli tornano se ci metti altra carne.",
     faster: "accelera", steady: "costante", slower: "rallenta", perHour: "/ora", chartPace: "Velocità di salita della carne, in gradi all'ora",
     stallText: "È normale, può durare ore. Tieni chiuso il coperchio.", minutes: "min", expected: "previsto", less: "Meno", more: "Più",
     movedNow: "L'ho mossa adesso", already: "Era già così", alreadyText: "Correggo la posizione: non conta come un movimento.", charcoal: "Carbone",
@@ -76,6 +79,9 @@ const TEXT = {
     loading: "Loading…", missing: "Add the BBQ Pilot integration first.", failed: "It didn't work: {e}",
     title: "Title", entry: "Grill", showDiary: "Show past cooks", now: "now", chartGrill: "Grill temperature, past and expected", chartMeat: "Core temperature, past and expected",
     waitingP: "Waiting", estimatingP: "Estimating", cooking: "Cooking", stalled: "Stall", nearly: "Almost there", removeP: "Take it off now", resting: "Resting", readyP: "Ready",
+    toOven: "Moved to the oven", ovenAsk: "How is it now, in the oven?", oven: "Oven", ovenWrapped: "Wrapped or covered", ovenOpen: "Uncovered", inOven: "in the oven at {n}°", toGrill: "Back on the grill", sureGrill: "Tap again: on the grill", backOven: "Back in the oven", ovenAt: "in the oven at {n}°{at}", grillAt: "from the oven to the grill{at}", neverOven: "With the oven at this temperature it doesn't get to the target.",
+    behind: "Another spot is behind", sureBehind: "Is the probe there? Tap again", behindAt: "another spot was behind, probe moved there", tryIt: "Try it in several spots. If one is behind, put the probe there and press the button below.",
+    idle: "Nothing on the grill", idleText: "The meat is in the oven: you can put the grill out. The advice comes back if you put more meat on.",
     faster: "speeding up", steady: "steady", slower: "slowing down", perHour: "/h", chartPace: "How fast the meat went up, in degrees an hour",
     stallText: "It is normal, it can last hours. Keep the lid closed.", minutes: "min", expected: "expected", less: "Less", more: "More",
     movedNow: "I moved it now", already: "It already was here", alreadyText: "This corrects the position: it doesn't count as a move.", charcoal: "Charcoal",
@@ -448,6 +454,7 @@ export class BbqPilotCard extends Base {
       } else key = "reading";
     }
     const hasProbe = d.probes.some((p) => p.job === "pit");
+    if (d.idle) return `<div class="say"><div><strong>${t.idle}</strong><div>${t.idleText}</div></div></div>`;
     if (d.running && !hasProbe) return `<div class="say">${kind === "vents" ? t.noProbe : t.noProbeOther}</div>`;
     const own = { burners: "Gas", thermostat: "Set" }[kind] ?? "", other = kind === "vents" ? "" : "Other";
     const text = fill(["open", "close", "raise", "lower"].includes(key) ? t.moveText : (own ? t[`${key}${own}Text`] : undefined) ?? (other ? t[`${key}Other`] : undefined) ?? t[`${key}Text`], { soon: this._deg(a?.soon), then: this._deg(a?.then) });
@@ -527,17 +534,20 @@ export class BbqPilotCard extends Base {
       const range = m.earliest && m.latest && m.latest - m.earliest > 240 ? fill(t.between, { a: this._time(m.earliest), b: this._time(m.latest) }) : "";
       notes.push([left < 60 ? "" : lasts(left), range].filter(Boolean).join(", "), `${fill(t.at, { n: this._deg(m.remove_temperature) })}${m.peak - m.remove_temperature > 1 ? `, ${fill(t.peak, { n: this._deg(m.peak) })}` : ""}. ${fill(t.serve, { t: this._time(m.serve_at) })}`);
       if (m.phase === "stalled") notes.push(t.stallText);
-      if (!d.probes.some((p) => p.job === "pit")) notes.push(t.guessed);
-    } else if (d.running) notes.push(!probed ? t.noMeatProbe : m.phase === "waiting" ? t.waiting : m.remove_temperature ? t.never : t.estimating);
+      if (!m.in_oven && !d.probes.some((p) => p.job === "pit")) notes.push(t.guessed);
+    } else if (d.running) notes.push(!probed ? t.noMeatProbe : m.phase === "waiting" ? t.waiting : m.remove_temperature ? (m.in_oven ? t.neverOven : t.never) : t.estimating);
     else if (!probed) notes.push(t.noMeatProbe);
     if (m.thin) notes.push(t.indicative);
+    const done = d.running && !m.thin && (m.removed || m.phase === "remove");
+    if (done) notes.push(t.tryIt);
     const tone = TONE[m.phase] ?? "";
-    return `<article class="meat${editing ? " on" : ""}"><div class="head"><div><h3>${escape(this._option(`${m.place}_cut`, m.cut))}</h3><div class="small"><span class="soft">${fill(t.meat, { n: number })}${d.running && !m.removed ? `, ${fill(t.advised, { n: this._deg(m.grill) })}` : ""}</span>${m.phase ? ` <span class="tag ${tone}">${t[PHASE[m.phase]]}</span>` : ""}</div></div><button class="plain" data-do="edit:${m.place}" aria-expanded="${editing}">${editing ? t.close_ : t.edit}</button></div>
+    return `<article class="meat${editing ? " on" : ""}"><div class="head"><div><h3>${escape(this._option(`${m.place}_cut`, m.cut))}</h3><div class="small"><span class="soft">${fill(t.meat, { n: number })}${d.running && !m.removed ? `, ${m.in_oven ? fill(t.inOven, { n: this._deg(m.oven) }) : fill(t.advised, { n: this._deg(m.grill) })}` : ""}</span>${m.phase ? ` <span class="tag ${tone}">${t[PHASE[m.phase]]}</span>` : ""}</div></div><button class="plain" data-do="edit:${m.place}" aria-expanded="${editing}">${editing ? t.close_ : t.edit}</button></div>
       ${m.removed || d.running ? "" : `<div class="line small"><span class="grow">${fill(t.advised, { n: this._deg(m.grill) })}</span>${m.grill === d.target ? "" : `<button data-do="heat:${m.grill}">${fill(t.set, { n: this._deg(m.grill) })}</button>`}</div>`}
       <div class="pair">${big}${deg}</div>${notes.length ? `<div class="small">${notes.map((n) => `<div>${n}</div>`).join("")}</div>` : ""}
       ${m.history?.length > 1 ? this._plot({ label: t.chartMeat, past: m.history, next: m.curve ?? [], aim: m.target, kind: "core", low: true }) : ""}
-      ${d.running && m.history?.length ? `<div class="line">${m.removed ? this._twice(`mark:${m.place}:removed:off`, t.back, t.sureBack) : `${this._twice(`mark:${m.place}:removed:on`, t.took, t.sureTook, m.phase === "remove" ? "main" : "")}${m.wrap_rest || m.wrapped ? this._twice(`mark:${m.place}:wrapped:${m.wrapped ? "off" : "on"}`, m.wrapped ? t.unwrap : t.wrap, m.wrapped ? t.sureUnwrap : t.sureWrap) : ""}${this._twice(`told:${m.place}:moved`, t.moved, t.sureMoved)}`}</div>` : ""}
-      ${d.running && !m.removed && !m.placed && !(m.core > 40) ? `<div class="line">${this._twice(`told:${m.place}:placed`, t.placed, t.surePlaced)}</div>` : ""}
+      ${d.running && m.history?.length ? `<div class="line">${m.removed ? this._twice(`mark:${m.place}:removed:off`, m.in_oven ? t.backOven : t.back, t.sureBack) : `${this._twice(`mark:${m.place}:removed:on`, t.took, t.sureTook, m.phase === "remove" ? "main" : "")}${m.wrap_rest || m.wrapped ? this._twice(`mark:${m.place}:wrapped:${m.wrapped ? "off" : "on"}`, m.wrapped ? t.unwrap : t.wrap, m.wrapped ? t.sureUnwrap : t.sureWrap) : ""}${done ? "" : this._twice(`told:${m.place}:moved`, t.moved, t.sureMoved)}`}${done ? this._twice(`told:${m.place}:behind`, t.behind, t.sureBehind) : ""}${m.in_oven ? (m.removed ? "" : this._twice(`mark:${m.place}:in_oven:off`, t.toGrill, t.sureGrill)) : `<button data-do="ovens:${m.place}" aria-expanded="${this._oven === m.place}">${t.toOven}</button>`}</div>` : ""}
+      ${this._inOven(t, d, m)}
+      ${d.running && !m.removed && !m.placed && !m.in_oven && !(m.core > 40) ? `<div class="line">${this._twice(`told:${m.place}:placed`, t.placed, t.surePlaced)}</div>` : ""}
       ${editing ? this._form(t, d, m) : ""}</article>`;
   }
 
@@ -545,6 +555,14 @@ export class BbqPilotCard extends Base {
   _twice(what, text, again, look = "") {
     const sure = this._sure === what;
     return `<button class="${sure ? "sure" : look}" data-do="${what}">${sure ? again : text}</button>`;
+  }
+
+  /** How hot the oven is, and before that how the meat goes in. */
+  _inOven(t, d, m) {
+    const asked = this._oven === m.place && !m.in_oven;
+    if (!d.running || (m.removed && !asked) || !(m.in_oven || asked)) return "";
+    const heat = `<div class="line"><span class="grow">${t.oven}</span>${this._stepper(`${m.place}_oven`, m.oven, 5)}</div>`;
+    return asked ? `<div class="field">${heat}<span>${t.ovenAsk}</span><div class="chips"><button data-do="oven:${m.place}:wrapped">${t.ovenWrapped}</button><button data-do="oven:${m.place}:open">${t.ovenOpen}</button></div></div>` : heat;
   }
 
   _form(t, d, m) {
@@ -607,7 +625,7 @@ export class BbqPilotCard extends Base {
       if (story.air.length > 1) left = `<div>${this._plot({ label: t.chartGrillDone, past: story.air, next: [], aim: story.aims.at(-1)[1], aims: story.aims, band: story.band, kind: "pit", moves, lids })}<div class="signs small soft">${moves.length ? sign('<path class="moved" d="M4 1l4 6h-8z"/>', t.movedSign) : ""}${lids.length ? sign('<rect class="opened" x="1" y="1" width="6" height="6"/>', t.lidSign) : ""}</div></div>`;
       list = `<h3>${t.events}</h3><ol class="log">${this._events(t, d, story).map(([time, text]) => `<li><time>${this._time(time)}</time><span>${text}</span></li>`).join("")}</ol>`;
       right = story.meats.map((m) => `<article class="meat"><div><h3>${escape(this._option("meat_1_cut", m.cut))}</h3><div class="small soft">${fill(t.onGrill, { t: lasts((m.removed ?? m.history.at(-1)[0]) - m.history[0][0]), n: this._deg(m.highest) })}, ${t.target} ${this._deg(m.target)}°, ${m.size} mm</div></div>${
-        m.history.length > 1 ? this._plot({ label: t.chartMeatDone, past: m.history, next: [], aim: m.target, kind: "core", low: true, lines: [m.wrapped, m.removed].filter(Boolean) }) : ""}${m.paces?.length > 1 ? `<div class="small soft">${t.chartPace}</div>${this._plot({ label: t.chartPace, past: m.paces, next: [], aims: [], kind: "core", low: true, pace: true, lines: [m.wrapped].filter(Boolean) })}` : ""}</article>`).join("");
+        m.history.length > 1 ? this._plot({ label: t.chartMeatDone, past: m.history, next: [], aim: m.target, kind: "core", low: true, lines: [m.wrapped, m.removed, ...story.marks.filter(([, kind, place]) => kind === "oven" && place === m.place).map(([time]) => time)].filter(Boolean) }) : ""}${m.paces?.length > 1 ? `<div class="small soft">${t.chartPace}</div>${this._plot({ label: t.chartPace, past: m.paces, next: [], aims: [], kind: "core", low: true, pace: true, lines: [m.wrapped].filter(Boolean) })}` : ""}</article>`).join("");
     }
     const stars = page.stars ?? 0, said = this._noted === page.id ? ` <b role="status">${t.kept}</b>` : "";
     return `<div class="head all"><div><h2>${this._what(t, page)}</h2><div class="soft">${this._sum(t, page)}</div></div><button data-do="shut">${t.backTo}</button></div>${this._error ? `<p class="err full" role="alert">${escape(this._error)}</p>` : ""}
@@ -618,7 +636,7 @@ export class BbqPilotCard extends Base {
 
   /** What was done, in order, in words. */
   _events(t, d, story) {
-    const names = d.controls ?? ["bottom", "top"], result = [], said = { lid: "lidOpened", wrap: "wrapAt", unwrap: "unwrapAt", remove: "removeAt", back: "backAt", placed: "placedAt", moved: "movedAt" };
+    const names = d.controls ?? ["bottom", "top"], result = [], said = { lid: "lidOpened", wrap: "wrapAt", unwrap: "unwrapAt", remove: "removeAt", back: "backAt", placed: "placedAt", moved: "movedAt", behind: "behindAt", oven: "ovenAt", grill: "grillAt" };
     settled(story.aims).slice(1).forEach(([time, value]) => result.push([time, fill(t.aimTo, { n: this._deg(value) })]));
     let before = story.vents[0][1];
     for (const [time, now, was] of settled(story.vents).slice(1)) {
@@ -630,9 +648,9 @@ export class BbqPilotCard extends Base {
       });
       before = now;
     }
-    for (const [time, kind, place] of story.marks) {
+    for (const [time, kind, place, degrees] of story.marks) {
       const meat = story.meats.find((m) => m.place === place), core = meat?.history.filter((p) => p[0] <= time).at(-1);
-      const text = fill(t[said[kind]], { at: core ? fill(t.atCore, { n: this._deg(core[1]) }) : "" });
+      const text = fill(t[said[kind]], { n: this._deg(degrees), at: core ? fill(t.atCore, { n: this._deg(core[1]) }) : "" });
       result.push([time, meat ? `${escape(this._option("meat_1_cut", meat.cut))}: ${text}` : text]);
     }
     return result.sort((a, b) => a[0] - b[0]);
@@ -738,7 +756,13 @@ export class BbqPilotCard extends Base {
       this._call("select", "select_option", `${rest[0]}_cut`, { option: "none" });
     } else if (what === "mark") this._call("switch", `turn_${rest[2]}`, `${rest[0]}_${rest[1]}`);
     else if (what === "told") this._call("button", "press", `${rest[0]}_${rest[1]}`);
-    else if (what === "resume") this._resume(d);
+    else if (what === "ovens") this._oven = this._oven === rest[0] ? undefined : rest[0];
+    else if (what === "oven") {
+      const key = `${rest[0]}_oven`;
+      clearTimeout(this._later?.[key]);
+      this._oven = undefined;
+      this._ws("oven", { place: rest[0], degrees: d.meats.find((m) => m.place === rest[0]).oven, wrapped: rest[1] === "wrapped" });
+    } else if (what === "resume") this._resume(d);
     else if (what === "open") this._look(rest[0]);
     else if (what === "shut") this._opened = this._story = this._note = undefined;
     else if (what === "star") this._write(d, +rest[0]);
@@ -806,9 +830,9 @@ export class BbqPilotCard extends Base {
   /** Quick taps are added up, and sent once. */
   _step(what, step) {
     const d = this._data, meat = d.meats.find((m) => what.startsWith(`${m.place}_`));
-    const field = !meat ? "target" : what.endsWith("_size") ? "size" : "target", owner = meat ?? d;
+    const field = !meat ? "target" : what.endsWith("_size") ? "size" : what.endsWith("_oven") ? "oven" : "target", owner = meat ?? d;
     const set = what === "setpoint";
-    const [least, most] = set ? [60, 320] : !meat ? [70, 300] : field === "size" ? [8, 200] : [35, 105];
+    const [least, most] = set ? [60, 320] : !meat ? [70, 300] : field === "size" ? [8, 200] : field === "oven" ? [60, 300] : [35, 105];
     if (set) {
       d.vents = [Math.min(most, Math.max(least, Math.round(d.vents[0] / Math.abs(step)) * Math.abs(step) + step))];
       this._send(what, d.vents[0]);

@@ -84,6 +84,9 @@
       },
       "moved": {
         "name": "Probe moved"
+      },
+      "behind": {
+        "name": "Another spot is behind"
       }
     },
     "event": {
@@ -127,6 +130,9 @@
       },
       "size": {
         "name": "Thickness"
+      },
+      "oven": {
+        "name": "Oven"
       },
       "setpoint": {
         "name": "Grill set to"
@@ -430,6 +436,9 @@
       },
       "removed": {
         "name": "Taken off"
+      },
+      "in_oven": {
+        "name": "In the oven"
       }
     }
   },

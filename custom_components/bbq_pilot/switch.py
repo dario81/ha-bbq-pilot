@@ -23,6 +23,7 @@ async def async_setup_entry(
         [
             CookSwitch(pilot, "cook"),
             *(MarkSwitch(pilot, key, place) for place in pilot.places for key in ("wrapped", "removed")),
+            *(OvenSwitch(pilot, "in_oven", place) for place in pilot.places),
         ]
     )
 
@@ -69,3 +70,16 @@ class MarkSwitch(PilotEntity, SwitchEntity):
     async def async_turn_off(self, **kwargs: Any) -> None:
         """It was undone."""
         await self._mark(False)
+
+
+class OvenSwitch(MarkSwitch):
+    """On while the meat goes on in an oven."""
+
+    @property
+    def is_on(self) -> bool | None:
+        """Whether it is there."""
+        joint = self.pilot.joint(self.place)
+        return joint.oven is not None and joint.removed is None if joint else None
+
+    async def _mark(self, value: bool) -> None:
+        await self.pilot.async_oven(self.place, inside=value)

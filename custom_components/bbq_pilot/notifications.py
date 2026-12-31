@@ -92,6 +92,7 @@ async def async_notify(pilot: Pilot, event: Event, targets: list[str]) -> None:
             "peak": round(plan.peak if plan else joint.target),
             "least": joint.cut.rest[0],
             "most": joint.cut.rest[1],
+            "check": "" if joint.cut.thin else texts["check"],
             "how": texts["rest_wrapped" if joint.cut.wrap_rest else "rest_open"],
             "highest": round(joint.highest),
         }

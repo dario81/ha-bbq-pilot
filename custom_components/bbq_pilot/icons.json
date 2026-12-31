@@ -9,6 +9,9 @@
       },
       "moved": {
         "default": "mdi:thermometer-probe"
+      },
+      "behind": {
+        "default": "mdi:thermometer-minus"
       }
     },
     "event": {
@@ -25,6 +28,9 @@
       },
       "size": {
         "default": "mdi:arrow-expand-vertical"
+      },
+      "oven": {
+        "default": "mdi:stove"
       },
       "setpoint": {
         "default": "mdi:thermostat"
@@ -108,6 +114,9 @@
       },
       "removed": {
         "default": "mdi:tray-arrow-up"
+      },
+      "in_oven": {
+        "default": "mdi:stove"
       }
     }
   },

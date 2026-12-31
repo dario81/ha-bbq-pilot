@@ -79,6 +79,22 @@ For roasts and steaks the alert comes before the temperature you chose, because 
 Press **I took it off** and leave the probe in: you will see the highest temperature reached and when to serve. If it
 stays below the target, you can press **Back on the grill**.
 
+**Try it in several spots.** The probe only knows the spot it is in. If you find one that is less done, move the probe there and
+press **Another spot is behind** twice: the meat goes back to cooking, and after about 5 minutes you have the new times.
+
+## Finishing in the oven
+
+You can smoke on the grill and finish in the oven, usually with the meat wrapped. Leave the probe in, then:
+
+1. Press **Moved to the oven** and set how hot the oven is.
+2. Choose **Wrapped or covered**, or **Uncovered**.
+
+From then on times and alerts use the temperature of the oven. If you change it, change it in the card too. If no other meat is
+left on the grill, advice and alerts about the fire stop and you can put it out. **Back on the grill** is for when you move it back. Don't
+press **End** while the meat is in the oven: its times and alerts would end too.
+
+The calculation trusts the temperature you enter: many ovens are off by 10 °C or more.
+
 ## At the end
 
 Press **End** twice: the second time confirms. The cook goes into the diary with its length, average temperature, time

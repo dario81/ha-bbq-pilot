@@ -73,6 +73,7 @@ SAVE_EVERY = 300  # Seconds between the times the readings are saved
 KEEP = 200  # Cooks in the diary
 KEEP_LOGS = 40  # Cooks of which every reading is kept
 VERSION = 1
+COOLEST_OVEN, USUAL_OVEN, HOTTEST_OVEN = 60, 125, 300
 
 type PilotEntry = ConfigEntry[Pilot]
 type Listener = Callable[[Event], None]
@@ -682,8 +683,38 @@ class Pilot:
             getattr(self.session, what)(self._now(), place, value)
             await self._done()
 
+    def oven(self, place: str) -> float | None:
+        """How hot the oven is, or would be, for this meat."""
+        if not (cut := self.cut(place)):
+            return None
+        return self.meats[place].get("oven", max(USUAL_OVEN, min(200, cut.grill)))
+
+    async def async_oven(
+        self,
+        place: str,
+        degrees: float | None = None,
+        inside: bool | None = None,
+        wrapped: bool | None = None,
+    ) -> None:
+        """The meat goes on in an oven, or back on the grill; or the oven was set again."""
+        async with self._lock:
+            joint = self.joint(place)
+            if place not in self.meats or (inside is not None and not joint):
+                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_meat")
+            if degrees is not None:
+                self.meats[place]["oven"] = degrees
+            now, degrees = self._now(), self.oven(place)
+            if joint and inside is not False and (inside or joint.oven is not None):
+                if wrapped is not None and wrapped != (joint.wrapped is not None):
+                    self.session.wrap(now, place, wrapped)
+                if joint.oven != degrees or (inside and joint.removed is not None):
+                    self.session.oven(now, place, degrees)
+            elif joint and joint.oven is not None:
+                self.session.oven(now, place, None)
+            await self._done()
+
     async def async_note_meat(self, place: str, what: str) -> None:
-        """The meat was put on just now (`place`), or its probe was moved (`move`)."""
+        """The meat was put on just now (`place`), or its probe was moved (`move`, `behind`)."""
         async with self._lock:
             if not self.joint(place):
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_meat")
