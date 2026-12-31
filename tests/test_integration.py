@@ -348,6 +348,45 @@ async def test_past_cooks(hass, grill, freezer, hass_ws_client) -> None:
     assert await pilot.async_log(page["id"]) is None
 
 
+async def test_meat_buttons(hass, grill, freezer) -> None:
+    """The meat goes on, and later its probe is moved."""
+    pilot = grill.runtime_data
+    placed, moved = (entity(hass, grill, key, "meat_1") for key in ("placed", "moved"))
+    assert hass.states.get(placed).state == "unavailable"
+    await choose(hass, grill, "cut", "pulled_pork", "meat_1")
+    hass.states.async_remove(PROBES[1])
+    await do(hass, "switch", "turn_on", entity(hass, grill, "cook"))
+    assert hass.states.get(placed).state != "unavailable"
+    assert hass.states.get(moved).state == "unavailable"
+    await do(hass, "button", "press", placed)
+    assert snapshot(pilot)["meats"][0]["placed"] == pilot.joint("meat_1").placed is not None
+    for minute in range(5):
+        show(hass, PROBES[1], 5 + minute)
+        await tick(hass, freezer, 60)
+    await do(hass, "button", "press", moved)
+    assert pilot.joint("meat_1").moved
+    with pytest.raises(ServiceValidationError):
+        await pilot.async_note_meat("meat_2", "move")
+
+
+async def test_stall_is_not_a_lost_probe(hass, grill, freezer) -> None:
+    """The same temperature for a quarter of an hour, but only where meat stalls."""
+    pilot = grill.runtime_data
+    await choose(hass, grill, "cut", "pulled_pork", "meat_1")
+    await do(hass, "switch", "turn_on", entity(hass, grill, "cook"))
+    said = []
+    grill.async_on_unload(pilot.async_listen_alerts(lambda event: said.append(event.kind)))
+    for step in range(120):
+        show(hass, PROBES[0], 110 + step % 3)
+        show(hass, PROBES[1], round(68 + step * 0.01, 1))
+        await tick(hass, freezer)
+    for minutes, lost in ((15, False), (45, True)):
+        for step in range(minutes * 2):
+            show(hass, PROBES[0], 110 + step % 3)
+            await tick(hass, freezer)
+        assert ("lost" in said) is lost
+
+
 async def test_diagnostics(hass, grill) -> None:
     """Neither the names of the probes nor the phones are in it."""
     await choose(hass, grill, "cut", "brisket", "meat_1")

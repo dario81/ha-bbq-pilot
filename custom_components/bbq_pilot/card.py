@@ -82,6 +82,7 @@ def _progress(joint: Joint) -> dict[str, Any]:
     last = joint.core[-1][0] if joint.core else 0
     result: dict[str, Any] = {
         "phase": joint.phase,
+        "placed": joint.placed,
         "wrapped": joint.wrapped,
         "removed": joint.removed,
         "history": thin(joint.core),

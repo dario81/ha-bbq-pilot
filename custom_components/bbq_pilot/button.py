@@ -1,6 +1,8 @@
-"""The button to press after doing what was advised."""
+"""The buttons to press after doing something that no probe can tell."""
 
 from __future__ import annotations
+
+from typing import ClassVar
 
 from homeassistant.components.button import ButtonEntity
 from homeassistant.core import HomeAssistant
@@ -15,10 +17,11 @@ PARALLEL_UPDATES = 0
 async def async_setup_entry(
     hass: HomeAssistant, entry: PilotEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
-    """Add the button."""
+    """Add the buttons."""
     pilot = entry.runtime_data
     if pilot.controls and not pilot.tells:
         async_add_entities([FollowedButton(pilot, "followed")])
+    async_add_entities(MeatButton(pilot, key, place) for place in pilot.places for key in MeatButton.actions)
 
 
 class FollowedButton(PilotEntity, ButtonEntity):
@@ -33,3 +36,23 @@ class FollowedButton(PilotEntity, ButtonEntity):
     async def async_press(self) -> None:
         """Take note of it."""
         await self.pilot.async_follow()
+
+
+class MeatButton(PilotEntity, ButtonEntity):
+    """The meat was put on now, or its probe was moved."""
+
+    actions: ClassVar = {"placed": "place", "moved": "move"}
+
+    @property
+    def available(self) -> bool:
+        """Only with meat on the grill."""
+        joint = self.pilot.joint(self.place)
+        return (
+            joint is not None
+            and joint.removed is None
+            and (self.translation_key == "placed" or bool(joint.core))
+        )
+
+    async def async_press(self) -> None:
+        """Take note of it."""
+        await self.pilot.async_note_meat(self.place, self.actions[self.translation_key])

@@ -6,7 +6,7 @@
 |---|---|
 | The probe isn't among those to choose | It must be a temperature sensor of Home Assistant. Open the sensor and check that it is in °C or °F |
 | The probe doesn't answer | BBQ Pilot trusts a reading for 5 minutes. Check the battery and the distance of the thermometer |
-| The temperature doesn't move | When some thermometers disconnect, Home Assistant keeps their last value. While cooking, BBQ Pilot tells you if all the probes of a thermometer stay the same for 10 minutes, or 20 if it only shows whole degrees. If the thermometer has a single probe and the temperature really is steady, the alert can be wrong: it goes on by itself at the first change |
+| The temperature doesn't move | When some thermometers disconnect, Home Assistant keeps their last value. While cooking, BBQ Pilot tells you if all the probes of a thermometer stay the same for 10 minutes, or 20 if it only shows whole degrees. If the thermometer has a single probe and the temperature really is steady, the alert can be wrong: it goes on by itself at the first change. Between 55 and 85 °C meat can really stop: there it waits longer, up to 50 minutes |
 | "It can't be trusted" about a probe | Its temperature jumps by many degrees and comes back: usually a dirty or damp plug, a bent cable or water in the tip. Dry and clean the plug; if it goes on, use another probe |
 | "The grill probes don't agree" | They have been more than 25 °C apart for 10 minutes. Check that none is above the coals, touching the meat or outside the grill |
 | It stops when the lid is closed | Metal blocks the signal of wireless thermometers: move the receiver closer |

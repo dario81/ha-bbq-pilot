@@ -36,6 +36,7 @@ const TEXT = {
     waitingP: "In attesa", estimatingP: "Sto stimando", cooking: "In cottura", stalled: "In stallo", nearly: "Ci siamo quasi", removeP: "Toglila adesso", resting: "A riposo", readyP: "Pronta",
     stallText: "È normale, può durare ore. Tieni chiuso il coperchio.", minutes: "min", expected: "previsto", less: "Meno", more: "Più",
     movedNow: "L'ho mossa adesso", already: "Era già così", alreadyText: "Correggo la posizione: non conta come un movimento.", charcoal: "Carbone",
+    placed: "Carne messa adesso", surePlaced: "Tocca ancora: messa adesso", moved: "Ho spostato la sonda", sureMoved: "Tocca ancora: spostata", placedAt: "messa sul BBQ{at}", movedAt: "sonda spostata",
     sureTook: "Tocca ancora: l'ho tolta", sureBack: "Tocca ancora: rimessa", sureWrap: "Tocca ancora: avvolta", sureUnwrap: "Tocca ancora: tolto", erase: "Elimina questa cottura", sureErase: "Tocca ancora per eliminarla",
     backTo: "Indietro", ended: "Durata", noLog: "Le letture di questa cottura non ci sono più: restano questi numeri.", events: "Cos'è successo", lidOpened: "Coperchio aperto", aimTo: "Obiettivo del BBQ a {n}°", setTo: "{which}: {to}", wasAt: "{which}: era già {to}", wrapAt: "avvolta{at}", unwrapAt: "tolto l'incarto{at}", removeAt: "tolta dal BBQ{at}", backAt: "rimessa sul BBQ{at}", atCore: " a {n}° al cuore", movedSign: "prese mosse", lidSign: "coperchio aperto", onGrill: "{t} sul BBQ, massimo {n}°",
     how: "Com'è venuta?", star: "{n} stelle su 5", note: "Note", noteHint: "Peso, legna, cosa rifare o cambiare", save: "Salva le note", chartGrillDone: "Temperatura del BBQ", chartMeatDone: "Temperatura al cuore",
@@ -76,6 +77,7 @@ const TEXT = {
     waitingP: "Waiting", estimatingP: "Estimating", cooking: "Cooking", stalled: "Stall", nearly: "Almost there", removeP: "Take it off now", resting: "Resting", readyP: "Ready",
     stallText: "It is normal, it can last hours. Keep the lid closed.", minutes: "min", expected: "expected", less: "Less", more: "More",
     movedNow: "I moved it now", already: "It already was here", alreadyText: "This corrects the position: it doesn't count as a move.", charcoal: "Charcoal",
+    placed: "Meat goes on now", surePlaced: "Tap again: on now", moved: "I moved the probe", sureMoved: "Tap again: moved", placedAt: "put on the grill{at}", movedAt: "probe moved",
     sureTook: "Tap again: I took it off", sureBack: "Tap again: it's back", sureWrap: "Tap again: I wrapped it", sureUnwrap: "Tap again: unwrapped", erase: "Delete this cook", sureErase: "Tap again to delete it",
     backTo: "Back", ended: "Length", noLog: "The readings of this cook are gone: only these numbers are left.", events: "What happened", lidOpened: "Lid opened", aimTo: "Grill target set to {n}°", setTo: "{which}: {to}", wasAt: "{which}: already was at {to}", wrapAt: "wrapped{at}", unwrapAt: "unwrapped{at}", removeAt: "taken off{at}", backAt: "back on the grill{at}", atCore: " at {n}° in the core", movedSign: "vents moved", lidSign: "lid opened", onGrill: "{t} on the grill, highest {n}°",
     how: "How did it turn out?", star: "{n} stars out of 5", note: "Notes", noteHint: "Weight, wood, what to repeat or change", save: "Save the notes", chartGrillDone: "Grill temperature", chartMeatDone: "Core temperature",
@@ -526,7 +528,8 @@ export class BbqPilotCard extends Base {
       ${m.removed || d.running ? "" : `<div class="line small"><span class="grow">${fill(t.advised, { n: this._deg(m.grill) })}</span>${m.grill === d.target ? "" : `<button data-do="heat:${m.grill}">${fill(t.set, { n: this._deg(m.grill) })}</button>`}</div>`}
       <div class="pair">${big}${deg}</div>${notes.length ? `<div class="small">${notes.map((n) => `<div>${n}</div>`).join("")}</div>` : ""}
       ${m.history?.length > 1 ? this._plot({ label: t.chartMeat, past: m.history, next: m.curve ?? [], aim: m.target, kind: "core", low: true }) : ""}
-      ${d.running && m.history?.length ? `<div class="line">${m.removed ? this._twice(`mark:${m.place}:removed:off`, t.back, t.sureBack) : `${this._twice(`mark:${m.place}:removed:on`, t.took, t.sureTook, m.phase === "remove" ? "main" : "")}${m.wrap_rest || m.wrapped ? this._twice(`mark:${m.place}:wrapped:${m.wrapped ? "off" : "on"}`, m.wrapped ? t.unwrap : t.wrap, m.wrapped ? t.sureUnwrap : t.sureWrap) : ""}`}</div>` : ""}
+      ${d.running && m.history?.length ? `<div class="line">${m.removed ? this._twice(`mark:${m.place}:removed:off`, t.back, t.sureBack) : `${this._twice(`mark:${m.place}:removed:on`, t.took, t.sureTook, m.phase === "remove" ? "main" : "")}${m.wrap_rest || m.wrapped ? this._twice(`mark:${m.place}:wrapped:${m.wrapped ? "off" : "on"}`, m.wrapped ? t.unwrap : t.wrap, m.wrapped ? t.sureUnwrap : t.sureWrap) : ""}${this._twice(`told:${m.place}:moved`, t.moved, t.sureMoved)}`}</div>` : ""}
+      ${d.running && !m.removed && !m.placed && !(m.core > 40) ? `<div class="line">${this._twice(`told:${m.place}:placed`, t.placed, t.surePlaced)}</div>` : ""}
       ${editing ? this._form(t, d, m) : ""}</article>`;
   }
 
@@ -607,7 +610,7 @@ export class BbqPilotCard extends Base {
 
   /** What was done, in order, in words. */
   _events(t, d, story) {
-    const names = d.controls ?? ["bottom", "top"], result = [], said = { lid: "lidOpened", wrap: "wrapAt", unwrap: "unwrapAt", remove: "removeAt", back: "backAt" };
+    const names = d.controls ?? ["bottom", "top"], result = [], said = { lid: "lidOpened", wrap: "wrapAt", unwrap: "unwrapAt", remove: "removeAt", back: "backAt", placed: "placedAt", moved: "movedAt" };
     settled(story.aims).slice(1).forEach(([time, value]) => result.push([time, fill(t.aimTo, { n: this._deg(value) })]));
     let before = story.vents[0][1];
     for (const [time, now, was] of settled(story.vents).slice(1)) {
@@ -687,7 +690,7 @@ export class BbqPilotCard extends Base {
     const button = event.composedPath().find((el) => el?.dataset?.do);
     if (!button) return;
     const [what, ...rest] = button.dataset.do.split(":"), d = this._data;
-    if (["end", "mark", "erase"].includes(what)) {
+    if (["end", "mark", "told", "erase"].includes(what)) {
       const again = this._sure === button.dataset.do;
       this._sure = again ? undefined : button.dataset.do;
       clearTimeout(this._unsure);
@@ -724,6 +727,7 @@ export class BbqPilotCard extends Base {
       this._editing = undefined;
       this._call("select", "select_option", `${rest[0]}_cut`, { option: "none" });
     } else if (what === "mark") this._call("switch", `turn_${rest[2]}`, `${rest[0]}_${rest[1]}`);
+    else if (what === "told") this._call("button", "press", `${rest[0]}_${rest[1]}`);
     else if (what === "resume") this._resume(d);
     else if (what === "open") this._look(rest[0]);
     else if (what === "shut") this._opened = this._story = this._note = undefined;

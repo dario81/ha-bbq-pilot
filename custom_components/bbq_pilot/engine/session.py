@@ -12,7 +12,7 @@ from typing import Any
 
 from .controls import advise, make_pit
 from .cuts import CUTS, Cut
-from .meat import Fit, Forecast, Rest, fit, forecast, rest, stalled
+from .meat import Fit, Forecast, Rest, fit, forecast, rest, slope, stalled
 from .pit import GRILLS, USUAL, VENTS, Advice, Pit, setting
 from .probes import AIR, FAST_AIR, Check, core_limits
 
@@ -26,6 +26,9 @@ SOON = 300.0  # Seconds before the meat is to be taken off
 APART = 25.0  # Degrees between two probes of the grill that are too many
 APART_FOR = 600.0  # Seconds of it before telling
 AWAY = 40.0  # Degrees: a probe so far off isn't on the grill yet
+MOVING = 900.0  # Seconds around the moment when a probe is said to have been moved
+SLOW = (55.0, 85.0)  # Where the core of long cooks can stop for hours
+PATIENCE = 2700.0  # Seconds without changes that are always too many
 WRAP = 68.0  # Core temperature from which long cooks can be wrapped
 
 # Advice that is worth an alert
@@ -59,6 +62,9 @@ class Joint:
     rest: Rest | None = None
     highest: float = 0.0  # Since it was taken off
     stitch: bool = False
+    shifted: tuple[float, float] | None = None  # The last time it was stitched, and by how much
+    placed: float | None = None  # When it was put on, if they said so
+    moved: float | None = None  # When its probe was put in another spot
     sources: frozenset[str] = frozenset()  # Probes that decided the last reading
     said: set[str] = field(default_factory=set)
 
@@ -80,8 +86,32 @@ class Joint:
             step = value - self.core[-1][1]
             if abs(step) > 1:
                 self.core = [(when, before + step) for when, before in self.core]
+                self.shifted = (time, step)
         self.stitch = False
         self.core.append((time, value))
+
+    def moving(self, time: float) -> bool:
+        """Whether its probe has just been moved."""
+        return self.moved is not None and time - self.moved <= MOVING
+
+    def move(self, time: float) -> None:
+        """The probe is in another spot: what it measured before was true there."""
+        if self.shifted and time - self.shifted[0] <= MOVING:
+            # It was noticed before they said it
+            time, step = self.shifted
+            self.core = [(when, value - step if when < time else value) for when, value in self.core]
+        if self.moved is not None and self.moved < time:
+            # Only the last spot and the one before are told apart
+            old = [value for when, value in self.core if when < self.moved]
+            new = [value for when, value in self.core if when >= self.moved]
+            if old and new:
+                step = new[0] - old[-1]
+                self.core = [
+                    (when, value + step if when < self.moved else value) for when, value in self.core
+                ]
+        self.shifted = None
+        self.stitch = False
+        self.moved = time if self.core else None
 
 
 @dataclass(frozen=True, slots=True)
@@ -268,7 +298,11 @@ class Session:
             # With more probes in the same meat, the coldest one decides
             around = self._now(time, job)
             coldest = min(around.values())
-            if joint.removed is None and (check.stepped or joint.sources != around.keys()):
+            if joint.moving(time):
+                check.forgive(joint.moved - MOVING)
+            if joint.removed is None and (
+                (check.stepped and not joint.moving(time)) or joint.sources != around.keys()
+            ):
                 joint.stitch = True
             joint.sources = frozenset(around)
             joint.add(time, coldest)
@@ -311,6 +345,33 @@ class Session:
         self.joints[key].wrapped = time if wrapped else None
         self.log.append([time, "wrap", key, wrapped])
 
+    def place(self, time: float, key: str) -> None:
+        """The meat goes on the grill now: what its probe said before was something else."""
+        joint = self.joints[key]
+        joint.core = joint.core[-1:]
+        joint.placed = time
+        joint.moved = joint.shifted = joint.wrapped = joint.removed = None
+        joint.found = joint.plan = joint.rest = None
+        joint.stitch = False
+        joint.said.clear()
+        joint.phase = ESTIMATING if joint.core else WAITING
+        for probe, job in self.jobs.items():
+            if job == key:
+                self.checks[probe] = Check(time)
+        self.log.append([time, "place", key])
+
+    def move(self, time: float, key: str) -> None:
+        """The probe was put in another spot of the same meat."""
+        joint = self.joints[key]
+        joint.move(time)
+        for probe, job in self.jobs.items():
+            if job == key and probe in self.checks:
+                self.checks[probe].forgive(time - MOVING)
+        joint.said -= {NEARLY, REMOVE}
+        if joint.phase in (NEARLY, REMOVE):
+            joint.phase = COOKING
+        self.log.append([time, "move", key])
+
     def remove(self, time: float, key: str, removed: bool = True) -> None:
         """The meat was taken off the grill, or put back."""
         joint = self.joints[key]
@@ -337,6 +398,26 @@ class Session:
         }
         good = {probe: value for probe, value in around.items() if not self.faulty(probe)}
         return good or around
+
+    def quiet(self, probe: str, usual: float, step: float) -> float:
+        """Seconds without any change that are normal for this probe.
+
+        In the stall the core can take many minutes to move by a single `step`,
+        the smallest that the thermometer shows.
+        """
+        joint = self.joints.get(self.jobs.get(probe, OFF))
+        if joint is None or joint.removed is not None or not joint.core:
+            return usual
+        now = joint.core[-1][1]
+        if not SLOW[0] <= now <= SLOW[1]:
+            return usual
+        # How fast it was going until the last change
+        last = next((index for index, (_, value) in enumerate(joint.core) if value == now), 0)
+        since = max(joint.core[last][0] - 2400, joint.moved or 0)
+        recent = [reading for reading in joint.core[: last + 1] if reading[0] >= since]
+        if len(recent) < 2 or recent[-1][0] - recent[0][0] < 1200:
+            return usual
+        return max(usual, min(PATIENCE, 10 * step / max(abs(slope(recent)), 1e-6)))
 
     def faulty(self, probe: str) -> bool:
         """Whether this probe keeps jumping."""
@@ -441,6 +522,7 @@ class Session:
             joint.found.meat if joint.found else None,
             joint.cut.shape,
             joint.cut.kind,
+            joint.moved,
         )
 
     def _judge(self, time: float, key: str, joint: Joint) -> None:
@@ -487,7 +569,8 @@ class Session:
         elif joint.plan is None:
             joint.phase = ESTIMATING
         else:
-            joint.phase = STALLED if stalled(joint.core) else COOKING
+            here = [reading for reading in joint.core if reading[0] >= (joint.moved or 0)]
+            joint.phase = STALLED if stalled(here) else COOKING
         for phase in (NEARLY, REMOVE, STALLED):
             if joint.phase == phase and phase not in joint.said:
                 joint.said.add(phase)

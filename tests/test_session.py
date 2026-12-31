@@ -362,3 +362,99 @@ def test_story() -> None:
     again = Session.replay(session.log)
     assert again.pit.charcoal == "snake"
     assert again.pit.values == session.pit.values
+
+
+def _cook(until: int, moved: int):
+    """A long cook with a probe out of the middle until it is moved to the core."""
+    cook = Session.start(0, target=115)
+    cook.put(0, "a", "pulled_pork", size=85)
+    cook.assign(0, "x", "a")
+    cook.assign(0, "p", PIT)
+    meat, said = Slab(0.10, 1), []
+    for step in range(until):
+        now = step * 30.0
+        deep = step >= moved
+        cook.read(now, "p", 115)
+        cook.read(now, "x", meat.core if deep else meat.core + min(12, step * 0.05))
+        if step == moved + 6:
+            cook.move(now, "a")
+        if step % 4 == 0:
+            cook.update(now)
+        said += [event.kind for event in cook.events]
+        cook.events.clear()
+        meat.cook(115, 30)
+    return cook, meat, said
+
+
+def test_probe_moved_by_who_cooks() -> None:
+    """What it measured before stays as it was, and it isn't a fault."""
+    cook, meat, said = _cook(500, moved=300)
+    joint = cook.joints["a"]
+    assert joint.moved == pytest.approx(300 * 30, abs=200)
+    before = [value for time, value in joint.core if time < joint.moved - 60]
+    assert before[-1] > next(value for time, value in joint.core if time > joint.moved + 200) + 5
+    assert cook.temperature(499 * 30.0, "a") == pytest.approx(meat.core, abs=1)
+    assert not {"jumpy", "lost"} & set(said)
+    assert joint.plan is not None and joint.plan.remove_in > 0
+    assert joint.found.error < 4
+    # Played again, it is the same
+    again = Session.replay(cook.log).joints["a"]
+    assert again.core == joint.core
+    # And moved once more
+    cook.move(500 * 30.0, "a")
+    values = [value for _, value in cook.joints["a"].core]
+    assert max(abs(b - a) for a, b in zip(values, values[1:], strict=False)) < 3
+
+
+def test_meat_put_on_now() -> None:
+    """What the probe measured before isn't meat."""
+    cook = Session.start(0, target=115)
+    cook.put(0, "a", "pulled_pork")
+    cook.place(0, "a")
+    assert cook.joints["a"].phase == "waiting"
+    cook.assign(0, "x", "a")
+    for step in range(60):
+        cook.read(step * 30.0, "x", 30 + step * 0.3)
+        cook.update(step * 30.0)
+    cook.place(1800, "a")
+    joint = cook.joints["a"]
+    assert (joint.placed, len(joint.core), joint.phase) == (1800, 1, "estimating")
+    for step in range(60, 120):
+        cook.read(step * 30.0 + 1, "x", 5.0)
+        cook.update(step * 30.0 + 1)
+    assert [value for _, value in joint.core[1:]] == [5.0] * 60
+    assert "jumpy" not in [event.kind for event in cook.events]
+    assert story(cook.log).marks[-1] == (1800, "placed", "a")
+
+
+def test_patience_in_the_stall() -> None:
+    """There a temperature can stay the same for long, elsewhere it can't."""
+    cook = Session.start(0, target=115)
+    cook.put(0, "a", "pulled_pork")
+    cook.assign(0, "x", "a")
+    for step in range(200):
+        cook.read(step * 30.0, "x", min(68.0, 20 + step * 0.4) + max(0, step - 120) * 0.002)
+    assert cook.quiet("x", 300, 0.1) > 1200
+    assert cook.quiet("x", 300, 0.1) <= 2700
+    assert cook.quiet("other", 300, 0.1) == 300
+    hot = Session.start(0, target=115)
+    hot.put(0, "a", "pulled_pork")
+    hot.assign(0, "x", "a")
+    for step in range(200):
+        hot.read(step * 30.0, "x", 20 + step * 0.25)
+    assert hot.quiet("x", 300, 0.1) == 300
+
+
+def test_lid_with_two_probes_on_the_grill() -> None:
+    """Both get colder at once: neither is faulty, whichever is read first."""
+    cook = Session.start(0, target=115)
+    cook.assign(0, "x", PIT)
+    cook.assign(0, "y", PIT)
+    for step in range(200):
+        dip = {60: 35, 61: 48, 62: 55, 63: 45, 64: 35, 65: 25, 66: 15, 67: 8}
+        drop = dip.get(step, dip.get(step - 60, 0))
+        cook.read(step * 30.0, "x", 115 - drop)
+        cook.read(step * 30.0, "y", 116 - drop)
+        cook.update(step * 30.0)
+    assert not cook.faulty("x") and not cook.faulty("y")
+    assert "jumpy" not in [event.kind for event in cook.events]

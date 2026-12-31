@@ -38,6 +38,8 @@ I posti per la carne sono tanti quante le sonde: **Carne 1**, **Carne 2** e cos�
 | `sensor.carne_1_da_togliere_alle`, `sensor.carne_1_tempo_rimasto` | Quando toglierla, e tra quanti minuti |
 | `sensor.carne_1_in_tavola_alle` | Quando avrà riposato abbastanza |
 | `switch.carne_1_avvolta`, `switch.carne_1_tolta_dal_bbq` | Da accendere quando la avvolgi o la togli |
+| `button.carne_1_carne_messa_adesso` | Da premere quando metti la carne: le letture di prima non contano |
+| `button.carne_1_sonda_spostata` | Da premere quando sposti la sonda nella stessa carne |
 
 ## Gli avvisi
 
@@ -53,7 +55,7 @@ quando servono. Lo stesso avviso non si ripete prima di 10 minuti.
 | `out` | Il BBQ si raffredda da solo: fiamma spenta, o pellet finito |
 | `low`, `high` | Troppo freddo o troppo caldo, e BBQ Pilot non ha altro da consigliare |
 | `lid` | Il coperchio è aperto |
-| `lost_pit`, `lost` | La sonda del BBQ, o di una carne, non risponde da 5 minuti o è ferma da 10-20 |
+| `lost_pit`, `lost` | La sonda del BBQ, o di una carne, non risponde da 5 minuti o è ferma da 10-20. Nello stallo la carne può restare ferma fino a 50 minuti |
 | `lost_probe` | Una sonda non risponde da 5 minuti o è ferma da 10-20, ma ce n'è un'altra con lo stesso compito |
 | `jumpy` | La temperatura di una sonda continua a saltare |
 | `apart` | Le sonde del BBQ distano più di 25 °C da 10 minuti |

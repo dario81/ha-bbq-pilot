@@ -6,7 +6,7 @@
 |---|---|
 | La sonda non compare tra quelle da scegliere | Deve essere un sensore di temperatura di Home Assistant. Apri il sensore e verifica che sia in °C o °F |
 | La sonda non risponde | BBQ Pilot considera valida una lettura per 5 minuti. Controlla batteria e distanza del termometro |
-| La temperatura resta ferma | Alcuni termometri, quando si scollegano, lasciano in Home Assistant l'ultimo valore. Durante la cottura BBQ Pilot avvisa se tutte le sonde del termometro restano immobili per 10 minuti, o per 20 se segna solo gradi interi. Se il termometro ha una sola sonda e la temperatura è davvero stabile, l'avviso può essere sbagliato: riprende da solo alla prima variazione |
+| La temperatura resta ferma | Alcuni termometri, quando si scollegano, lasciano in Home Assistant l'ultimo valore. Durante la cottura BBQ Pilot avvisa se tutte le sonde del termometro restano immobili per 10 minuti, o per 20 se segna solo gradi interi. Se il termometro ha una sola sonda e la temperatura è davvero stabile, l'avviso può essere sbagliato: riprende da solo alla prima variazione. Tra 55 e 85 °C la carne può fermarsi davvero: lì aspetta di più, fino a 50 minuti |
 | «Letture inaffidabili» su una sonda | La temperatura salta di parecchi gradi e torna indietro: di solito è lo spinotto sporco o umido, il cavo piegato o acqua nella punta. Asciuga e pulisci lo spinotto; se continua, usa un'altra sonda |
 | «Le sonde del BBQ non concordano» | Segnano oltre 25 °C di differenza da 10 minuti. Controlla che nessuna sia sopra le braci, tocchi la carne o sia fuori dal BBQ |
 | Si interrompe a coperchio chiuso | Il metallo scherma il segnale dei termometri senza fili: avvicina il ricevitore |

@@ -290,6 +290,7 @@ def _ahead(air: Sequence[float], aim: float) -> float:
 # How far from the usual each number can be, on a logarithmic scale
 _USUAL_SPREAD = (0.35, 0.35, 0.35, 0.5, 0.2)
 _AIR_SPREAD = 0.12
+_SETTLES = 240.0  # Seconds for a probe to warm up in another spot
 _NOISE = 1.5  # °C that the model can be wrong by, besides the numbers
 
 
@@ -302,12 +303,14 @@ def fit(
     guess: Meat | None = None,
     shape: int = 1,
     kind: Usual = USUAL,
+    moved: float | None = None,
 ) -> Fit:
     """Find the numbers of the meat from the readings.
 
     Without readings of the air, a constant one is found as well.
     `wrapped` is the time when the meat was wrapped, if it was.
     `guess` is the previous result, to get there sooner.
+    `moved` is the time when the probe was put in another spot, if it was.
     """
     core = core[beginning(core) :]
     start, now = core[0][0], core[-1][0]
@@ -323,10 +326,23 @@ def fit(
         centre.append(log(usual_air))
         spread.append(_AIR_SPREAD)
         numbers.append(log(usual_air))
+    if moved is not None and not start < moved < now:
+        moved = None
+    if moved is not None:
+        # How deep it was before is something else to find, always the last number
+        centre.append(_DEPTH)
+        spread.append(_USUAL_SPREAD[4])
+        numbers.append(numbers[4])
 
     # Readings close to each other say the same thing: up to 45 are compared,
     # and the recent ones count more
     chosen = sorted({round(index * count / 45) for index in range(1, 46)} - {0})
+    if moved is not None:
+        # Not while it was being moved
+        calm = [
+            index for index in chosen if not moved - 60 < start + index * seconds < moved + _SETTLES + seconds
+        ]
+        chosen = calm or [count]
     weights = [
         sqrt(min(1.0, 12 / len(chosen))) * (0.4 + 0.6 * exp((index - count) * seconds / 5400)) / _NOISE
         for index in chosen
@@ -336,7 +352,8 @@ def fit(
         meat = Meat.of(values, shape)
         fixed = exp(values[5]) if known is None else 0.0
         state = State.even(measured[0])
-        cores = [meat.read(state)]
+        before = meat if moved is None else replace(meat, depth=max(0.0, min(_DEEPEST, values[-1])))
+        cores = [before.read(state)]
         for index in range(1, count + 1):
             time = start + index * seconds
             step(
@@ -346,7 +363,7 @@ def fit(
                 seconds,
                 wrapped is not None and time > wrapped,
             )
-            cores.append(meat.read(state))
+            cores.append((before if moved is not None and time < moved else meat).read(state))
         return cores, state
 
     def cost(values: list[float], cores: list[float]) -> float:
@@ -369,9 +386,9 @@ def fit(
         for _ in range(8):
             columns = []
             for index in range(size):
-                moved = numbers[:]
-                moved[index] += 0.02
-                columns.append([(b - a) / 0.02 for a, b in zip(cores, run(moved)[0], strict=True)])
+                other = numbers[:]
+                other[index] += 0.02
+                columns.append([(b - a) / 0.02 for a, b in zip(cores, run(other)[0], strict=True)])
             matrix = [
                 [
                     sum(
@@ -399,7 +416,8 @@ def fit(
                 ]
                 move = [max(-0.6, min(0.6, value)) for value in _solve(damped, wanted)]
                 tried = [a + b for a, b in zip(numbers, move, strict=True)]
-                tried[4] = max(0.0, min(_DEEPEST, tried[4]))
+                for index in (4,) if moved is None else (4, size - 1):
+                    tried[index] = max(0.0, min(_DEEPEST, tried[index]))
                 tried_cores, tried_state = run(tried)
                 tried_cost = cost(tried, tried_cores)
                 if isfinite(tried_cost) and tried_cost < best:
@@ -427,6 +445,10 @@ def fit(
     error = sqrt(sum((cores[index] - measured[index]) ** 2 for index in chosen) / len(chosen))
     # What the model still gets wrong is taken from the last readings
     recent = min(count, max(1, round(600 / seconds)))
+    if moved is not None:
+        recent = max(1, min(recent, int((now - moved - _SETTLES) / seconds)))
+        # Where it was before doesn't matter from now on
+        inverse = [row[:-1] for row in inverse[:-1]]
     shift = sum(measured[-index] - cores[-index] for index in range(1, recent + 1)) / recent
     state.shells = [value + shift for value in state.shells]
     lately = max(1, round(5400 / seconds))

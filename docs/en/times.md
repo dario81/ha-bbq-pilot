@@ -92,7 +92,7 @@ We found no study with core temperature curves for each cut, up to the temperatu
 - **Tender isn't a temperature.** The time is when the probe reaches the target. The meat may need longer: try it with a skewer.
 - **A probe that isn't in the core** reads more than the core. BBQ Pilot allows for it in the time, not in the
   temperature that it shows: check in more than one spot before serving.
-- **Moving the probe** during the cook makes the time less reliable for a while.
+- **Moving the probe** during the cook makes the time less reliable for a while. Press **I moved the probe**, so that the jump is understood.
 - **Steaks and thin cuts**: the times are for direct heat. On indirect heat they take longer, and it shows after a few minutes.
 - **After wrapping thin cuts**, such as ribs, the model may be too fast.
 - Below 110 °C a few degrees of the grill change the end by hours.

@@ -3,6 +3,12 @@
     "button": {
       "followed": {
         "default": "mdi:check-circle-outline"
+      },
+      "placed": {
+        "default": "mdi:food-steak"
+      },
+      "moved": {
+        "default": "mdi:thermometer-probe"
       }
     },
     "event": {

@@ -56,6 +56,8 @@ class Check:
 
     def steady(self, time: float) -> bool:
         """Whether nothing happened around it in the last minutes."""
+        if self.held:
+            return False  # Something may be happening right now
         near = [value for when, value in self.past if time - when <= 180]
         return len(near) > 2 and max(near) - min(near) < 5
 
@@ -104,6 +106,11 @@ class Check:
         self.jumps.append((time, weight))
         if sum(count for _, count in self.jumps) >= TOO_MANY:
             self.faulty = True
+
+    def forgive(self, since: float) -> None:
+        """Forget the jumps since then: somebody moved the probe."""
+        self.jumps = [jump for jump in self.jumps if jump[0] < since]
+        self.faulty = self.faulty and sum(count for _, count in self.jumps) >= TOO_MANY
 
     def age(self, time: float) -> None:
         """Forget old jumps. After an hour without any it is good again."""

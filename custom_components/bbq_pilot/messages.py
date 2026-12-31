@@ -60,8 +60,9 @@ MESSAGES = {
             "The core is still at {core} °C. It is normal: it can last hours. Leave the lid closed.",
         ),
         "wrap": (
-            "{meat}: time to wrap",
-            "The core is at {core} °C. Wrapped, it gets out of the stall sooner.",
+            "{meat}: check the bark",
+            "The core is at {core} °C. Look at the bark first: if it is dark and firm, and doesn't come off with a "
+            "fingernail, wrap it. If it is soft or wet, wait: wrapped, it won't get any better.",
         ),
         "nearly": (
             "{meat}: almost there",
@@ -138,7 +139,11 @@ MESSAGES = {
             "{meat}: stallo",
             "Il cuore è fermo a {core} °C. È normale, può durare ore: lascia chiuso il coperchio.",
         ),
-        "wrap": ("{meat}: puoi avvolgere", "Il cuore è a {core} °C. Avvolta, esce prima dallo stallo."),
+        "wrap": (
+            "{meat}: controlla il bark",
+            "Il cuore è a {core} °C. Se il bark è scuro e sodo, e con l'unghia non si stacca, puoi avvolgere. "
+            "Se è molle o bagnato aspetta: nell'incarto non migliora.",
+        ),
         "nearly": (
             "{meat}: ci siamo quasi",
             "Da togliere tra circa {minutes} minuti. Il cuore è a {core} °C.",

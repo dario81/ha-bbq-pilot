@@ -10,6 +10,7 @@ from .session import Joint, Session
 
 # What was done to the meat, by the entry in the log
 DONE = {"wrap": ("wrap", "unwrap"), "remove": ("remove", "back")}
+TOLD = {"place": "placed", "move": "moved"}
 
 
 @dataclass(slots=True)
@@ -47,6 +48,8 @@ def story(log: Sequence[list[Any]]) -> Story:
             settings.append((time, tuple(values), action == "correct"))
         elif action in DONE:
             marks.append((time, DONE[action][not values[1]], values[0]))
+        elif action in TOLD:
+            marks.append((time, TOLD[action], values[0]))
 
     session = Session.replay(log, watch)
     return Story(begun, band, session.air, session.joints, aims, settings, marks)

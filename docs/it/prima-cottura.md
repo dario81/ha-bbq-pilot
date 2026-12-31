@@ -30,6 +30,7 @@ Bluetooth accettano un solo collegamento alla volta: tieni chiusa l'app del prod
    [come regolare le prese d'aria](prese.md). Scegli anche la strategia: potrai cambiarla durante la cottura.
    In **Carbone** indica se è tutto insieme o a [snake](prese.md#carbone-a-snake).
 3. Premi **Avvia la cottura**, poi metti la carne con la sonda al centro della parte più spessa, lontano dall'osso e dal grasso.
+   Se la sonda era già accesa e assegnata, premi due volte **Carne messa adesso**: le letture di prima non contano.
 
 Se il BBQ è ancora freddo, i consigli arrivano dopo una decina di minuti di letture.
 
@@ -58,8 +59,12 @@ Gli orari della carne compaiono quando il cuore è salito di circa 8 °C. All'in
 restringe.
 
 **Lo stallo.** Tra 55 e 85 °C il cuore dei pezzi grandi può fermarsi per ore, perché la superficie si asciuga e si
-raffredda. È normale. Dai 68 °C, per i tagli adatti, arriva l'avviso che puoi avvolgere la carne: se lo fai premi
+raffredda. È normale. Dai 68 °C, per i tagli adatti, arriva l'avviso di controllare il bark, la crosta:
+se è scuro e sodo, e con l'unghia non si stacca, puoi avvolgere la carne. Se è molle o bagnato aspetta. Quando avvolgi premi
 **L'ho avvolta**, così i tempi vengono ricalcolati. **L'ho avvolta** e **L'ho tolta** vogliono due tocchi: il secondo conferma.
+
+**Se sposti la sonda** nella stessa carne premi due volte **Ho spostato la sonda**. Le letture di prima restano valide per il
+punto in cui era, e il salto non viene preso per un guasto.
 
 ## Togliere e far riposare
 

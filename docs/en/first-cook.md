@@ -30,6 +30,7 @@ one connection at a time: keep the manufacturer's app closed.
    [how to set the vents](vents.md). Choose the strategy too: you can change it during the cook.
    In **Charcoal** say whether it is all together or in a [snake](vents.md#charcoal-in-a-snake).
 3. Press **Start the cook**, then put the meat on, with the probe in the middle of the thickest part, away from bone and fat.
+   If the probe was already on and assigned, press **Meat goes on now** twice: earlier readings don't count.
 
 If the grill is still cold, advice comes after about ten minutes of readings.
 
@@ -57,8 +58,12 @@ matters is that the card knows how they really are.
 The times of the meat appear when the core has risen by about 8 °C. The margin is wide at first, then it narrows.
 
 **The stall.** Between 55 and 85 °C the core of large pieces can stop for hours, because the surface dries and cools
-down. It is normal. From 68 °C, for the cuts that suit it, you are told that you can wrap the meat: if you do, press
+down. It is normal. From 68 °C, for the cuts that suit it, you are told to check the bark: if it is dark and
+firm, and doesn't come off with a fingernail, you can wrap the meat. If it is soft or wet, wait. When you wrap it, press
 **I wrapped it**, so that the times are worked out again. **I wrapped it** and **I took it off** need two taps: the second one confirms.
+
+**If you move the probe** within the same meat, press **I moved the probe** twice. The readings from before stay good for the
+spot where it was, and the jump isn't taken for a fault.
 
 ## Taking it off and resting
 

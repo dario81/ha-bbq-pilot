@@ -78,6 +78,12 @@
     "button": {
       "followed": {
         "name": "Fatto come consigliato"
+      },
+      "placed": {
+        "name": "Carne messa adesso"
+      },
+      "moved": {
+        "name": "Sonda spostata"
       }
     },
     "event": {

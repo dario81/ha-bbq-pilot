@@ -282,7 +282,10 @@ class Pilot:
         # The signal can go on when the temperatures don't, so it only counts
         # when whole degrees change too seldom to tell
         last = max(item.last_reported for item in (around if whole else [state, *warm]))
-        return self._now() - last.timestamp() > (STILL_WHOLE if whole else STILL)
+        usual = STILL_WHOLE if whole else STILL
+        if self.session:
+            usual = self.session.quiet(probe, usual, 1.0 if whole else 0.1)
+        return self._now() - last.timestamp() > usual
 
     def temperature(self, job: str) -> float | None:
         """What the probes with this job measure now."""
@@ -666,6 +669,14 @@ class Pilot:
             if not self.joint(place):
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_meat")
             getattr(self.session, what)(self._now(), place, value)
+            await self._done()
+
+    async def async_note_meat(self, place: str, what: str) -> None:
+        """The meat was put on just now (`place`), or its probe was moved (`move`)."""
+        async with self._lock:
+            if not self.joint(place):
+                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_meat")
+            getattr(self.session, what)(self._now(), place)
             await self._done()
 
 

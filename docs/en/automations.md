@@ -38,6 +38,8 @@ There are as many places for the meat as probes: **Meat 1**, **Meat 2** and so o
 | `sensor.meat_1_take_off_at`, `sensor.meat_1_time_left` | When to take it off, and in how many minutes |
 | `sensor.meat_1_serve_at` | When it will have rested enough |
 | `switch.meat_1_wrapped`, `switch.meat_1_taken_off` | To turn on when you wrap it or take it off |
+| `button.meat_1_meat_put_on_now` | To press when the meat goes on: earlier readings don't count |
+| `button.meat_1_probe_moved` | To press when you move the probe within the same meat |
 
 ## The alerts
 
@@ -53,7 +55,7 @@ If you chose who to alert, there is nothing else to do: alerts arrive by themsel
 | `out` | The grill is going cold by itself: flame out, or no more pellets |
 | `low`, `high` | Too cold or too hot, and BBQ Pilot has nothing else to advise |
 | `lid` | The lid is open |
-| `lost_pit`, `lost` | The probe of the grill, or of a piece of meat, hasn't answered for 5 minutes or hasn't changed for 10-20 |
+| `lost_pit`, `lost` | The probe of the grill, or of a piece of meat, hasn't answered for 5 minutes or hasn't changed for 10-20. In the stall the meat can stay the same for up to 50 minutes |
 | `lost_probe` | A probe hasn't answered for 5 minutes or hasn't changed for 10-20, but another one has the same job |
 | `jumpy` | The temperature of a probe keeps jumping |
 | `apart` | The grill probes have been more than 25 °C apart for 10 minutes |

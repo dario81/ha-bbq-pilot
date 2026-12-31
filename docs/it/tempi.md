@@ -95,7 +95,7 @@ Non abbiamo trovato studi con le curve al cuore di ogni taglio, fino alle temper
   di più: provala con uno stecco.
 - **Una sonda fuori dal cuore** segna più del cuore. BBQ Pilot ne tiene conto nell'orario, non nella temperatura che
   mostra: controlla in più punti prima di servire.
-- **Spostare la sonda** durante la cottura rende l'orario meno affidabile per un po'.
+- **Spostare la sonda** durante la cottura rende l'orario meno affidabile per un po'. Premi **Ho spostato la sonda**, così il salto viene capito.
 - **Bistecche e tagli sottili**: i tempi valgono per il calore diretto. Con quello indiretto serve di più, e si vede dopo
   pochi minuti.
 - **Dopo aver avvolto tagli sottili**, come le costine, il modello può essere troppo veloce.

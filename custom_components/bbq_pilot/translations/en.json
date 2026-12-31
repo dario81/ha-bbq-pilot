@@ -78,6 +78,12 @@
     "button": {
       "followed": {
         "name": "Done as advised"
+      },
+      "placed": {
+        "name": "Meat put on now"
+      },
+      "moved": {
+        "name": "Probe moved"
       }
     },
     "event": {
