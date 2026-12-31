@@ -94,6 +94,7 @@ type: custom:bbq-pilot-card
 - [Gas, pellet, elettrici e altri BBQ](docs/it/altri-bbq.md)
 - [I tagli: temperature, misure e riposo](docs/it/tagli.md)
 - [Entità, avvisi e automazioni](docs/it/automazioni.md)
+- [Come vengono stimati i tempi della carne](docs/it/tempi.md)
 - [Come funzionano i calcoli e quanto sono precisi](docs/it/calcoli.md)
 - [Se qualcosa non va](docs/it/problemi.md)
 

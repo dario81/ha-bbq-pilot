@@ -25,7 +25,8 @@ the grill gets less hot in winter.
 
 The piece is divided into eight layers, from the surface to the core. Heat enters from the outside, and part of it is
 spent drying the surface: that is what causes the stall. At first the calculation uses values that are typical of the
-size you entered, then it corrects them by comparing itself with the readings of the probe.
+cut and of the size you entered, then it corrects them by comparing itself with the readings of the probe. The reference
+times and their sources are in [How the times of the meat are estimated](times.md).
 
 It also works out the rest: how much more the core will rise away from the fire, and so at what temperature to take
 the meat off. That is at most 8 °C early, 3 °C for poultry. It is zero for low & slow and hot & fast cooks, ground meat, legs
@@ -51,13 +52,18 @@ cooks may go worse.
 | Time within 10 °C of the target, following the advice and opening the lid twice | about 90% in the typical cook, 77% in the worst |
 | Moves of the vents in 8 hours | 4 or 5 in the typical cook, 14 at most |
 | Forecast of the grill at 30 minutes, touching nothing | typical error between 1.1 and 1.4 °C |
-| When to take the meat off, from halfway through | error from 2 to 12% of the whole length |
+| When to take off low & slow cuts | typical error 16% of the whole length at a tenth of the cook, 15% halfway, 3% at three quarters |
+| When to take off roasts and grilled cuts | typical error 5 or 6% halfway, 3 or 4% at three quarters |
+| How often the real end falls in the range | 80% or more, except for roasts at a quarter of the cook: 67% |
+
+The meat figures come from 120 cooks with random size, moisture, probe position and open lid. If the meat holds less water
+than usual, the error halfway through low & slow cooks rises to 22%, and the end falls in the range 75% of the time.
 
 The four strategies give almost the same results in simulations: only the diary can tell which one is best on your grill.
 
 Known limits:
 
-- with ribs, times are not very reliable until about two thirds of the cook;
+- in long cooks, times are not very reliable until the stall is over: look at the range;
 - the charcoal alert can come late, or when it isn't needed;
 - for thin cuts, times are only a rough guide;
 - without a probe on the grill, its temperature is guessed from the meat and times are less accurate.

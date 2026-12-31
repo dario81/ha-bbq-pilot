@@ -147,8 +147,8 @@ class Cut:
 
 
 # Set so that the times of the model match the published ones: docs/en/times.md
-_TENDER = Usual(20, 1.5, 180)  # Shoulder, brisket, beef ribs: they dry for hours
-_THIN_TENDER = Usual(20, 1.5, 215)  # Pork ribs and cheeks: a lot of surface
+_TENDER = Usual(20, 1.5, 165)  # Shoulder, brisket, beef ribs: they dry for hours
+_THIN_TENDER = Usual(20, 1.5, 200)  # Pork ribs, cheeks, cubes: a lot of surface
 _FAT = Usual(20, 1.5, 150)  # Belly: less water to lose
 _MOIST = Usual(20, 1.5, 100)  # Done before the long stall
 _ROAST = Usual(18, 1.5, 100)
@@ -162,7 +162,7 @@ _KINDS = {
     "beef_cheeks": _THIN_TENDER,
     "pork_cheeks": _THIN_TENDER,
     "pork_belly": _FAT,
-    "pork_belly_burnt_ends": _FAT,
+    "pork_belly_burnt_ends": _THIN_TENDER,
     "porchetta": _ROLLED,
     "turkey": _MOIST,
 }

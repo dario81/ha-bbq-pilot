@@ -288,7 +288,7 @@ def _ahead(air: Sequence[float], aim: float) -> float:
 
 
 # How far from the usual each number can be, on a logarithmic scale
-_USUAL_SPREAD = (0.35, 0.35, 0.35, 0.4, 0.2)
+_USUAL_SPREAD = (0.35, 0.35, 0.35, 0.5, 0.2)
 _AIR_SPREAD = 0.12
 _NOISE = 1.5  # °C that the model can be wrong by, besides the numbers
 
@@ -568,7 +568,8 @@ def forecast(found: Fit, target: float, carryover: float = 0.0, wrapped: bool = 
                 wrapped,
                 carryover,
             )[0]
-            changes.append((LONGEST if moved is None else moved) - remove_in)
+            # It may even stop heating up: that counts, but not as if it took days
+            changes.append((remove_in * 3 if moved is None else moved) - remove_in)
         # The fire doesn't stay the same, and neither does the meat
         changes.append(remove_in * 0.12 + (found.time - found.begun) * 0.04 + 60)
         width = 1.3 * sqrt(sum(value**2 for value in changes))

@@ -24,8 +24,9 @@ in inverno il BBQ arriva più in basso.
 ## La carne
 
 Il pezzo è diviso in otto strati, dalla superficie al cuore. Il calore entra dall'esterno e una parte serve ad
-asciugare la superficie: è ciò che causa lo stallo. All'inizio il calcolo parte dai valori tipici della misura che
-hai inserito, poi li corregge confrontandosi con le letture della sonda.
+asciugare la superficie: è ciò che causa lo stallo. All'inizio il calcolo parte dai valori tipici del taglio e della
+misura che hai inserito, poi li corregge confrontandosi con le letture della sonda. I tempi di riferimento e le loro fonti
+sono in [Come vengono stimati i tempi della carne](tempi.md).
 
 Alla fine calcola anche il riposo: quanto salirà ancora il cuore lontano dal fuoco, e quindi a quale temperatura
 togliere la carne. L'anticipo è al massimo di 8 °C, 3 °C per il pollame. È zero per le cotture low & slow e hot & fast, la carne
@@ -51,14 +52,19 @@ imprecise. Le cotture vere possono andare peggio.
 | Tempo entro 10 °C dall'obiettivo, seguendo i consigli e aprendo due volte il coperchio | circa 90% nella cottura tipica, 77% nella peggiore |
 | Mosse delle prese in 8 ore | 4 o 5 nella cottura tipica, 14 al massimo |
 | Previsione del BBQ a 30 minuti, senza toccare nulla | errore tipico tra 1,1 e 1,4 °C |
-| Ora in cui togliere la carne, da metà cottura | errore dal 2 al 12% della durata totale |
+| Ora in cui togliere i tagli low & slow | errore tipico 16% della durata totale a un decimo della cottura, 15% a metà, 3% a tre quarti |
+| Ora in cui togliere arrosti e tagli alla griglia | errore tipico 5 o 6% a metà, 3 o 4% a tre quarti |
+| Quante volte la fine vera cade nel margine | 80% o più, tranne per gli arrosti a un quarto della cottura: 67% |
+
+I numeri della carne vengono da 120 cotture con misura, umidità, posizione della sonda e coperchio aperto casuali. Se la carne
+ha meno acqua del solito, l'errore a metà delle cotture low & slow sale al 22% e la fine cade nel margine il 75% delle volte.
 
 Le quattro strategie danno risultati quasi uguali nelle simulazioni: quale sia la migliore sul tuo BBQ lo dice solo il
 diario.
 
 Limiti noti:
 
-- con le costine gli orari sono poco affidabili fino a circa due terzi della cottura;
+- nelle cotture lunghe gli orari sono poco affidabili finché lo stallo non è passato: guarda il margine;
 - l'avviso del carbone può arrivare tardi o quando non serve;
 - per i tagli sottili gli orari sono solo indicativi;
 - senza una sonda sul BBQ, la sua temperatura viene stimata dalla carne e i tempi sono meno precisi.
