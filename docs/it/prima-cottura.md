@@ -94,9 +94,24 @@ Puoi affumicare nel BBQ e finire in forno, di solito con la carne avvolta. Lasci
 
 Da quel momento orari e avvisi usano i gradi del forno. Se li cambi, aggiornali nella scheda. Se sul BBQ non resta altra
 carne, consigli e avvisi sul fuoco si fermano e puoi spegnerlo. **Sul BBQ, dal forno** serve se la rimetti sul fuoco. Non premere
-**Termina** finché la carne è in forno: chiuderebbe anche i suoi orari e i suoi avvisi.
+**Termina** finché la carne è in forno, a meno che tu non abbia già iniziato un'altra cottura: chiuderebbe anche i suoi orari e i suoi
+avvisi.
 
 Il calcolo si fida dei gradi che scrivi: molti forni sbagliano di 10 °C o più.
+
+### Cuocere altro sul BBQ nel frattempo
+
+Quando sul BBQ non resta niente, premi due volte **Nuova cottura sul BBQ**. Parte una cottura nuova, con il suo orario, i suoi
+grafici e i suoi consigli: scegli obiettivo, carni e sonde come al solito. La carne in forno passa sotto **Dalla cottura di prima** e
+prosegue per conto suo, con la sua sonda, i suoi orari e i suoi avvisi.
+
+- **Termina** chiude solo la cottura sul BBQ. La carne di prima si chiude con **Termina questa carne**, due tocchi.
+- Nel diario trovi due cotture. Quella della carne finita in forno comprende anche la parte sul BBQ. Se in forno c'erano più
+  carni della stessa cottura, restano insieme in una sola voce, scritta quando termini l'ultima.
+- La carne in forno tiene occupato il suo posto. Se i posti sono finiti, termina una carne per liberarne uno.
+- Se la rimetti sul BBQ mentre c'è un'altra cottura, lasciala segnata in forno e imposta il forno ai gradi del BBQ. Se invece il BBQ
+  è libero, usa **Sul BBQ, dal forno**: riprende la sua cottura di prima.
+- **Riprendi l'ultima** funziona anche per la carne in forno terminata per sbaglio, se il suo posto è ancora libero.
 
 ## Alla fine
 

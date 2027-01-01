@@ -27,7 +27,8 @@ already in Home Assistant.
 - **88 cuts ready to use**: low & slow, hot & fast, roasts and grilling. [Full list](docs/en/cuts.md)
 - **Your own cuts**: save temperatures and size from the card, with the name you like. [How to](docs/en/cuts.md#your-own-cuts)
 - **Alerts on your phone**, with buttons to answer.
-- **Finishing in the oven**: smoke on the grill and go on in the oven, with times and alerts. [How to](docs/en/first-cook.md#finishing-in-the-oven)
+- **Finishing in the oven**: smoke on the grill and go on in the oven, with times and alerts,
+  also while you cook something else on the grill. [How to](docs/en/first-cook.md#finishing-in-the-oven)
 - **A diary** of past cooks, to open again with charts, timeline, rating and notes.
 - **A card** for phones and tablets, in English and Italian, in °C or °F.
 

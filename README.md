@@ -27,7 +27,8 @@ presente in Home Assistant.
 - **88 tagli pronti**: low & slow, hot & fast, arrosti e griglia. [Elenco completo](docs/it/tagli.md)
 - **I tuoi tagli**: salva dalla scheda temperature e misure con il nome che vuoi. [Come si fa](docs/it/tagli.md#i-tuoi-tagli)
 - **Avvisi sul telefono**, con i pulsanti per rispondere.
-- **Finire in forno**: affumichi nel BBQ e prosegui in forno, con tempi e avvisi. [Come si fa](docs/it/prima-cottura.md#finire-in-forno)
+- **Finire in forno**: affumichi nel BBQ e prosegui in forno, con tempi e avvisi, anche
+  mentre sul BBQ cuoci altro. [Come si fa](docs/it/prima-cottura.md#finire-in-forno)
 - **Diario** delle cotture passate, da riaprire con grafici, cronologia, voto e note.
 - **Scheda** per telefono e tablet, in italiano e in inglese, in °C o °F.
 

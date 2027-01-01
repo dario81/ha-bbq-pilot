@@ -20,6 +20,7 @@ li trovi nella pagina dell'integrazione.
 | `select.bbq_strategia_delle_prese` | Strategia: `bottom`, `bottom_open`, `weber`, `both` |
 | `select.bbq_carbone` | Come è messo il carbone: `pile`, `snake` |
 | `button.bbq_fatto_come_consigliato` | Segna prese, manopole o temperatura come consigliato |
+| `button.bbq_nuova_cottura_sul_bbq` | Inizia un'altra cottura mentre la carne di questa prosegue in forno. Disponibile solo quando sul BBQ non resta niente |
 | `event.bbq_avviso` | L'ultimo avviso |
 
 C'è poi una selezione per ogni sonda, che ne stabilisce il compito. Durante la cottura il suo attributo `problem`
@@ -43,11 +44,15 @@ I posti per la carne sono tanti quante le sonde: **Carne 1**, **Carne 2** e cos�
 | `switch.carne_1_in_forno`, `number.carne_1_forno` | Da accendere quando la passi in forno, e a quanti gradi è. Se è avvolta accendi anche `switch.carne_1_avvolta` |
 | `button.carne_1_un_punto_e_indietro` | Da premere quando sposti la sonda in un punto meno cotto. Se l'avevi tolta, torna in cottura |
 | `button.carne_1_sonda_spostata` | Da premere quando sposti la sonda nella stessa carne |
+| `button.carne_1_finita` | Termina la carne che prosegue in forno dalla cottura di prima e libera il suo posto. Disponibile solo per quella |
+
+Mentre una carne prosegue in forno, `switch.bbq_cottura_in_corso` riguarda solo la cottura sul BBQ. Le entità della carne in forno continuano a
+funzionare anche quando è spento.
 
 ## Gli avvisi
 
 Se hai scelto chi avvisare non serve altro: arrivano da soli, con i pulsanti **Fatto**, **Avvolta** e **Tolta**
-quando servono. Lo stesso avviso non si ripete prima di 10 minuti.
+quando servono. Se cuoci due volte lo stesso taglio, il titolo dice anche quale carne è. Lo stesso avviso non si ripete prima di 10 minuti.
 
 | Tipo | Quando |
 |---|---|
@@ -119,7 +124,7 @@ La previsione può spostarsi avanti e indietro, quindi l'avviso può ripetersi.
 | Azione | Che cosa fa |
 |---|---|
 | `bbq_pilot.get_diary` | Restituisce le cotture passate in `cooks`. Con `cook`, l'identificativo di una cottura, restituisce in `log` tutte le sue letture e mosse |
-| `bbq_pilot.resume_cook` | Riprende l'ultima cottura, se l'hai terminata per errore |
+| `bbq_pilot.resume_cook` | Riprende l'ultima cottura, se l'hai terminata per errore. Con un'altra cottura sul BBQ riprende solo la carne che era in forno |
 
 Entrambe chiedono `config_entry_id`: da **Strumenti per sviluppatori → Azioni** si sceglie il BBQ da un elenco. Il
 diario conserva 200 cotture; per le ultime 40 ci sono anche tutte le letture.

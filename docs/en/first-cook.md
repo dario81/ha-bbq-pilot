@@ -93,9 +93,23 @@ You can smoke on the grill and finish in the oven, usually with the meat wrapped
 
 From then on times and alerts use the temperature of the oven. If you change it, change it in the card too. If no other meat is
 left on the grill, advice and alerts about the fire stop and you can put it out. **Back on the grill** is for when you move it back. Don't
-press **End** while the meat is in the oven: its times and alerts would end too.
+press **End** while the meat is in the oven, unless you have already started another cook: its times and alerts would end too.
 
 The calculation trusts the temperature you enter: many ovens are off by 10 °C or more.
+
+### Cooking something else on the grill meanwhile
+
+When nothing is left on the grill, press **New cook on the grill** twice. A new cook starts, with its own time, charts and
+advice: choose target, meats and probes as usual. The meat in the oven moves under **From the cook before** and goes on by
+itself, with its own probe, times and alerts.
+
+- **End** closes only the cook on the grill. The meat from before is closed with **End this meat**, two taps.
+- The diary gets two cooks. The one of the meat finished in the oven includes its time on the grill. If more meats of the same
+  cook were in the oven, they stay together in one entry, written when you end the last one.
+- The meat in the oven keeps its place. If there are no places left, end a piece of meat to free one.
+- If you put it back on the grill while another cook is running, leave it in the oven in the card and set the oven as hot as the
+  grill. If the grill is free, use **Back on the grill** instead: its own cook goes on there.
+- **Resume the last one** also works for meat in the oven that you ended by mistake, if its place is still free.
 
 ## At the end
 

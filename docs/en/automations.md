@@ -20,6 +20,7 @@ the page of the integration.
 | `select.bbq_vent_strategy` | Strategy: `bottom`, `bottom_open`, `weber`, `both` |
 | `select.bbq_charcoal` | How the charcoal is laid: `pile`, `snake` |
 | `button.bbq_done_as_advised` | Marks vents, knobs or set temperature as advised |
+| `button.bbq_new_cook_on_the_grill` | Starts another cook while the meat of this one goes on in the oven. Available only when nothing is left on the grill |
 | `event.bbq_alert` | The last alert |
 
 There is also a selection for each probe, which sets what it measures. During a cook its attribute `problem`
@@ -43,11 +44,15 @@ There are as many places for the meat as probes: **Meat 1**, **Meat 2** and so o
 | `switch.meat_1_in_the_oven`, `number.meat_1_oven` | To turn on when you move it to the oven, and how hot that is. If it is wrapped, turn on `switch.meat_1_wrapped` too |
 | `button.meat_1_another_spot_is_behind` | To press when you move the probe to a spot that is less done. If you had taken the meat off, it goes back to cooking |
 | `button.meat_1_probe_moved` | To press when you move the probe within the same meat |
+| `button.meat_1_finished` | Ends the meat that goes on in the oven from the cook before, and frees its place. Available only for that meat |
+
+While a piece of meat goes on in the oven, `switch.bbq_cook` is only about the cook on the grill. The entities of the meat in the
+oven keep working when it is off too.
 
 ## The alerts
 
 If you chose who to alert, there is nothing else to do: alerts arrive by themselves, with the buttons **Done**,
-**Wrapped** and **Taken off** when they are needed. The same alert isn't repeated within 10 minutes.
+**Wrapped** and **Taken off** when they are needed. If you cook the same cut twice, the title also says which meat it is. The same alert isn't repeated within 10 minutes.
 
 | Type | When |
 |---|---|
@@ -119,7 +124,7 @@ The forecast can move back and forth, so the warning can come more than once.
 | Action | What it does |
 |---|---|
 | `bbq_pilot.get_diary` | Returns the past cooks in `cooks`. With `cook`, the id of a cook, it returns all its readings and moves in `log` |
-| `bbq_pilot.resume_cook` | Goes on with the last cook, if you ended it by mistake |
+| `bbq_pilot.resume_cook` | Goes on with the last cook, if you ended it by mistake. With another cook on the grill, only meat that was in the oven can go on |
 
 Both ask for `config_entry_id`: in **Developer tools → Actions** you choose the grill from a list. The diary keeps
 200 cooks; for the last 40 it also keeps every reading.
