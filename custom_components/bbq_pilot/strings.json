@@ -87,6 +87,12 @@
       },
       "behind": {
         "name": "Another spot is behind"
+      },
+      "next_cook": {
+        "name": "New cook on the grill"
+      },
+      "finished": {
+        "name": "Finished"
       }
     },
     "event": {
@@ -443,6 +449,18 @@
     }
   },
   "exceptions": {
+    "grill_in_use": {
+      "message": "A new cook can begin when all the meat is in the oven or taken off"
+    },
+    "not_detached": {
+      "message": "This meat isn't going on by itself: end the cook instead"
+    },
+    "grill_taken": {
+      "message": "Another cook is on the grill. To keep the times of this meat, leave it in the oven here and set the oven as hot as the grill"
+    },
+    "place_taken": {
+      "message": "Its place is used by other meat now"
+    },
     "nothing_to_resume": {
       "message": "There is no cook to resume, or another one is going on"
     },

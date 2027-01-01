@@ -21,7 +21,9 @@ async def async_setup_entry(
     pilot = entry.runtime_data
     if pilot.controls and not pilot.tells:
         async_add_entities([FollowedButton(pilot, "followed")])
+    async_add_entities([NextButton(pilot, "next_cook")])
     async_add_entities(MeatButton(pilot, key, place) for place in pilot.places for key in MeatButton.actions)
+    async_add_entities(FinishButton(pilot, "finished", place) for place in pilot.places)
 
 
 class FollowedButton(PilotEntity, ButtonEntity):
@@ -36,6 +38,32 @@ class FollowedButton(PilotEntity, ButtonEntity):
     async def async_press(self) -> None:
         """Take note of it."""
         await self.pilot.async_follow()
+
+
+class NextButton(PilotEntity, ButtonEntity):
+    """Another cook begins on the grill, and the meat in the oven goes on by itself."""
+
+    @property
+    def available(self) -> bool:
+        """Only when the grill is free, with a cook that goes on."""
+        return self.pilot.session is not None and self.pilot.session.idle
+
+    async def async_press(self) -> None:
+        """Begin it."""
+        await self.pilot.async_next()
+
+
+class FinishButton(PilotEntity, ButtonEntity):
+    """The meat that went on by itself is over."""
+
+    @property
+    def available(self) -> bool:
+        """Only with such meat."""
+        return self.pilot.detached(self.place) is not None
+
+    async def async_press(self) -> None:
+        """Free its place."""
+        await self.pilot.async_finish(self.place)
 
 
 class MeatButton(PilotEntity, ButtonEntity):

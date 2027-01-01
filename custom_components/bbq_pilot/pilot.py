@@ -56,7 +56,7 @@ from .engine.pit import (
     Setting,
     carry_on,
 )
-from .engine.session import OFF, PIT, Event, Joint, Session
+from .engine.session import OFF, PIT, READY, Event, Joint, Session
 from .engine.story import Story, story
 from .notifications import async_notify
 from .own_cuts import name_error, own_cuts, save_cut
@@ -103,7 +103,9 @@ class Pilot:
         self.probes: list[str] = entry.options[CONF_PROBES]
         # Every probe could be in a different piece of meat
         self.places = [f"meat_{index + 1}" for index in range(max(1, len(self.probes)))]
-        self.session: Session | None = None
+        self.session: Session | None = None  # The cook on the grill
+        # Cooks from before it, of which the meat went on in an oven
+        self.away: list[Session] = []
         self.device_id = ""  # Of the grill, for the places of the meat
         self.target = DEFAULT_TARGET
         # What can be set, and where it is now. Vents are the usual case
@@ -150,22 +152,37 @@ class Pilot:
         self.jobs = {
             probe: job if job in (PIT, OFF, *self.places) else OFF for probe, job in self.jobs.items()
         }
-        if log := data.get("log"):
+        unreadable = []
+        for log in (data.get("log"), *data.get("away", ())):
+            if not log:
+                continue
             try:
-                self.session = await self.hass.async_add_executor_job(Session.replay, log)
+                session = await self.hass.async_add_executor_job(Session.replay, log)
             except AttributeError, IndexError, KeyError, TypeError, ValueError:
                 _LOGGER.exception("The cook that was going on can't be read again")
-                await _store(self.hass, self.entry.entry_id, "unreadable").async_save({"log": log})
+                unreadable.append(log)
+                continue
+            session.band = self.entry.options.get(CONF_BAND, DEFAULT_BAND)
+            if log is data.get("log"):
+                self.session = session
             else:
-                now = self._now()
-                self.session.band = self.entry.options.get(CONF_BAND, DEFAULT_BAND)
-                for probe in list(self.session.jobs):
-                    if probe not in self.probes:
-                        self.session.assign(now, probe, OFF)
-                for place in list(self.session.joints):
-                    if place not in self.places:
-                        self.session.drop(now, place)
-                self._share_jobs(now)
+                self.away.append(session)
+        if unreadable:
+            await _store(self.hass, self.entry.entry_id, "unreadable").async_save({"logs": unreadable})
+        await self._fit(self._now())
+
+    async def _fit(self, now: float) -> None:
+        """Leave out the probes and the places that are no longer there."""
+        for session in self.sessions:
+            for probe in list(session.jobs):
+                if probe not in self.probes:
+                    session.assign(now, probe, OFF)
+            for place in [key for key in session.joints if key not in self.places]:
+                if session is self.session:
+                    session.drop(now, place)
+                elif session.holds(place):
+                    await self._finish(now, place)
+        self._share_jobs(now)
 
     @callback
     def _data(self) -> dict[str, Any]:
@@ -178,6 +195,7 @@ class Pilot:
             "meats": {key: dict(meat) for key, meat in self.meats.items()},
             "learnt": list(self.learnt) if self.learnt else None,
             "log": list(self.session.log) if self.session else None,
+            "away": [list(session.log) for session in self.away],
         }
 
     async def async_save(self) -> None:
@@ -285,8 +303,8 @@ class Pilot:
         # when whole degrees change too seldom to tell
         last = max(item.last_reported for item in (around if whole else [state, *warm]))
         usual = STILL_WHOLE if whole else STILL
-        if self.session:
-            usual = self.session.quiet(probe, usual, 1.0 if whole else 0.1)
+        if session := self.cook(self.jobs[probe]):
+            usual = session.quiet(probe, usual, 1.0 if whole else 0.1)
         return self._now() - last.timestamp() > usual
 
     @property
@@ -310,13 +328,16 @@ class Pilot:
         }
         if not values:
             return None
-        if self.session and (known := self.session.temperature(self._now(), job, values)) is not None:
+        if (session := self.cook(job)) and (
+            known := session.temperature(self._now(), job, values)
+        ) is not None:
             return known  # Without the jumps of a bad probe
         return sum(values.values()) / len(values) if job == PIT else min(values.values())
 
     def trouble(self, probe: str) -> str | None:
         """What is wrong with a probe, while cooking."""
-        return self.session.trouble(self._now(), probe) if self.session else None
+        session = self.cook(self.jobs[probe])
+        return session.trouble(self._now(), probe) if session else None
 
     def probe_name(self, probe: str) -> str:
         """How people call it."""
@@ -342,29 +363,46 @@ class Pilot:
 
     async def _look(self) -> None:
         """Read the probes and think again."""
-        if (session := self.session) is None:
+        if not self.sessions:
             return
         now = self._now()
         for probe in self.probes:
             if (value := self.measure(probe)) is not None and not self.still(probe):
-                session.read(now, probe, value)
-        if (entity_id := self.entry.options.get(CONF_OUTSIDE)) and (
-            outside := self.measure(entity_id)
-        ) is not None:
-            session.outside(now, outside)
-        await self.hass.async_add_executor_job(session.update, now)
-        await self._announce()
+                for session in self.sessions:
+                    session.read(now, probe, value)
+        if (
+            self.session
+            and (entity_id := self.entry.options.get(CONF_OUTSIDE))
+            and (outside := self.measure(entity_id)) is not None
+        ):
+            self.session.outside(now, outside)
+        for session in self.sessions:
+            await self.hass.async_add_executor_job(session.update, now)
+            await self._announce(session)
         if now - self._saved >= SAVE_EVERY:
             await self.async_save()
 
-    async def _announce(self) -> None:
-        events, self.session.events = self.session.events, []
+    async def _announce(self, session: Session) -> None:
+        events, session.events = session.events, []
         for event in events:
             for listener in list(self._alerts):
                 listener(event)
             await async_notify(self, event, self.entry.options.get(CONF_NOTIFY, []))
 
-    # What the cook says
+    # What the cooks say
+
+    @property
+    def sessions(self) -> list[Session]:
+        """All the cooks that are going on."""
+        return [*([self.session] if self.session else []), *self.away]
+
+    def detached(self, place: str) -> Session | None:
+        """The cook from before that this meat belongs to, if it goes on by itself."""
+        return next((session for session in self.away if session.holds(place)), None)
+
+    def cook(self, job: str) -> Session | None:
+        """The cook that a place belongs to. The grill, and free places, belong to the one on the grill."""
+        return self.detached(job) or self.session
 
     @property
     def advice(self) -> Advice | None:
@@ -373,7 +411,8 @@ class Pilot:
 
     def joint(self, place: str) -> Joint | None:
         """The meat in this place, while cooking."""
-        return self.session.joints.get(place) if self.session else None
+        session = self.cook(place)
+        return session.joints[place] if session and session.holds(place) else None
 
     def cut(self, place: str) -> Cut | None:
         """The cut chosen for this place."""
@@ -398,27 +437,89 @@ class Pilot:
         async with self._lock:
             if self.session:
                 return
-            now = self._now()
-            if (degrees := self._setpoint()) is not None:
-                self.vents = (degrees,)
-            outside = self.entry.options.get(CONF_OUTSIDE)
-            measured = self.measure(outside) if outside else None
-            self.session = Session.start(
-                now,
-                self.grill.key,
-                self.target,
-                USUAL_OUTSIDE if measured is None else measured,
-                self.vents,
-                self.learnt,
-                self.entry.options.get(CONF_BAND, DEFAULT_BAND),
-                self.strategy,
-            )
-            if self.charcoal != PILE:
-                self.session.charcoal(now, self.charcoal)
-            for place in self.meats:
-                self._put(now, place)
-            self._share_jobs(now)
+            self._begin(self._now())
             await self._done()
+
+    def _begin(self, now: float) -> None:
+        if (degrees := self._setpoint()) is not None:
+            self.vents = (degrees,)
+        outside = self.entry.options.get(CONF_OUTSIDE)
+        measured = self.measure(outside) if outside else None
+        self.session = Session.start(
+            now,
+            self.grill.key,
+            self.target,
+            USUAL_OUTSIDE if measured is None else measured,
+            self.vents,
+            self.learnt,
+            self.entry.options.get(CONF_BAND, DEFAULT_BAND),
+            self.strategy,
+        )
+        if self.charcoal != PILE:
+            self.session.charcoal(now, self.charcoal)
+        for place in self.meats:
+            if not self.detached(place):
+                self._put(now, place)
+        self._share_jobs(now)
+
+    async def async_next(self) -> None:
+        """Start another cook on the grill, while the meat of this one goes on in an oven."""
+        async with self._lock:
+            if (session := self.session) is None or not session.idle:
+                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="grill_in_use")
+            now = self._now()
+            self._learn(session, now)
+            self.session = None
+            self.away.append(session)
+            # What has rested enough isn't followed any more
+            for place in [key for key, joint in session.joints.items() if joint.phase == READY]:
+                if session.holds(place):
+                    await self._finish(now, place)
+            self._begin(now)
+            await self._done()
+
+    async def async_finish(self, place: str) -> None:
+        """The meat that went on by itself is over."""
+        async with self._lock:
+            if not self.detached(place):
+                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="not_detached")
+            await self._finish(self._now(), place)
+            await self._done()
+
+    async def _finish(self, now: float, place: str) -> None:
+        """Free the place of this meat. With the last one its cook goes in the diary."""
+        session = self.detached(place)
+        self.meats.pop(place, None)
+        self.said = {about: time for about, time in self.said.items() if not about.endswith(place)}
+        if any(session.holds(key) for key in session.joints if key != place):
+            session.close(now, place)
+        else:
+            self.away.remove(session)
+            await self._record(session, now)
+
+    def _onto_grill(self, now: float, place: str) -> None:
+        """Meat that went on by itself is put on the grill: its cook is there again."""
+        if (session := self.detached(place)) is None:
+            return
+        if self.session:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="grill_taken")
+        self.away.remove(session)
+        self.session = session
+        # What was set in the meantime
+        if tuple(session.pit.vents.values) != self.vents:
+            session.vents(now, *self.vents)
+        if session.target != self.target:
+            session.aim(now, self.target)
+        if session.pit.strategy != self.strategy:
+            session.strategy(now, self.strategy)
+        if session.pit.charcoal != self.charcoal:
+            session.charcoal(now, self.charcoal)
+        self._only_cooked()
+        self._share_jobs(now)
+
+    def _only_cooked(self) -> None:
+        """Forget the meat that was only chosen: an old cook goes on without it."""
+        self.meats = {place: meat for place, meat in self.meats.items() if self.joint(place)}
 
     async def async_end(self) -> None:
         """Finish the cook, and write it in the diary."""
@@ -426,18 +527,26 @@ class Pilot:
             if (session := self.session) is None:
                 return
             now = self._now()
-            begun = session.log[0][0]
-            page = self._page(session, begun, now)
             self.session = None
-            if session.pit.time is not None and now - begun > 3600 and self.controls:
-                self.learnt = carry_on(session.pit, *(self.learnt or self.grill.known))
-            await _store(self.hass, self.entry.entry_id, page["id"]).async_save({"log": session.log})
-            self.diary = [page, *self.diary][:KEEP]
-            for old in self.diary[KEEP_LOGS:]:
-                if old.pop("log", None):
-                    await _store(self.hass, self.entry.entry_id, old["id"]).async_remove()
-            await self._diary.async_save({"cooks": self.diary})
+            self._learn(session, now)
+            await self._record(session, now)
             await self._done()
+
+    def _learn(self, session: Session, now: float) -> None:
+        """Remember how much the grill heats."""
+        if session.pit.time is not None and now - session.log[0][0] > 3600 and self.controls:
+            self.learnt = carry_on(session.pit, *(self.learnt or self.grill.known))
+
+    async def _record(self, session: Session, now: float) -> None:
+        """Write a cook in the diary."""
+        page = self._page(session, session.log[0][0], now)
+        await _store(self.hass, self.entry.entry_id, page["id"]).async_save({"log": session.log})
+        # It could be there already, after a sudden restart
+        self.diary = [page, *(old for old in self.diary if old["id"] != page["id"])][:KEEP]
+        for old in self.diary[KEEP_LOGS:]:
+            if old.pop("log", None):
+                await _store(self.hass, self.entry.entry_id, old["id"]).async_remove()
+        await self._diary.async_save({"cooks": self.diary})
 
     @staticmethod
     def _strategies(session: Session, now: float, reached: float | None) -> list[dict[str, Any]]:
@@ -499,22 +608,50 @@ class Pilot:
                 for joint in session.joints.values()
                 if joint.core
             ],
+            "oven": session.idle,
             "log": True,
         }
 
     async def async_resume(self) -> None:
         """Go on with the last cook, ended by mistake."""
         async with self._lock:
-            if self.session or not self.diary or not self.diary[0].get("log"):
+            page = self.diary[0] if self.diary else {}
+            # With the grill in use, only meat that is in an oven can go on
+            if not page.get("log") or (self.session and not page.get("oven")):
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="nothing_to_resume")
-            store = _store(self.hass, self.entry.entry_id, self.diary[0]["id"])
+            store = _store(self.hass, self.entry.entry_id, page["id"])
             if not (data := await store.async_load()):
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="nothing_to_resume")
-            self.session = await self.hass.async_add_executor_job(Session.replay, data["log"])
-            self.diary = self.diary[1:]
+            session = await self.hass.async_add_executor_job(Session.replay, data["log"])
+            if any(self.joint(place) for place in session.joints if session.holds(place)):
+                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="place_taken")
+            self._recall(session)
+            if self.session:
+                self.away.append(session)
+            else:
+                self.session = session
+            self._only_cooked()
+            await self._fit(self._now())
+            self.diary = [old for old in self.diary if old is not page]
             await self._diary.async_save({"cooks": self.diary})
             await self._done()
             await store.async_remove()
+
+    def _recall(self, session: Session) -> None:
+        """Put the meat of a cook back in its places, as it was chosen."""
+        for _, action, *values in session.log:
+            if action != "put" or not session.holds(place := values[0]):
+                continue
+            _, cut, target, _, size = values
+            own = {} if isinstance(cut, str) else {"own": cut}
+            heats = [heat for _, heat in session.joints[place].ovens if heat is not None]
+            self.meats[place] = {
+                "cut": cut["name"] if own else cut,
+                "target": target,
+                "size": size,
+                **own,
+                **({"oven": heats[-1]} if heats else {}),
+            }
 
     async def async_log(self, cook: str) -> list[list[Any]] | None:
         """Everything that happened in a cook of the diary."""
@@ -605,28 +742,33 @@ class Pilot:
     def _put(self, now: float, place: str) -> None:
         meat = self.meats[place]
         cut = meat["cut"] if meat["cut"] in CUTS else self._own(meat)
-        self.session.put(now, place, cut, meat["target"], "", meat["size"])
+        self.cook(place).put(now, place, cut, meat["target"], "", meat["size"])
 
     def _share_jobs(self, now: float) -> None:
-        """Tell the cook what each probe measures."""
-        for probe, job in self.jobs.items():
-            # A place with no meat has nothing to measure
-            job = job if job == PIT or job in self.session.joints else OFF
-            if self.session.jobs.get(probe, OFF) != job:
-                self.session.assign(now, probe, job)
+        """Tell each cook what its probes measure."""
+        for session in self.sessions:
+            for probe, job in self.jobs.items():
+                # A place with no meat has nothing to measure
+                its = self.cook(job) is session and (job == PIT or session.holds(job))
+                job = job if its else OFF
+                if session.jobs.get(probe, OFF) != job:
+                    session.assign(now, probe, job)
 
     async def async_assign(self, probe: str, job: str) -> None:
         """Change what a probe measures."""
         async with self._lock:
             self.jobs[probe] = job
-            if self.session:
-                self._share_jobs(self._now())
+            self._share_jobs(self._now())
             await self._done()
 
     async def async_choose(self, place: str, cut: str) -> None:
         """Choose the meat in a place, or none."""
         async with self._lock:
             now = self._now()
+            joint = self.joint(place)
+            if self.detached(place) and (cut == NONE or (joint.removed is not None and cut != joint.cut.key)):
+                # What was cooked stays in the diary, and the place is for the grill
+                await self._finish(now, place)
             if cut == NONE:
                 self.meats.pop(place, None)
                 if self.joint(place):
@@ -640,10 +782,9 @@ class Pilot:
                     "target": next(iter(kind.doneness.values())),
                     "size": kind.size,
                 } | ({"own": own} if own else {})
-                if self.session:
+                if self.cook(place):
                     self._put(now, place)
-            if self.session:
-                self._share_jobs(now)
+            self._share_jobs(now)
             await self._done()
 
     async def async_adjust(self, place: str, **changes: float) -> None:
@@ -652,7 +793,7 @@ class Pilot:
             if place not in self.meats:
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_meat")
             self.meats[place] |= changes
-            if self.session:
+            if self.cook(place):
                 self._put(self._now(), place)
             await self._done()
 
@@ -671,16 +812,19 @@ class Pilot:
             own = cut.saved(name, meat["target"], meat["size"], self.target)
             save_cut(self.hass, self.entry, own)
             self.meats[place] = {**meat, "cut": name, "own": own}
-            if self.session:
+            if self.cook(place):
                 self._put(self._now(), place)
             await self._done()
 
     async def async_mark(self, place: str, what: str, value: bool = True) -> None:
         """The meat was wrapped or removed, or the other way round."""
         async with self._lock:
-            if not self.joint(place):
+            if not (joint := self.joint(place)):
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_meat")
-            getattr(self.session, what)(self._now(), place, value)
+            now = self._now()
+            if what == "remove" and not value and joint.oven is None:
+                self._onto_grill(now, place)
+            getattr(self.cook(place), what)(now, place, value)
             await self._done()
 
     def oven(self, place: str) -> float | None:
@@ -703,22 +847,26 @@ class Pilot:
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_meat")
             if degrees is not None:
                 self.meats[place]["oven"] = degrees
-            now, degrees = self._now(), self.oven(place)
+            now, degrees, session = self._now(), self.oven(place), self.cook(place)
             if joint and inside is not False and (inside or joint.oven is not None):
                 if wrapped is not None and wrapped != (joint.wrapped is not None):
-                    self.session.wrap(now, place, wrapped)
+                    session.wrap(now, place, wrapped)
                 if joint.oven != degrees or (inside and joint.removed is not None):
-                    self.session.oven(now, place, degrees)
+                    session.oven(now, place, degrees)
             elif joint and joint.oven is not None:
-                self.session.oven(now, place, None)
+                self._onto_grill(now, place)
+                session.oven(now, place, None)
             await self._done()
 
     async def async_note_meat(self, place: str, what: str) -> None:
         """The meat was put on just now (`place`), or its probe was moved (`move`, `behind`)."""
         async with self._lock:
-            if not self.joint(place):
+            if not (joint := self.joint(place)):
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_meat")
-            getattr(self.session, what)(self._now(), place)
+            now = self._now()
+            if what == "place" or (what == "behind" and joint.oven is None):
+                self._onto_grill(now, place)
+            getattr(self.cook(place), what)(now, place)
             await self._done()
 
 

@@ -75,6 +75,8 @@ def _meat(pilot: Pilot, place: str) -> dict[str, Any]:
         "core": pilot.temperature(place),
         "phase": None,
     }
+    if before := pilot.detached(place):
+        result["since"] = before.log[0][0]  # It goes on by itself, from a cook begun then
     if pace := pilot.pace(place):
         result |= {"pace": round(pace.rate, 1), "trend": pace.trend}
     return result | _progress(joint) if joint else result

@@ -87,6 +87,12 @@
       },
       "behind": {
         "name": "Un punto è indietro"
+      },
+      "next_cook": {
+        "name": "Nuova cottura sul BBQ"
+      },
+      "finished": {
+        "name": "Finita"
       }
     },
     "event": {
@@ -443,6 +449,18 @@
     }
   },
   "exceptions": {
+    "grill_in_use": {
+      "message": "Una nuova cottura può iniziare quando tutta la carne è in forno o è stata tolta"
+    },
+    "not_detached": {
+      "message": "Questa carne non prosegue per conto suo: termina la cottura"
+    },
+    "grill_taken": {
+      "message": "Sul BBQ c'è un'altra cottura. Per non perdere i tempi di questa carne, lasciala segnata in forno e imposta il forno ai gradi del BBQ"
+    },
+    "place_taken": {
+      "message": "Il suo posto ora è di un'altra carne"
+    },
     "nothing_to_resume": {
       "message": "Non c'è una cottura da riprendere, o ce n'è già una in corso"
     },

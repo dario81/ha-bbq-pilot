@@ -24,6 +24,7 @@ from custom_components.bbq_pilot.own_cuts import USUAL, own_cuts
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 
 from .conftest import PROBES, show
 from .kitchen import GasGrill, Kettle, PelletGrill, Slab
@@ -423,6 +424,311 @@ async def test_oven(hass, grill, freezer, hass_ws_client) -> None:
     await hass.config_entries.async_reload(grill.entry_id)
     await hass.async_block_till_done()
     assert float(hass.states.get(heat).state) == 140
+
+
+async def warm(hass, grill, freezer, minutes, every=1, **probes):
+    """Let some minutes go by, with readings that change: where each begins, and how fast it goes."""
+    for minute in range(0, minutes, every):
+        for name, (begin, step) in probes.items():
+            show(hass, f"sensor.{name}", round(begin + minute * step, 1))
+        await tick(hass, freezer, 60 * every)
+
+
+async def to_oven(hass, grill, freezer):
+    """A pulled pork smoked for a while, and moved to the oven."""
+    await choose(hass, grill, "cut", "pulled_pork", "meat_1")
+    await do(hass, "switch", "turn_on", entity(hass, grill, "cook"))
+    await warm(hass, grill, freezer, 40, ink_1=(110, 0.01), ink_2=(20, 1))
+    await do(hass, "switch", "turn_on", entity(hass, grill, "in_oven", "meat_1"))
+
+
+async def test_another_cook_on_the_grill(hass, grill, freezer, hass_storage) -> None:
+    """The meat in the oven goes on by itself, with restarts, and each cook has its page."""
+    sent = async_mock_service(hass, "notify", "mobile_app_phone")
+    pilot = grill.runtime_data
+    button, finished = entity(hass, grill, "next_cook"), entity(hass, grill, "finished", "meat_1")
+    assert {hass.states.get(name).state for name in (button, finished)} == {"unavailable"}
+    with pytest.raises(ServiceValidationError, match="all the meat is in the oven"):
+        await pilot.async_next()
+    await to_oven(hass, grill, freezer)
+    first = pilot.session
+    assert hass.states.get(button).state != "unavailable"
+    with pytest.raises(ServiceValidationError, match="by itself"):
+        await pilot.async_finish("meat_1")
+    await warm(hass, grill, freezer, 5, ink_1=(80, -2), ink_2=(60, 1))
+
+    await do(hass, "button", "press", button)
+    assert pilot.away == [first]
+    assert pilot.session is not first
+    assert hass.states.get(button).state == "unavailable"
+    assert hass.states.get(finished).state != "unavailable"
+    assert pilot.learnt is None  # It didn't last an hour
+    # It begins clean
+    assert pilot.session.log[0][0] > first.log[0][0]
+    assert pilot.session.joints == {}
+    assert len(pilot.session.air) == 1
+    assert pilot.session.jobs == {PROBES[0]: "pit"}
+    assert first.jobs == {PROBES[0]: "off", PROBES[1]: "meat_1"}
+    # The same cut, in another place
+    await choose(hass, grill, "cut", "pulled_pork", "meat_2")
+    await do(hass, "number", "set_value", entity(hass, grill, "target"), value=130)
+    assert (pilot.session.target, first.target) == (130, 110)
+    await warm(hass, grill, freezer, 15, ink_1=(130, 0.01), ink_2=(65, 1), other_1=(10, 1))
+    assert pilot.temperature("meat_1") == 79
+    assert pilot.temperature("meat_2") == 24
+    assert pilot.joint("meat_1").plan is not None
+    told = snapshot(pilot)
+    assert [("since" in meat, meat["in_oven"]) for meat in told["meats"]] == [(True, True), (False, False)]
+    assert (told["idle"], told["meats"][0]["since"]) == (False, first.log[0][0])
+    assert told["air"][0][0] >= round(pilot.session.log[0][0])
+
+    # What is done to one doesn't touch the other
+    await do(hass, "number", "set_value", entity(hass, grill, "oven", "meat_1"), value=150)
+    await do(hass, "switch", "turn_on", entity(hass, grill, "wrapped", "meat_1"))
+    assert (pilot.joint("meat_1").oven, pilot.joint("meat_2").oven) == (150, None)
+    assert pilot.joint("meat_2").wrapped is None
+    await do(hass, "number", "set_value", entity(hass, grill, "meat_target", "meat_1"), value=92)
+    assert (pilot.joint("meat_1").target, pilot.joint("meat_2").target) == (92, 95)
+    with pytest.raises(ServiceValidationError, match="Another cook is on the grill"):
+        await do(hass, "switch", "turn_off", entity(hass, grill, "in_oven", "meat_1"))
+    with pytest.raises(ServiceValidationError, match="Another cook is on the grill"):
+        await do(hass, "button", "press", entity(hass, grill, "placed", "meat_1"))
+    assert pilot.joint("meat_1").oven == 150
+
+    # A restart
+    before = {place: (pilot.joint(place).core, pilot.joint(place).ovens) for place in ("meat_1", "meat_2")}
+    assert await hass.config_entries.async_reload(grill.entry_id)
+    await hass.async_block_till_done()
+    pilot = grill.runtime_data
+    assert len(pilot.away) == 1
+    assert pilot.detached("meat_1") is pilot.away[0]
+    for place, (core, ovens) in before.items():
+        assert pilot.joint(place).core[: len(core)] == core
+        assert pilot.joint(place).ovens == ovens
+    assert "sensor." not in json.dumps(await async_get_config_entry_diagnostics(hass, grill))
+
+    # Its alerts come, and their buttons work
+    sent.clear()
+    await warm(hass, grill, freezer, 14, ink_1=(130, 0.01), ink_2=(80, 1), other_1=(25, 0.5))
+    titles = [call.data["title"] for call in sent if "carne 1" in call.data["title"]]
+    assert [title.split(": ")[1] for title in titles] == ["ci siamo quasi", "togli adesso"]
+    event = hass.states.get(entity(hass, grill, "alert")).attributes
+    assert (event["event_type"], event["meat"]) == ("remove", "meat_1")
+    (action,) = sent[-1].data["data"]["actions"]
+    hass.bus.async_fire("mobile_app_notification_action", {"action": action["action"]})
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert pilot.joint("meat_1").removed is not None
+    # Another spot is behind, and in the oven again
+    await do(hass, "button", "press", entity(hass, grill, "behind", "meat_1"))
+    assert (pilot.joint("meat_1").removed, pilot.joint("meat_1").oven) == (None, 150)
+    await do(hass, "switch", "turn_on", entity(hass, grill, "removed", "meat_1"))
+
+    # The cook on the grill ends first
+    await do(hass, "switch", "turn_off", entity(hass, grill, "cook"))
+    assert hass.states.get(entity(hass, grill, "cook")).state == "off"
+    assert [[meat["cut"] for meat in page["meats"]] for page in pilot.diary] == [["pulled_pork"]]
+    assert pilot.diary[0]["target"] == 130
+    assert hass.states.get(entity(hass, grill, "phase", "meat_1")).state == "resting"
+    assert hass.states.get(entity(hass, grill, "phase", "meat_2")).state == "unknown"
+    # Also with nothing on the grill it survives a restart
+    assert await hass.config_entries.async_reload(grill.entry_id)
+    await hass.async_block_till_done()
+    pilot = grill.runtime_data
+    assert pilot.session is None
+    assert hass.states.get(entity(hass, grill, "phase", "meat_1")).state == "resting"
+    sent.clear()
+    await warm(hass, grill, freezer, 70, 3, ink_2=(92, -0.2))
+    assert hass.states.get(entity(hass, grill, "phase", "meat_1")).state == "ready"
+    assert [call.data["title"] for call in sent] == ["Pulled pork (spalla, coppa): pronto"]
+
+    await do(hass, "button", "press", entity(hass, grill, "finished", "meat_1"))
+    assert (pilot.away, pilot.joint("meat_1"), list(pilot.meats)) == ([], None, ["meat_2"])
+    assert hass.states.get(entity(hass, grill, "cut", "meat_1")).state == "none"
+    oven, fire = pilot.diary
+    assert (oven["target"], oven["oven"], fire["oven"]) == (110, True, False)
+    assert oven["begun"] < fire["begun"]
+    for page, place, degrees in ((oven, "meat_1", 110), (fire, "meat_2", 130)):
+        told = await pilot.async_story(page["id"])
+        assert list(told.joints) == [place]
+        assert told.air[-1][1] == pytest.approx(degrees, abs=1)
+        assert told.joints[place].core[0][1] == (20 if place == "meat_1" else 10)
+        assert ("oven" in {mark[1] for mark in told.marks}) is (place == "meat_1")
+    assert not hass_storage[f"{DOMAIN}.{grill.entry_id}.now"]["data"]["away"]
+
+
+async def test_meat_in_the_oven_ends_first(hass, grill, freezer) -> None:
+    """Its place and its probe are free, and a wrong end can be taken back."""
+    pilot = grill.runtime_data
+    await to_oven(hass, grill, freezer)
+    await do(hass, "button", "press", entity(hass, grill, "next_cook"))
+    first, running = pilot.away[0], pilot.session
+    await do(hass, "button", "press", entity(hass, grill, "finished", "meat_1"))
+    assert pilot.session is running
+    assert (pilot.away, len(pilot.diary)) == ([], 1)
+    assert PROBES[1] not in running.jobs  # Until there is other meat there
+    resume = {"config_entry_id": grill.entry_id}
+    await hass.services.async_call(DOMAIN, "resume_cook", resume, blocking=True)
+    assert pilot.session is running
+    assert pilot.joint("meat_1").core[:40] == first.joints["meat_1"].core[:40]
+    assert pilot.joint("meat_1").oven == 125
+    assert (pilot.meats["meat_1"]["cut"], pilot.diary) == ("pulled_pork", [])
+    # Taken off the list it goes in the diary too, and other meat takes its place
+    await choose(hass, grill, "cut", "none", "meat_1")
+    assert (pilot.away, len(pilot.diary)) == ([], 1)
+    await choose(hass, grill, "cut", "picanha", "meat_1")
+    assert pilot.cook("meat_1") is running
+    assert running.jobs[PROBES[1]] == "meat_1"
+    with pytest.raises(ServiceValidationError, match="used by other meat"):
+        await hass.services.async_call(DOMAIN, "resume_cook", resume, blocking=True)
+    # The cook on the grill isn't resumed over another one
+    await do(hass, "switch", "turn_off", entity(hass, grill, "cook"))
+    await do(hass, "switch", "turn_on", entity(hass, grill, "cook"))
+    with pytest.raises(ServiceValidationError, match="no cook to resume"):
+        await hass.services.async_call(DOMAIN, "resume_cook", resume, blocking=True)
+
+
+async def test_many_meats_in_the_oven(hass, grill, freezer) -> None:
+    """Two go on together, a third has rested; probes are moved by hand."""
+    pilot = grill.runtime_data
+    for place, cut in (("meat_1", "pulled_pork"), ("meat_2", "brisket"), ("meat_3", "picanha")):
+        await choose(hass, grill, "cut", cut, place)
+    await do(hass, "switch", "turn_on", entity(hass, grill, "cook"))
+    await warm(hass, grill, freezer, 10, ink_1=(110, 0.1), ink_2=(20, 1), other_1=(20, 1))
+    for place in ("meat_1", "meat_2"):
+        await do(hass, "switch", "turn_on", entity(hass, grill, "in_oven", place))
+    await do(hass, "switch", "turn_on", entity(hass, grill, "removed", "meat_3"))
+    await warm(hass, grill, freezer, 30, 3, ink_1=(110, 0.1), ink_2=(30, 0.5), other_1=(30, 0.5))
+    assert pilot.joint("meat_3").phase == "ready"
+    await do(hass, "button", "press", entity(hass, grill, "next_cook"))
+    (first,) = pilot.away
+    assert pilot.detached("meat_1") is pilot.detached("meat_2") is first
+    # What was ready leaves its place, but not the diary
+    assert (pilot.joint("meat_3"), pilot.diary) == (None, [])
+    await choose(hass, grill, "cut", "picanha", "meat_3")
+    assert pilot.cook("meat_3") is pilot.session
+    # A probe goes from the oven to the grill, and back
+    await choose(hass, grill, f"{PROBES[2]}_job", "meat_3")
+    assert (first.jobs[PROBES[2]], pilot.session.jobs[PROBES[2]]) == ("off", "meat_3")
+    await tick(hass, freezer)
+    assert pilot.joint("meat_3").core
+    assert hass.states.get(entity(hass, grill, "core", "meat_2")).state == "unknown"
+    await choose(hass, grill, f"{PROBES[2]}_job", "meat_2")
+    assert (first.jobs[PROBES[2]], pilot.session.jobs[PROBES[2]]) == ("meat_2", "off")
+
+    # One is over: the other goes on, also after a restart
+    await do(hass, "button", "press", entity(hass, grill, "finished", "meat_2"))
+    assert pilot.diary == []
+    assert await hass.config_entries.async_reload(grill.entry_id)
+    await hass.async_block_till_done()
+    pilot = grill.runtime_data
+    assert pilot.joint("meat_2") is None
+    assert pilot.detached("meat_1")
+    # The grill is free again: the meat goes back on it, with its cook
+    await do(hass, "switch", "turn_off", entity(hass, grill, "cook"))
+    await do(hass, "switch", "turn_off", entity(hass, grill, "in_oven", "meat_1"))
+    assert pilot.away == []
+    assert hass.states.get(entity(hass, grill, "cook")).state == "on"
+    assert pilot.session.jobs[PROBES[0]] == "pit"
+    assert not pilot.session.idle
+    await tick(hass, freezer)
+    assert pilot.advice
+    await do(hass, "switch", "turn_off", entity(hass, grill, "cook"))
+    assert [meat["cut"] for meat in pilot.diary[0]["meats"]] == ["pulled_pork", "brisket"]
+    assert len(pilot.diary) == 2
+    assert list(pilot.meats) == ["meat_1"]  # Not the one chosen for the cook in between
+
+
+async def test_other_meat_after_the_oven(hass, grill, freezer) -> None:
+    """Choosing another cut for meat that was taken off ends it, and the new one is on the grill."""
+    pilot = grill.runtime_data
+    await to_oven(hass, grill, freezer)
+    await do(hass, "switch", "turn_on", entity(hass, grill, "removed", "meat_1"))
+    await do(hass, "button", "press", entity(hass, grill, "next_cook"))
+    await choose(hass, grill, "cut", "brisket", "meat_1")
+    assert (pilot.away, pilot.joint("meat_1").cut.key) == ([], "brisket")
+    assert pilot.joint("meat_1").core == [] or pilot.joint("meat_1").core[0][0] >= pilot.session.log[0][0]
+    assert pilot.diary[0]["meats"][0]["cut"] == "pulled_pork"
+    # When all the meat is ready the cook before simply ends
+    await do(hass, "switch", "turn_on", entity(hass, grill, "in_oven", "meat_1"))
+    await do(hass, "switch", "turn_on", entity(hass, grill, "removed", "meat_1"))
+    await warm(hass, grill, freezer, 70, 3, ink_2=(50, -0.1))
+    assert pilot.joint("meat_1").phase == "ready"
+    await do(hass, "button", "press", entity(hass, grill, "next_cook"))
+    assert (pilot.away, pilot.meats, len(pilot.diary)) == ([], {}, 2)
+
+
+async def test_fewer_probes_with_meat_in_the_oven(hass, grill, freezer) -> None:
+    """The place goes away, and what was cooked there is in the diary."""
+    pilot = grill.runtime_data
+    await choose(hass, grill, f"{PROBES[1]}_job", "meat_3")
+    await choose(hass, grill, "cut", "pulled_pork", "meat_3")
+    await do(hass, "switch", "turn_on", entity(hass, grill, "cook"))
+    await warm(hass, grill, freezer, 10, ink_1=(110, 0.1), ink_2=(20, 1))
+    await do(hass, "switch", "turn_on", entity(hass, grill, "in_oven", "meat_3"))
+    await do(hass, "button", "press", entity(hass, grill, "next_cook"))
+    hass.config_entries.async_update_entry(grill, options={**grill.options, "probes": PROBES[:2]})
+    await hass.async_block_till_done()
+    pilot = grill.runtime_data
+    assert (pilot.away, len(pilot.diary)) == ([], 1)
+    assert pilot.session
+
+
+@pytest.mark.parametrize("oven", [False, True])
+async def test_cook_of_the_version_before(hass, freezer, hass_storage, oven) -> None:
+    """What 0.8.0 saved in the middle of a cook is read as it is."""
+    now = dt_util.utcnow().timestamp()
+    log = [
+        [now - 3600, "start", "weber_master_touch", 120, 15.0, [0.5, 0.25], None, 8, "bottom"],
+        [now - 3600, "put", "meat_1", "pulled_pork", 95, "", 85],
+        [now - 3600, "assign", PROBES[0], "pit"],
+        [now - 3600, "assign", PROBES[1], "meat_1"],
+    ]
+    for step in range(100):
+        log += [[now - 3500 + step * 30, "read", PROBES[0], 120]]
+        log += [[now - 3500 + step * 30, "read", PROBES[1], 20 + step * 0.4]]
+    if oven:
+        log.append([now - 300, "oven", "meat_1", 125])
+    for probe, value in zip(PROBES, (120, 60, 20), strict=True):
+        show(hass, probe, value)
+    data = {
+        "target": 120,
+        "vents": [0.5, 0.25],
+        "strategy": "bottom",
+        "charcoal": "pile",
+        "jobs": dict(zip(PROBES, ("pit", "meat_1", "meat_2"), strict=True)),
+        "meats": {"meat_1": {"cut": "pulled_pork", "target": 95, "size": 85, "oven": 125}},
+        "learnt": [30.0, 12.0],
+        "log": log,
+    }
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="BBQ",
+        data={"grill": "weber_master_touch"},
+        options={"probes": PROBES, "band": 8},
+    )
+    hass_storage[f"{DOMAIN}.{entry.entry_id}.now"] = {
+        "version": 1,
+        "minor_version": 1,
+        "key": f"{DOMAIN}.{entry.entry_id}.now",
+        "data": json.loads(json.dumps(data)),
+    }
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    pilot = entry.runtime_data
+    assert pilot.away == []
+    assert pilot.session.log == log
+    assert (pilot.session.idle, len(pilot.joint("meat_1").core)) == (oven, 100)
+    await tick(hass, freezer)
+    assert (pilot.advice is None) is oven
+    assert (hass.states.get(entity(hass, entry, "next_cook")).state != "unavailable") is oven
+    if oven:
+        await do(hass, "button", "press", entity(hass, entry, "next_cook"))
+        assert pilot.learnt != (30.0, 12.0)
+        learnt = pilot.learnt
+        assert pilot.session.log[0][6] == list(learnt)
+        await do(hass, "button", "press", entity(hass, entry, "finished", "meat_1"))
+        assert pilot.learnt == learnt  # Only once
 
 
 async def test_stall_is_not_a_lost_probe(hass, grill, freezer) -> None:

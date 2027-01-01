@@ -12,6 +12,12 @@
       },
       "behind": {
         "default": "mdi:thermometer-minus"
+      },
+      "next_cook": {
+        "default": "mdi:grill-outline"
+      },
+      "finished": {
+        "default": "mdi:flag-checkered"
       }
     },
     "event": {

@@ -14,7 +14,12 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: PilotEn
     """Return the cook that is going on, without the names of probes and phones, and the notes."""
     pilot = entry.runtime_data
     names = {probe: f"probe_{index + 1}" for index, probe in enumerate(pilot.probes)}
-    log = pilot.session.log if pilot.session else []
+
+    def clean(log: list[list[Any]]) -> list[list[Any]]:
+        return [
+            [names.get(value, value) if isinstance(value, str) else value for value in item] for item in log
+        ]
+
     return {
         "grill": pilot.grill.key,
         "probes": len(entry.options[CONF_PROBES]),
@@ -23,7 +28,6 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: PilotEn
         "jobs": {names[probe]: job for probe, job in pilot.jobs.items()},
         "meats": pilot.meats,
         "cooks": [{key: value for key, value in page.items() if key != "note"} for page in pilot.diary[:5]],
-        "log": [
-            [names.get(value, value) if isinstance(value, str) else value for value in item] for item in log
-        ],
+        "log": clean(pilot.session.log) if pilot.session else [],
+        "away": [clean(session.log) for session in pilot.away],
     }

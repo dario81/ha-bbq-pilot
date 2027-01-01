@@ -84,8 +84,13 @@ async def async_notify(pilot: Pilot, event: Event, targets: list[str]) -> None:
         if joint is None:
             return
         plan, core = joint.plan, joint.core[-1][1] if joint.core else 0
+        name = await _cut_name(hass, language, joint.cut.key)
+        others = (pilot.joint(place) for place in pilot.places if place != event.joint)
+        if any(other and other.cut.key == joint.cut.key for other in others):
+            number = event.joint.removeprefix("meat_")
+            name = POSITIONS[language]["numbered"].format(meat=name, number=number)
         values = {
-            "meat": await _cut_name(hass, language, joint.cut.key),
+            "meat": name,
             "core": round(core),
             "target": round(joint.target),
             "minutes": max(1, round((plan.remove_in or 0) / 60)) if plan else 5,
@@ -177,11 +182,11 @@ def async_listen_answers(hass: HomeAssistant) -> None:
             return
         entry = hass.config_entries.async_get_entry(parts[1])
         pilot: Pilot | None = getattr(entry, "runtime_data", None)
-        if pilot is None or pilot.session is None:
+        if pilot is None:
             return
         what, *values = parts[2:]
         try:
-            if what == "vents":
+            if what == "vents" and pilot.session:
                 numbers = [int(value) for value in values]
                 await pilot.async_show(dict(zip(pilot.controls, numbers, strict=True)))
             elif what in ("remove", "wrap"):
