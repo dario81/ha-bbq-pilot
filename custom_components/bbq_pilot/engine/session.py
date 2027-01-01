@@ -69,6 +69,7 @@ class Joint:
     # is. None is for when it went back on the grill
     ovens: list[tuple[float, float | None]] = field(default_factory=list)
     behinds: list[float] = field(default_factory=list)  # When a spot that was less done was found
+    closed: bool = False  # It is over for this cook, that goes on with other meat
     sources: frozenset[str] = frozenset()  # Probes that decided the last reading
     said: set[str] = field(default_factory=set)
 
@@ -188,7 +189,7 @@ class Event:
     probe: str | None = None  # When it is about a single one
 
 
-@dataclass(slots=True)
+@dataclass(slots=True, eq=False)
 class Session:
     """A cook, from lighting the fire to serving."""
 
@@ -223,6 +224,10 @@ class Session:
         return any(joint.ovens for joint in joints) and all(
             joint.removed is not None or joint.oven is not None for joint in joints
         )
+
+    def holds(self, key: str) -> bool:
+        """Whether this piece of meat is still followed here."""
+        return key in self.joints and not self.joints[key].closed
 
     @classmethod
     def start(
@@ -303,7 +308,7 @@ class Session:
         kind = CUTS[cut] if isinstance(cut, str) else Cut.own(cut)
         goal = target if target is not None else next(iter(kind.doneness.values()))
         joint = self.joints.get(key)
-        if joint and joint.removed is not None and joint.cut.key != kind.key:
+        if joint and (joint.closed or (joint.removed is not None and joint.cut.key != kind.key)):
             joint = None  # Something else is cooked in its place
         if joint:
             joint.cut, joint.target, joint.name, joint.size = kind, goal, name, size
@@ -320,6 +325,15 @@ class Session:
                 self.jobs[probe] = OFF
                 self._forget(time, probe)
         self.log.append([time, "drop", key])
+
+    def close(self, time: float, key: str) -> None:
+        """This piece of meat is over, and stays in the story of the cook."""
+        for probe, job in list(self.jobs.items()):
+            if job == key:
+                self.assign(time, probe, OFF)
+        joint = self.joints[key]
+        joint.closed, joint.phase = True, READY
+        self.log.append([time, "close", key])
 
     def assign(self, time: float, probe: str, job: str) -> None:
         """Say what a probe measures, from now on."""

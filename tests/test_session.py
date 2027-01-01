@@ -493,6 +493,101 @@ def test_oven() -> None:
     ]
 
 
+def test_oven_and_another_cook() -> None:
+    """The meat in the oven goes on as if nothing else was cooked on the grill."""
+    alone, apart = Session.start(0, target=110), Session.start(0, target=110)
+    meat = Slab(0.085, 1)
+    for cook in (alone, apart):
+        cook.put(0, "a", "pulled_pork", 90, size=85)
+        cook.assign(0, "x", "a")
+        cook.assign(0, "p", PIT)
+    grill, steak, now, inside, begun, done = None, None, 0.0, None, None, {}
+    while len(done) < 2:
+        if inside is None and meat.core >= 66:
+            inside, meat.wrapped = now, True
+            for cook in (alone, apart):
+                cook.wrap(now, "a")
+                cook.oven(now, "a", 140)
+        if inside and begun is None and now - inside >= 1800:
+            # The grill, its probe and a free one are for something else
+            begun, steak = now, Slab(0.052)
+            apart.assign(now, "p", OFF)
+            grill = Session.start(now, target=125)
+            grill.put(now, "b", "picanha", 60)
+            grill.assign(now, "p", PIT)
+            grill.assign(now, "y", "b")
+        air = 125 if begun else 110
+        core, other = round(meat.core, 1), steak and round(steak.core, 1)
+        for cook in (alone, apart, *([grill] if grill else [])):
+            cook.read(now, "p", air)
+            cook.read(now, "x", core)
+            if steak:
+                cook.read(now, "y", other)
+            if now % 300 == 0:
+                cook.update(now)
+        if now % 300 == 0:
+            assert apart.joints["a"].plan == alone.joints["a"].plan
+            assert apart.advice is None or begun is None
+        if "a" not in done and core >= 90:
+            done["a"] = now
+            for cook in (alone, apart):
+                cook.remove(now, "a")
+        if steak and "b" not in done and other >= 60:
+            done["b"] = now
+            grill.remove(now, "b")
+        meat.cook(25 if "a" in done else 140 if inside else 110, 30)
+        if steak:
+            steak.cook(air, 30)
+        now += 30.0
+        assert now < 20 * 3600
+    assert begun < done["a"] - 1200 < done["b"]
+    mine = [(event.kind, event.time) for event in apart.events if event.joint]
+    assert mine == [(event.kind, event.time) for event in alone.events if event.joint]
+    assert {"nearly", "ready"} <= {kind for kind, _ in mine}
+    assert not [event for event in apart.events if event.joint is None and event.time >= begun]
+    # Nothing of one is in the other
+    assert apart.air[-1][0] <= inside
+    assert grill.air[0][0] == grill.joints["b"].core[0][0] == begun
+    assert (list(grill.joints), list(apart.joints)) == (["b"], ["a"])
+    for cook, key in ((apart, "a"), (grill, "b")):
+        again = Session.replay(cook.log)
+        assert (again.jobs, again.air, again.idle) == (cook.jobs, cook.air, cook.idle)
+        core = cook.joints[key].core  # Until it is ready
+        assert again.joints[key].core[: len(core)] == core
+        assert again.joints[key].rest.peak == pytest.approx(cook.joints[key].rest.peak, abs=0.1)
+    told = story(apart.log)
+    assert told.air[0][0] == 0
+    assert [mark[1] for mark in told.marks] == ["wrap", "oven", "remove"]
+
+
+def test_one_of_two_meats_is_over() -> None:
+    """It stays in the story, without being followed any more."""
+    cook = Session.start(0, target=110)
+    for key, probe in (("a", "x"), ("b", "y")):
+        cook.put(0, key, "pulled_pork")
+        cook.assign(0, probe, key)
+    for step in range(60):
+        cook.read(step * 30.0, "x", 20 + step * 0.2)
+        cook.read(step * 30.0, "y", 20 + step * 0.2)
+    for key in ("a", "b"):
+        cook.oven(1800, key, 120)
+    cook.close(1900, "a")
+    cook.read(1900, "x", 50)
+    for now in (1900, 2400, 3000):
+        cook.read(now, "y", 33)
+        cook.update(now)
+    again = Session.replay(cook.log)
+    for one in (cook, again):
+        assert (one.holds("a"), one.holds("b"), one.idle) == (False, True, True)
+        assert one.jobs == {"x": OFF, "y": "b"}
+        assert len(one.joints["a"].core) == 60
+    assert not [event for event in cook.events if event.joint == "a" or event.probe == "x"]
+    # Something else can take its place
+    cook.put(3100, "a", "pulled_pork")
+    assert cook.holds("a")
+    assert cook.joints["a"].core == []
+
+
 def test_another_spot_is_behind() -> None:
     """It was taken off, but it isn't done everywhere."""
     cook = Session.start(0, target=120)
