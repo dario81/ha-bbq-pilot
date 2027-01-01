@@ -8,12 +8,13 @@ A Home Assistant integration for cooking on a grill: charcoal, gas, pellet or el
 temperature steady, when to take the meat off and how long to rest it. It works with any thermometer that is
 already in Home Assistant.
 
-> **Being tested.** The calculations have only been checked on simulated cooks, not on real ones yet. Use it
-> together with your thermometer and your experience, not instead of them.
+> **Being tested.** The calculations have been checked on simulated cooks and on a single real one, pulled pork on a Weber
+> Master-Touch. Use it together with your thermometer and your experience, not instead of them. Your cooks help to improve it:
+> [here is how to send them](docs/en/reports.md).
 
 ![The card on a tablet, during a simulated cook](docs/images/en/tablet.png)
 
-*The pictures of cooks in progress come from a simulated cook.*
+*The pictures of cooks in progress come from simulated cooks.*
 
 ## What it does
 
@@ -62,10 +63,11 @@ accurate.
 
 | The grill | Thermometers and alerts |
 |---|---|
-| ![Name and type of grill](docs/images/en/bbq.png) | ![Probes, outside temperature, alerts and tolerance](docs/images/en/termometri.png) |
+| ![The types of grill to choose from](docs/images/en/tipi.png) | ![Probes, outside temperature, alerts and tolerance](docs/images/en/termometri.png) |
 
 | Field | What it is for |
 |---|---|
+| Type | How the grill is regulated: the advice depends on it. To change it, add the integration again |
 | Probes | The temperature sensors of all your thermometers. What each one measures is chosen at every cook |
 | Temperature it is set to | Only for pellet, electric and charcoal with a fan. Optional: the thermostat of the grill, if it is already in Home Assistant |
 | Outside temperature | Optional: a sensor or a weather service. Without it, 15 °C is assumed |
@@ -75,6 +77,8 @@ accurate.
 You can change probes, alerts and tolerance at any time, even during a cook, with the gear of the integration.
 
 ## The card
+
+How to read it, and what each button is for: [The card, part by part](docs/en/card.md).
 
 In a dashboard choose **Add card** and search for **BBQ Pilot**. In YAML:
 
@@ -91,14 +95,37 @@ type: custom:bbq-pilot-card
 
 ## Guides
 
+**To begin**
+
 - [Your first cook, step by step](docs/en/first-cook.md)
+- [The card, part by part](docs/en/card.md)
+
+**Examples, from start to end**
+
+| Your grill | Examples |
+|---|---|
+| Kettle, Weber Master-Touch | [Pulled pork on a snake, spare ribs, chicken, tomahawk](docs/en/charcoal-examples.md#kettle-grills-and-the-weber-master-touch) |
+| Bullet smoker | [Brisket, short ribs and sausages together](docs/en/charcoal-examples.md#bullet-smoker) |
+| Kamado | [Pulled pork overnight, roast beef](docs/en/charcoal-examples.md#kamado) |
+| Gas | [Baby back ribs, chicken, picanha with the flame going out](docs/en/other-grill-examples.md#gas) |
+| Pellet | [Hot & fast brisket, turkey](docs/en/other-grill-examples.md#pellet) |
+| Electric | [Sausages, smoked chicken](docs/en/other-grill-examples.md#electric) |
+| Charcoal with a fan | [Pulled pork, leg of lamb](docs/en/other-grill-examples.md#charcoal-with-an-automatic-fan) |
+| Offset, wood oven and others | [Beef ribs, pork loin](docs/en/other-grill-examples.md#other-grills) |
+
+**To know more**
+
 - [How to set the vents](docs/en/vents.md)
 - [Gas, pellet, electric and other grills](docs/en/other-grills.md)
 - [Cuts: temperatures, sizes and rest](docs/en/cuts.md)
 - [Entities, alerts and automations](docs/en/automations.md)
 - [How the times of the meat are estimated](docs/en/times.md)
 - [How the calculations work, and how accurate they are](docs/en/calculations.md)
+
+**If something is wrong, or could be better**
+
 - [Troubleshooting](docs/en/troubleshooting.md)
+- [Reporting a problem, sending a cook, suggesting an improvement](docs/en/reports.md)
 
 ## Food safety
 

@@ -1,0 +1,80 @@
+name: Qualcosa non funziona / Something is broken
+description: Errori, scheda che non compare, avvisi che non arrivano, sonde. / Errors, a missing card, alerts that don't come, probes.
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Scrivi in italiano o in inglese. / Write in Italian or English.
+        [Guida](https://github.com/dario81/ha-bbq-pilot/blob/main/docs/it/segnalazioni.md) · [Guide](https://github.com/dario81/ha-bbq-pilot/blob/main/docs/en/reports.md)
+  - type: input
+    id: version
+    attributes:
+      label: Versione di BBQ Pilot / BBQ Pilot version
+      placeholder: "0.9.1"
+    validations:
+      required: true
+  - type: input
+    id: home-assistant
+    attributes:
+      label: Versione di Home Assistant / Home Assistant version
+      placeholder: "2026.12.4"
+    validations:
+      required: true
+  - type: dropdown
+    id: grill
+    attributes:
+      label: Tipo di BBQ / Type of grill
+      options:
+        - Weber Master-Touch
+        - Altro BBQ a sfera / Other kettle
+        - Affumicatore verticale / Bullet smoker
+        - Kamado
+        - Gas
+        - Pellet
+        - Elettrico / Electric
+        - Carbone con ventola / Charcoal with a fan
+        - Altro / Other
+    validations:
+      required: true
+  - type: input
+    id: thermometer
+    attributes:
+      label: Termometro e sua integrazione / Thermometer and its integration
+      placeholder: "Marca, modello, Bluetooth o Wi-Fi / Brand, model, Bluetooth or Wi-Fi"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Che cosa hai fatto, passo per passo / What you did, step by step
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Che cosa ti aspettavi, e che cosa è successo / What you expected, and what happened
+      description: Se è durante una cottura, scrivi quanto tempo dopo l'inizio. / If it was during a cook, say how long after the start.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostica e immagini / Diagnostics and pictures
+      description: Trascina qui il file e gli screenshot. Se il file non viene accettato, comprimilo in .zip. / Drop the file and the screenshots here. If the file is refused, zip it.
+  - type: textarea
+    id: log
+    attributes:
+      label: Errori nel registro / Errors in the log
+      description: Solo le righe con bbq_pilot. / Only the lines with bbq_pilot.
+      render: text
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Prima di inviare / Before sending
+      options:
+        - label: Ho guardato file e immagini, e non c'è niente di privato. / I looked at files and pictures, and there is nothing private.
+          required: true

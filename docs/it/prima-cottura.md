@@ -2,6 +2,10 @@
 
 [← BBQ Pilot](../../README.md) · [English](../en/first-cook.md)
 
+Questa guida vale per tutti i BBQ. Per vedere una cottura intera sul tuo tipo, leggi gli esempi [a carbone](esempi-carbone.md) o
+[per gas, pellet, elettrici e altri](esempi-altri-bbq.md). Che cosa indica ogni parte della scheda è in
+[La scheda, zona per zona](scheda.md).
+
 ## Qualche giorno prima
 
 Prova il collegamento delle sonde: accendi il termometro, mettilo dove starà durante la cottura, chiudi il
@@ -105,6 +109,13 @@ Quando sul BBQ non resta niente, premi due volte **Nuova cottura sul BBQ**. Part
 grafici e i suoi consigli: scegli obiettivo, carni e sonde come al solito. La carne in forno passa sotto **Dalla cottura di prima** e
 prosegue per conto suo, con la sua sonda, i suoi orari e i suoi avvisi.
 
+| 1. Niente sul BBQ | 2. La cottura nuova | 3. Le due carni insieme |
+|---|---|---|
+| <img src="../images/it/niente-sul-bbq.png" alt="Niente sul BBQ, con il pulsante Nuova cottura" width="240"> | <img src="../images/it/nuova-cottura.png" alt="La nuova cottura, con obiettivo 180 gradi" width="240"> | <img src="../images/it/due-cotture.png" alt="Il pollo sul BBQ e il pulled pork in forno" width="240"> |
+
+*Esempio, da una cottura simulata:* alle 12:40 il pulled pork, a 68°, passa avvolto in forno a 130°. Alle 12:50 inizia una nuova cottura con
+obiettivo 180° e strategia Weber, e le prese si aprono. Alle 13:36 entra un pollo. Il pulled pork è pronto alle 14:53, il pollo alle 15:05.
+
 - **Termina** chiude solo la cottura sul BBQ. La carne di prima si chiude con **Termina questa carne**, due tocchi.
 - Nel diario trovi due cotture. Quella della carne finita in forno comprende anche la parte sul BBQ. Se in forno c'erano più
   carni della stessa cottura, restano insieme in una sola voce, scritta quando termini l'ultima.
@@ -127,3 +138,6 @@ le note ed eliminarla. I grafici ci sono per le ultime 40 cotture.
 <img src="../images/it/passata.png" alt="Grafici di una cottura passata: BBQ, carne finita in forno e velocità di salita" width="320">
 
 Dopo una cottura di almeno un'ora BBQ Pilot ricorda quanto scalda il tuo BBQ e parte da lì la volta dopo.
+
+Qualcosa non ha funzionato, o i consigli erano sbagliati? [Manda la cottura](segnalazioni.md#mandare-una-cottura) prima di terminarne
+un'altra.

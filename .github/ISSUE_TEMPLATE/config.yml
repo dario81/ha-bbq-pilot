@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Come preparare un report / How to prepare a report
+    url: https://github.com/dario81/ha-bbq-pilot/blob/main/docs/it/segnalazioni.md
+    about: Che cosa raccogliere e come scaricare la diagnostica. English version linked at the top of the page.

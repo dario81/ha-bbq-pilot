@@ -52,7 +52,7 @@ earlier readings are scaled down to that spot. In the first 20-30 minutes the ti
 
 ## How accurate they are
 
-These results come **only from simulated cooks**, with wind, an open lid, fading charcoal and imprecise probes. Real
+The results in the table come **only from simulated cooks**, with wind, an open lid, fading charcoal and imprecise probes. Real
 cooks may go worse.
 
 | What | Result in simulations |
@@ -69,9 +69,18 @@ than usual, the error halfway through low & slow cooks rises to 22%, and the end
 
 The four strategies give almost the same results in simulations: only the diary can tell which one is best on your grill.
 
+**A real cook.** So far there is only one: pulled pork on a 57 cm Master-Touch, on a snake and without foil, taken off after 9 and a half hours.
+Played again with today's calculations, some of which were corrected thanks to that very cook:
+
+| What | Result |
+|---|---|
+| Forecast of the grill at 30 minutes, touching nothing | typical error 3 °C |
+| When to take the meat off | 1 h 50 early at a quarter of the cook, 50 minutes early halfway, 10 minutes early at three quarters |
+| The real end was in the range | yes, all three times |
+
 Known limits:
 
 - in long cooks, times are not very reliable until the stall is over: look at the range;
 - the charcoal alert can come late, or when it isn't needed;
-- for thin cuts, times are only a rough guide;
+- for thin cuts, times are only a rough guide. For ribs, in simulations, they were too late even by two hours or more;
 - without a probe on the grill, its temperature is guessed from the meat and times are less accurate.

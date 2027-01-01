@@ -13,6 +13,8 @@
 | Il termometro non si aggiorna | Chiudi l'app del produttore: di solito il termometro accetta un solo collegamento |
 | Nessun consiglio sulle prese | Serve una sonda con il compito **BBQ** e la cottura avviata. I primi consigli arrivano dopo alcuni minuti |
 | I consigli sembrano sbagliati | Controlla che le posizioni delle prese nella scheda siano quelle vere. Se una era sbagliata, correggila con [**Era già così**](prese.md#se-la-posizione-segnata-era-sbagliata) |
+| Troppi consigli o avvisi | Alza la tolleranza con l'ingranaggio dell'integrazione: [in un esempio](esempi-carbone.md#brisket-intero) da 8 a 12 °C le mosse scendono da 16 a 4 |
+| «Coperchio aperto», ma è chiuso | La temperatura sta scendendo in fretta. Con il gas controlla subito la fiamma; mentre un BBQ a pellet si scalda può capitare, e passa da solo |
 | Gli orari della carne non compaiono | Il cuore deve salire di circa 8 °C. Controlla anche che la sonda sia assegnata a quella carne |
 | Gli orari cambiano molto | All'inizio è normale. Controlla la misura del pezzo e che la punta sia al centro |
 | «Non arriva alla temperatura» | Con il BBQ a questa temperatura il cuore non raggiunge l'obiettivo: alza quello del BBQ |
@@ -29,8 +31,5 @@ Durante la cottura il problema compare in rosso sotto il nome della sonda, nella
 
 ## Segnalare un problema
 
-[Apri una segnalazione](https://github.com/dario81/ha-bbq-pilot/issues) con tipo di BBQ, termometro, versione e una
-descrizione di quello che è successo. Allega il file di diagnostica: **Impostazioni > Dispositivi e servizi > BBQ Pilot**, menu
-con i tre puntini, **Scarica diagnostica**. Contiene le cotture in corso e l'ultima terminata, senza i nomi delle sonde
-e dei tuoi tagli, senza date e senza note. Non pubblicare invece ciò che restituisce l'azione `bbq_pilot.get_diary`: lì i
-nomi e le date ci sono.
+La tabella non basta? [Segnalare un problema o una miglioria](segnalazioni.md) spiega che cosa raccogliere, come scaricare la
+diagnostica, che cosa contiene e che cosa non pubblicare.

@@ -8,12 +8,13 @@ Integrazione per Home Assistant per chi cucina sul BBQ: a carbone, a gas, a pell
 stabile la temperatura, quando togliere la carne e quanto farla riposare. Funziona con qualsiasi termometro già
 presente in Home Assistant.
 
-> **In prova.** I calcoli sono stati verificati solo con cotture simulate, non ancora su cotture vere. Usala
-> insieme al termometro e all'esperienza, non al loro posto.
+> **In prova.** I calcoli sono stati verificati con cotture simulate e con una sola cottura vera, un pulled pork su un Weber
+> Master-Touch. Usala insieme al termometro e all'esperienza, non al loro posto. Le tue cotture aiutano a migliorarla:
+> [ecco come mandarle](docs/it/segnalazioni.md).
 
 ![La scheda su un tablet, durante una cottura simulata](docs/images/it/tablet.png)
 
-*Le immagini di cotture in corso vengono da una cottura simulata.*
+*Le immagini di cotture in corso vengono da cotture simulate.*
 
 ## Che cosa offre
 
@@ -62,10 +63,11 @@ meno precisi.
 
 | Il BBQ | Termometri e avvisi |
 |---|---|
-| ![Nome e tipo di BBQ](docs/images/it/bbq.png) | ![Sonde, temperatura esterna, avvisi e tolleranza](docs/images/it/termometri.png) |
+| ![I tipi di BBQ tra cui scegliere](docs/images/it/tipi.png) | ![Sonde, temperatura esterna, avvisi e tolleranza](docs/images/it/termometri.png) |
 
 | Campo | A che cosa serve |
 |---|---|
+| Tipo | Come si regola il BBQ: da questo dipendono i consigli. Per cambiarlo si aggiunge di nuovo l'integrazione |
 | Sonde | I sensori di temperatura di tutti i tuoi termometri. Il compito di ognuna si sceglie a ogni cottura |
 | Temperatura impostata | Solo per pellet, elettrici e carbone con ventola. Facoltativa: il termostato del BBQ, se è già in Home Assistant |
 | Temperatura esterna | Facoltativa: un sensore o un servizio meteo. Se manca, si usano 15 °C |
@@ -75,6 +77,8 @@ meno precisi.
 Sonde, avvisi e tolleranza si cambiano quando vuoi, anche durante una cottura, con l'ingranaggio dell'integrazione.
 
 ## La scheda
+
+Come si legge e a che cosa serve ogni pulsante: [La scheda, zona per zona](docs/it/scheda.md).
 
 In una plancia scegli **Aggiungi scheda** e cerca **BBQ Pilot**. In YAML:
 
@@ -91,14 +95,37 @@ type: custom:bbq-pilot-card
 
 ## Guide
 
+**Per cominciare**
+
 - [La prima cottura, passo per passo](docs/it/prima-cottura.md)
+- [La scheda, zona per zona](docs/it/scheda.md)
+
+**Esempi, dall'inizio alla fine**
+
+| Il tuo BBQ | Esempi |
+|---|---|
+| A sfera, Weber Master-Touch | [Pulled pork a snake, spare ribs, pollo, tomahawk](docs/it/esempi-carbone.md#bbq-a-sfera-e-weber-master-touch) |
+| Affumicatore verticale | [Brisket, short ribs e salsicce insieme](docs/it/esempi-carbone.md#affumicatore-verticale-smoker) |
+| Kamado | [Pulled pork di notte, roast beef](docs/it/esempi-carbone.md#kamado) |
+| Gas | [Baby back ribs, pollo, picanha con la fiamma che si spegne](docs/it/esempi-altri-bbq.md#gas) |
+| Pellet | [Brisket hot & fast, tacchino](docs/it/esempi-altri-bbq.md#pellet) |
+| Elettrico | [Salsicce, pollo affumicato](docs/it/esempi-altri-bbq.md#elettrico) |
+| Carbone con ventola | [Pulled pork, cosciotto d'agnello](docs/it/esempi-altri-bbq.md#carbone-con-ventola-automatica) |
+| Offset, forno a legna e altri | [Costine di manzo, arista](docs/it/esempi-altri-bbq.md#altri-bbq) |
+
+**Per approfondire**
+
 - [Come regolare le prese d'aria](docs/it/prese.md)
 - [Gas, pellet, elettrici e altri BBQ](docs/it/altri-bbq.md)
 - [I tagli: temperature, misure e riposo](docs/it/tagli.md)
 - [Entità, avvisi e automazioni](docs/it/automazioni.md)
 - [Come vengono stimati i tempi della carne](docs/it/tempi.md)
 - [Come funzionano i calcoli e quanto sono precisi](docs/it/calcoli.md)
-- [Se qualcosa non va](docs/it/problemi.md)
+
+**Se qualcosa non va, o si può fare meglio**
+
+- [Problemi comuni](docs/it/problemi.md)
+- [Segnalare un problema, mandare una cottura, proporre una miglioria](docs/it/segnalazioni.md)
 
 ## Sicurezza alimentare
 

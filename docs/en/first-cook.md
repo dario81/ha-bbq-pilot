@@ -2,6 +2,10 @@
 
 [← BBQ Pilot](../../README.en.md) · [Italiano](../it/prima-cottura.md)
 
+This guide is for all grills. To see a whole cook on your type, read the examples [for charcoal](charcoal-examples.md) or
+[for gas, pellet, electric and others](other-grill-examples.md). What each part of the card shows is in
+[The card, part by part](card.md).
+
 ## A few days before
 
 Test the connection of the probes: turn the thermometer on, put it where it will be during the cook, close the lid
@@ -103,6 +107,14 @@ When nothing is left on the grill, press **New cook on the grill** twice. A new 
 advice: choose target, meats and probes as usual. The meat in the oven moves under **From the cook before** and goes on by
 itself, with its own probe, times and alerts.
 
+| 1. Nothing on the grill | 2. The new cook | 3. Both meats |
+|---|---|---|
+| <img src="../images/en/niente-sul-bbq.png" alt="Nothing on the grill, with the button New cook" width="240"> | <img src="../images/en/nuova-cottura.png" alt="The new cook, with a target of 180 degrees" width="240"> | <img src="../images/en/due-cotture.png" alt="The chicken on the grill and the pulled pork in the oven" width="240"> |
+
+*An example, from a simulated cook:* at 12:40 the pulled pork, at 68°, is wrapped and goes into an oven at 130°. At 12:50 a new cook starts,
+with a target of 180° and the Weber strategy, and the vents are opened. At 13:36 a chicken goes on. The pulled pork is ready at 14:53, the
+chicken at 15:05.
+
 - **End** closes only the cook on the grill. The meat from before is closed with **End this meat**, two taps.
 - The diary gets two cooks. The one of the meat finished in the oven includes its time on the grill. If more meats of the same
   cook were in the oven, they stay together in one entry, written when you end the last one.
@@ -125,3 +137,5 @@ write notes and delete it. The last 40 cooks have their charts.
 <img src="../images/en/passata.png" alt="Charts of a past cook: grill, meat finished in the oven and how fast it went up" width="320">
 
 After a cook of at least an hour, BBQ Pilot remembers how much your grill heats, and starts from there next time.
+
+Did something go wrong, or was the advice mistaken? [Send the cook](reports.md#sending-a-cook) before you end another one.

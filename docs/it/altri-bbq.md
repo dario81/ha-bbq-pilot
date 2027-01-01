@@ -3,7 +3,9 @@
 [← BBQ Pilot](../../README.md) · [English](../en/other-grills.md)
 
 > **Sperimentale.** Questi tipi sono stati provati solo su BBQ simulati, mai su uno vero. All'inizio controlla spesso
-> la temperatura, e se i consigli non tornano [segnalalo](problemi.md#segnalare-un-problema).
+> la temperatura, e se i consigli non tornano [manda la cottura](segnalazioni.md#mandare-una-cottura).
+
+Undici cotture dall'inizio alla fine: [Esempi: gas, pellet, elettrici e altri BBQ](esempi-altri-bbq.md).
 
 Tempi della carne, riposo, sonde, avvisi e diario funzionano come per il carbone. Cambia solo il consiglio sul calore.
 

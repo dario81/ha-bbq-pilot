@@ -52,7 +52,7 @@ di prima vengono riportate in proporzione a quel punto. Nei primi 20-30 minuti g
 
 ## Quanto sono precisi
 
-Questi risultati vengono **solo da cotture simulate**, con vento, coperchio aperto, carbone che cala e sonde
+I risultati della tabella vengono **solo da cotture simulate**, con vento, coperchio aperto, carbone che cala e sonde
 imprecise. Le cotture vere possono andare peggio.
 
 | Che cosa | Risultato nelle simulazioni |
@@ -70,9 +70,18 @@ ha meno acqua del solito, l'errore a metà delle cotture low & slow sale al 22% 
 Le quattro strategie danno risultati quasi uguali nelle simulazioni: quale sia la migliore sul tuo BBQ lo dice solo il
 diario.
 
+**Una cottura vera.** Finora ce n'è una sola: un pulled pork su un Master-Touch da 57 cm, con lo snake e senza foil, tolto dopo 9 ore e mezza.
+Rigiocata con i calcoli di oggi, che in parte sono stati corretti proprio grazie a quella:
+
+| Che cosa | Risultato |
+|---|---|
+| Previsione del BBQ a 30 minuti, senza toccare nulla | errore tipico 3 °C |
+| Ora in cui togliere la carne | in anticipo di 1 h 50 a un quarto della cottura, di 50 minuti a metà, di 10 minuti a tre quarti |
+| La fine vera cadeva nel margine | sì, in tutti e tre i momenti |
+
 Limiti noti:
 
 - nelle cotture lunghe gli orari sono poco affidabili finché lo stallo non è passato: guarda il margine;
 - l'avviso del carbone può arrivare tardi o quando non serve;
-- per i tagli sottili gli orari sono solo indicativi;
+- per i tagli sottili gli orari sono solo indicativi. Per le costine, nelle simulazioni, erano troppo tardi anche di due ore o più;
 - senza una sonda sul BBQ, la sua temperatura viene stimata dalla carne e i tempi sono meno precisi.

@@ -3,7 +3,9 @@
 [← BBQ Pilot](../../README.en.md) · [Italiano](../it/altri-bbq.md)
 
 > **Experimental.** These types have only been tried on simulated grills, never on a real one. Check the temperature
-> often at first, and if the advice looks wrong [report it](troubleshooting.md#reporting-a-problem).
+> often at first, and if the advice looks wrong [send the cook](reports.md#sending-a-cook).
+
+Eleven cooks from start to end: [Examples: gas, pellet, electric and other grills](other-grill-examples.md).
 
 Meat times, rest, probes, alerts and diary work as they do for charcoal. Only the advice on the heat is different.
 

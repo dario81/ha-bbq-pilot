@@ -1,0 +1,81 @@
+name: Una cottura da analizzare / A cook to look into
+description: Consigli o orari sbagliati, o una cottura riuscita. / Wrong advice or times, or a cook that went well.
+title: "[Cottura / Cook] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Serve il file di diagnostica, scaricato **prima di terminare un'altra cottura**. / The diagnostics file is needed, downloaded **before you end another cook**.
+        [Guida](https://github.com/dario81/ha-bbq-pilot/blob/main/docs/it/segnalazioni.md#mandare-una-cottura) · [Guide](https://github.com/dario81/ha-bbq-pilot/blob/main/docs/en/reports.md#sending-a-cook)
+  - type: dropdown
+    id: grill
+    attributes:
+      label: Tipo di BBQ / Type of grill
+      options:
+        - Weber Master-Touch
+        - Altro BBQ a sfera / Other kettle
+        - Affumicatore verticale / Bullet smoker
+        - Kamado
+        - Gas
+        - Pellet
+        - Elettrico / Electric
+        - Carbone con ventola / Charcoal with a fan
+        - Altro / Other
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Marca, modello e diametro / Brand, model and size
+  - type: input
+    id: meat
+    attributes:
+      label: Taglio, peso e spessore misurato / Cut, weight and measured thickness
+      placeholder: "Pulled pork, 3,5 kg, 9 cm"
+    validations:
+      required: true
+  - type: input
+    id: fuel
+    attributes:
+      label: Combustibile, quantità e disposizione / Fuel, how much and how it is laid
+      placeholder: "Bricchetti, snake 2+1 / Briquettes, 2+1 snake"
+  - type: checkboxes
+    id: what
+    attributes:
+      label: Che cosa vuoi segnalare / What you want to report
+      options:
+        - label: Consigli sulla temperatura sbagliati / Wrong advice on the temperature
+        - label: Orari della carne sbagliati / Wrong times of the meat
+        - label: Temperatura a cui togliere la carne o riposo / Temperature to take it off at, or rest
+        - label: Troppi avvisi, o troppo pochi / Too many alerts, or too few
+        - label: È andata bene / It went well
+  - type: textarea
+    id: story
+    attributes:
+      label: Com'è andata / How it went
+      description: I momenti importanti, con il tempo dall'inizio della cottura. / The moments that matter, with the time from the start of the cook.
+      placeholder: |
+        3:10 BBQ Pilot: "Chiudi la presa sotto", ma la temperatura stava già scendendo
+        5:40 avvolta nel foil
+        9:30 tolta, morbida
+    validations:
+      required: true
+  - type: textarea
+    id: truth
+    attributes:
+      label: Che cosa BBQ Pilot non può sapere / What BBQ Pilot can't know
+      description: Prese non segnate subito, legna o carbone aggiunti, vento, un altro termometro, sonda spostata. / Vents entered late, wood or charcoal added, wind, another thermometer, a probe that was moved.
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostica / Diagnostics
+      description: Trascina qui il file. Se non viene accettato, comprimilo in .zip. / Drop the file here. If it is refused, zip it.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Prima di inviare / Before sending
+      options:
+        - label: Ho guardato file e immagini, e non c'è niente di privato. / I looked at files and pictures, and there is nothing private.
+          required: true

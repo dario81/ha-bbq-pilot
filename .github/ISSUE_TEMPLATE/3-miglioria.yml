@@ -1,0 +1,48 @@
+name: Una miglioria / An improvement
+description: Una funzione nuova, un taglio, un tipo di BBQ, un testo poco chiaro. / A new feature, a cut, a type of grill, an unclear text.
+title: "[Idea] "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Una sola idea per segnalazione. / One idea for each issue.
+        [Guida](https://github.com/dario81/ha-bbq-pilot/blob/main/docs/it/segnalazioni.md#proporre-una-miglioria) · [Guide](https://github.com/dario81/ha-bbq-pilot/blob/main/docs/en/reports.md#suggesting-an-improvement)
+  - type: dropdown
+    id: about
+    attributes:
+      label: Riguarda / It is about
+      options:
+        - Consigli sulla temperatura / Advice on the temperature
+        - Tempi della carne / Times of the meat
+        - Un taglio nuovo o da correggere / A new cut, or one to correct
+        - Un tipo di BBQ / A type of grill
+        - Scheda / Card
+        - Avvisi e automazioni / Alerts and automations
+        - Guide e testi / Guides and texts
+        - Altro / Other
+    validations:
+      required: true
+  - type: textarea
+    id: need
+    attributes:
+      label: La situazione / The situation
+      description: Che cosa stavi facendo e che cosa ti è mancato. / What you were doing, and what was missing.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: La proposta / The idea
+      description: Come dovrebbe funzionare, con un esempio. / How it should work, with an example.
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: Come fai adesso / What you do now
+  - type: textarea
+    id: sources
+    attributes:
+      label: Fonti / Sources
+      description: Per un taglio o un BBQ - temperature, spessori, tempi e da dove vengono. / For a cut or a grill - temperatures, sizes, times and where they come from.
