@@ -484,6 +484,15 @@
     },
     "cold_grill": {
       "message": "L'obiettivo del BBQ deve essere più alto di quello al cuore"
+    },
+    "bad_number": {
+      "message": "Questo numero non è valido"
+    },
+    "only_admin": {
+      "message": "Solo un amministratore può cambiare un taglio già salvato: salvalo con un altro nome"
+    },
+    "too_many_cuts": {
+      "message": "I tagli personali sono già troppi: prima eliminane qualcuno"
     }
   },
   "selector": {

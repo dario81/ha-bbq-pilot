@@ -6,6 +6,7 @@ import asyncio
 from collections.abc import Callable
 from datetime import datetime, timedelta
 import logging
+from math import isfinite
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass
@@ -18,7 +19,7 @@ from homeassistant.const import (
     UnitOfTemperature,
 )
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
@@ -59,7 +60,7 @@ from .engine.pit import (
 from .engine.session import OFF, PIT, READY, Event, Joint, Session
 from .engine.story import Story, story
 from .notifications import async_notify
-from .own_cuts import name_error, own_cuts, save_cut
+from .own_cuts import MOST_CUTS, name_error, own_cuts, save_cut
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -70,10 +71,16 @@ TICK = timedelta(seconds=30)
 STILL = 300
 STILL_WHOLE = 900
 SAVE_EVERY = 300  # Seconds between the times the readings are saved
+SAVE_AGAIN = 2  # Seconds between two times, when many things are changed together
+MOST_ENTRIES = 100_000  # In the log of a cook: some days with many probes, weeks with two
+UNREADABLE = 5  # Cooks kept aside
 KEEP = 200  # Cooks in the diary
 KEEP_LOGS = 40  # Cooks of which every reading is kept
 VERSION = 1
 COOLEST_OVEN, USUAL_OVEN, HOTTEST_OVEN = 60, 125, 300
+
+# What a damaged log, or readings that make no sense, can raise
+BROKEN = (ArithmeticError, AttributeError, LookupError, TypeError, ValueError)
 
 type PilotEntry = ConfigEntry[Pilot]
 type Listener = Callable[[Event], None]
@@ -89,6 +96,13 @@ def _whole(value: str) -> bool:
         return float(value).is_integer()
     except ValueError:
         return True
+
+
+def _checked(value: float) -> float:
+    """A number that can be worked with."""
+    if not isfinite(value):
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="bad_number")
+    return value
 
 
 class Pilot:
@@ -130,7 +144,12 @@ class Pilot:
         self._listeners: set[Callable[[], None]] = set()
         self._alerts: set[Listener] = set()
         self._saved = 0.0
-        self.said: dict[str, float] = {}  # When each alert was last sent
+        self.said: dict[tuple[str, ...], float] = {}  # When each alert was last sent
+        self.told = 0  # How many times something changed, for what is shown
+        self.shown_at = -1  # Which of them the cards were last given, and what
+        self.shown_now: dict[str, Any] = {}
+        self._story: tuple[Any, Any] = (None, None)  # The last cook that was looked at again
+        self._reading = asyncio.Lock()
 
     # Keeping things
 
@@ -138,7 +157,8 @@ class Pilot:
         """Go back to where it was, even in the middle of a cook."""
         self.diary = ((await self._diary.async_load()) or {}).get("cooks", [])
         data = await self._store.async_load() or {}
-        self.target = data.get("target", DEFAULT_TARGET)
+        if isinstance(target := data.get("target"), int | float) and isfinite(target):
+            self.target = target
         if len(vents := data.get("vents", ())) == len(self.controls):
             self.vents = tuple(vents)
         self.strategy = data["strategy"] if data.get("strategy") in STRATEGIES else USUAL
@@ -158,7 +178,7 @@ class Pilot:
                 continue
             try:
                 session = await self.hass.async_add_executor_job(Session.replay, log)
-            except AttributeError, IndexError, KeyError, TypeError, ValueError:
+            except BROKEN:
                 _LOGGER.exception("The cook that was going on can't be read again")
                 unreadable.append(log)
                 continue
@@ -168,7 +188,10 @@ class Pilot:
             else:
                 self.away.append(session)
         if unreadable:
-            await _store(self.hass, self.entry.entry_id, "unreadable").async_save({"logs": unreadable})
+            store = _store(self.hass, self.entry.entry_id, "unreadable")
+            before = ((await store.async_load()) or {}).get("logs", [])
+            unreadable += [log for log in before if log not in unreadable]
+            await store.async_save({"logs": unreadable[:UNREADABLE]})
         await self._fit(self._now())
 
     async def _fit(self, now: float) -> None:
@@ -182,6 +205,8 @@ class Pilot:
                     session.drop(now, place)
                 elif session.holds(place):
                     await self._finish(now, place)
+        for session in list(self.away):
+            await self._let_go(session, now)
         self._share_jobs(now)
 
     @callback
@@ -202,6 +227,13 @@ class Pilot:
         """Save everything now."""
         self._saved = self._now()
         await self._store.async_save(self._data())
+
+    async def _save_soon(self) -> None:
+        """Save, but not again and again when many things are changed together."""
+        if self._now() - self._saved >= SAVE_AGAIN:
+            await self.async_save()
+        else:
+            self._store.async_delay_save(self._data, SAVE_AGAIN)
 
     # What can be set
 
@@ -250,6 +282,7 @@ class Pilot:
     @callback
     def tell(self) -> None:
         """Something changed."""
+        self.told += 1
         for listener in list(self._listeners):
             listener()
 
@@ -377,17 +410,31 @@ class Pilot:
         ):
             self.session.outside(now, outside)
         for session in self.sessions:
-            await self.hass.async_add_executor_job(session.update, now)
+            try:
+                await self.hass.async_add_executor_job(session.update, now)
+            except BROKEN:
+                # The other cooks go on, and the readings are kept
+                if not session.failed:
+                    _LOGGER.exception("The cook can't be worked out")
+                session.failed = True
+            else:
+                session.failed = False
             await self._announce(session)
+            if len(session.log) >= MOST_ENTRIES:
+                _LOGGER.warning("The cook was never ended: it is in the diary now")
+                await self._stop(session, now)
         if now - self._saved >= SAVE_EVERY:
             await self.async_save()
 
     async def _announce(self, session: Session) -> None:
         events, session.events = session.events, []
         for event in events:
-            for listener in list(self._alerts):
-                listener(event)
-            await async_notify(self, event, self.entry.options.get(CONF_NOTIFY, []))
+            try:
+                for listener in list(self._alerts):
+                    listener(event)
+                await async_notify(self, event, self.entry.options.get(CONF_NOTIFY, []))
+            except (HomeAssistantError, *BROKEN):
+                _LOGGER.exception("An alert couldn't be sent")
 
     # What the cooks say
 
@@ -429,7 +476,7 @@ class Pilot:
     async def _done(self) -> None:
         """Something was changed: think again, save, and show it."""
         await self._look()
-        await self.async_save()
+        await self._save_soon()
         self.tell()
 
     async def async_begin(self) -> None:
@@ -475,6 +522,7 @@ class Pilot:
             for place in [key for key, joint in session.joints.items() if joint.phase == READY]:
                 if session.holds(place):
                     await self._finish(now, place)
+            await self._let_go(session, now)
             self._begin(now)
             await self._done()
 
@@ -490,10 +538,15 @@ class Pilot:
         """Free the place of this meat. With the last one its cook goes in the diary."""
         session = self.detached(place)
         self.meats.pop(place, None)
-        self.said = {about: time for about, time in self.said.items() if not about.endswith(place)}
         if any(session.holds(key) for key in session.joints if key != place):
             session.close(now, place)
         else:
+            self.away.remove(session)
+            await self._record(session, now)
+
+    async def _let_go(self, session: Session, now: float) -> None:
+        """Write a cook from before in the diary, when none of its meat is followed any more."""
+        if session in self.away and not any(session.holds(key) for key in session.joints):
             self.away.remove(session)
             await self._record(session, now)
 
@@ -526,11 +579,20 @@ class Pilot:
         async with self._lock:
             if (session := self.session) is None:
                 return
-            now = self._now()
+            await self._stop(session, self._now())
+            await self._done()
+
+    async def _stop(self, session: Session, now: float) -> None:
+        """End a whole cook."""
+        if session is self.session:
             self.session = None
             self._learn(session, now)
-            await self._record(session, now)
-            await self._done()
+        else:
+            self.away.remove(session)
+            for place in session.joints:
+                if session.holds(place):
+                    self.meats.pop(place, None)
+        await self._record(session, now)
 
     def _learn(self, session: Session, now: float) -> None:
         """Remember how much the grill heats."""
@@ -540,6 +602,7 @@ class Pilot:
     async def _record(self, session: Session, now: float) -> None:
         """Write a cook in the diary."""
         page = self._page(session, session.log[0][0], now)
+        self._story = (None, None)
         await _store(self.hass, self.entry.entry_id, page["id"]).async_save({"log": session.log})
         # It could be there already, after a sudden restart
         self.diary = [page, *(old for old in self.diary if old["id"] != page["id"])][:KEEP]
@@ -622,7 +685,12 @@ class Pilot:
             store = _store(self.hass, self.entry.entry_id, page["id"])
             if not (data := await store.async_load()):
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="nothing_to_resume")
-            session = await self.hass.async_add_executor_job(Session.replay, data["log"])
+            try:
+                session = await self.hass.async_add_executor_job(Session.replay, data["log"])
+            except BROKEN as error:
+                raise ServiceValidationError(
+                    translation_domain=DOMAIN, translation_key="nothing_to_resume"
+                ) from error
             if any(self.joint(place) for place in session.joints if session.holds(place)):
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="place_taken")
             self._recall(session)
@@ -635,6 +703,7 @@ class Pilot:
             self.diary = [old for old in self.diary if old is not page]
             await self._diary.async_save({"cooks": self.diary})
             await self._done()
+            await self.async_save()  # Before its only copy is deleted
             await store.async_remove()
 
     def _recall(self, session: Session) -> None:
@@ -663,16 +732,24 @@ class Pilot:
     async def async_aim(self, target: float) -> None:
         """Change the temperature of the grill to aim for."""
         async with self._lock:
-            self.target = target
+            self.target = _checked(target)
             if self.session:
                 self.session.aim(self._now(), target)
             await self._done()
 
-    async def async_story(self, cook: str) -> Story | None:
-        """What happened in a cook of the diary, to show it again."""
-        if not (log := await self.async_log(cook)):
-            return None
-        return await self.hass.async_add_executor_job(story, log)
+    async def async_story(self, cook: str, show: Callable[[Story], Any] = lambda told: told) -> Any:
+        """What happened in a cook of the diary, as `show` tells it: one at a time, and the last is kept."""
+        async with self._reading:
+            if not (log := await self.async_log(cook)):
+                return None
+            if self._story[0] != (cook, show):
+                try:
+                    told = await self.hass.async_add_executor_job(lambda: show(story(log)))
+                except BROKEN:
+                    _LOGGER.exception("This cook of the diary can't be read again")
+                    return None
+                self._story = ((cook, show), told)
+            return self._story[1]
 
     async def async_note(self, cook: str, note: str, stars: int) -> bool:
         """Write down how a cook of the diary turned out."""
@@ -705,6 +782,7 @@ class Pilot:
             def known(control: str, now: float) -> float:
                 if (new := moved.get(control)) is None:
                     return now
+                _checked(new)
                 if self.grill.control == THERMOSTAT:
                     return max(float(LEAST), min(float(MOST), float(new)))
                 return min(self.positions(control), key=lambda value: abs(value - new))
@@ -792,13 +870,15 @@ class Pilot:
         async with self._lock:
             if place not in self.meats:
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_meat")
-            self.meats[place] |= changes
-            if self.cook(place):
-                self._put(self._now(), place)
+            changes = {key: _checked(value) for key, value in changes.items()}
+            if not changes.items() <= self.meats[place].items():
+                self.meats[place] |= changes
+                if self.cook(place):
+                    self._put(self._now(), place)
             await self._done()
 
-    async def async_keep(self, place: str, name: str) -> None:
-        """Keep this cut with these numbers, to choose it again."""
+    async def async_keep(self, place: str, name: str, change: bool = True) -> None:
+        """Keep this cut with these numbers, to choose it again. `change` is for who can change the old ones."""
         async with self._lock:
             if not (cut := self.cut(place)):
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_meat")
@@ -806,6 +886,11 @@ class Pilot:
             # With the name of the cut that is being changed, it is the same one
             if error := name_error(self.hass, name, cut.key):
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key=error)
+            there = own_cuts(self.hass)
+            if name in there and not change:
+                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="only_admin")
+            if name not in there and len(there) >= MOST_CUTS:
+                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="too_many_cuts")
             meat = self.meats[place]
             if self.target <= meat["target"]:
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="cold_grill")
@@ -824,7 +909,8 @@ class Pilot:
             now = self._now()
             if what == "remove" and not value and joint.oven is None:
                 self._onto_grill(now, place)
-            getattr(self.cook(place), what)(now, place, value)
+            # Its times are worked out again, and that can take a while
+            await self.hass.async_add_executor_job(getattr(self.cook(place), what), now, place, value)
             await self._done()
 
     def oven(self, place: str) -> float | None:
@@ -846,7 +932,7 @@ class Pilot:
             if place not in self.meats or (inside is not None and not joint):
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_meat")
             if degrees is not None:
-                self.meats[place]["oven"] = degrees
+                self.meats[place]["oven"] = _checked(degrees)
             now, degrees, session = self._now(), self.oven(place), self.cook(place)
             if joint and inside is not False and (inside or joint.oven is not None):
                 if wrapped is not None and wrapped != (joint.wrapped is not None):

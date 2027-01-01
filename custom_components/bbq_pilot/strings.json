@@ -484,6 +484,15 @@
     },
     "cold_grill": {
       "message": "The grill target has to be higher than the one of the core"
+    },
+    "bad_number": {
+      "message": "This isn't a valid number"
+    },
+    "only_admin": {
+      "message": "Only an administrator can change a cut that is already there: save it with another name"
+    },
+    "too_many_cuts": {
+      "message": "There are already too many cuts of your own: delete some first"
     }
   },
   "selector": {

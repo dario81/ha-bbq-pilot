@@ -7,14 +7,32 @@ gives the same cook: after a restart, and later to learn from it.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
+from contextlib import suppress
 from dataclasses import dataclass, field, replace
+import logging
 from typing import Any
 
 from .controls import advise, make_pit
 from .cuts import CUTS, Cut
-from .meat import SETTLES, Fit, Forecast, Pace, Rest, ahead, fit, forecast, pace, rest, slope, stalled
+from .meat import (
+    SETTLES,
+    Fit,
+    Forecast,
+    Pace,
+    Rest,
+    ahead,
+    beginning,
+    fit,
+    forecast,
+    pace,
+    rest,
+    slope,
+    stalled,
+)
 from .pit import GRILLS, USUAL, VENTS, Advice, Pit, setting
 from .probes import AIR, FAST_AIR, Check, core_limits
+
+_LOGGER = logging.getLogger(__name__)
 
 PIT = "pit"
 OFF = "off"
@@ -29,6 +47,7 @@ AWAY = 40.0  # Degrees: a probe so far off isn't on the grill yet
 MOVING = 900.0  # Seconds around the moment when a probe is said to have been moved
 SLOW = (55.0, 85.0)  # Where the core of long cooks can stop for hours
 PATIENCE = 2700.0  # Seconds without changes that are always too many
+MARKS = 50  # Of the same kind on a piece of meat: each one takes time to work out
 WRAP = 68.0  # Core temperature from which long cooks can be wrapped
 
 # Advice that is worth an alert
@@ -72,6 +91,12 @@ class Joint:
     closed: bool = False  # It is over for this cook, that goes on with other meat
     sources: frozenset[str] = frozenset()  # Probes that decided the last reading
     said: set[str] = field(default_factory=set)
+    born: float = 0.0  # When it was chosen, to tell it from what was in its place before
+
+    @property
+    def since(self) -> float:
+        """Since when it is this meat, in this spot: what was said before isn't about it."""
+        return max(self.born, self.placed or 0.0, *self.behinds[-1:])
 
     @property
     def radius(self) -> float:
@@ -215,6 +240,7 @@ class Session:
     split: float | None = None  # Since when they are too far from each other
     said: set[tuple[str, str]] = field(default_factory=set)
     replaying: bool = False
+    failed: bool = False  # It couldn't be worked out the last time
     pit_lost: bool = False
 
     @property
@@ -314,7 +340,7 @@ class Session:
             joint.cut, joint.target, joint.name, joint.size = kind, goal, name, size
             joint.said -= {NEARLY, REMOVE}
         else:
-            self.joints[key] = Joint(kind, goal, name, size)
+            self.joints[key] = Joint(kind, goal, name, size, born=time)
         self.log.append([time, "put", key, cut, target, name, size])
 
     def drop(self, time: float, key: str) -> None:
@@ -399,12 +425,16 @@ class Session:
 
     def vents(self, time: float, *values: float) -> None:
         """The vents, the knobs or the thermostat were moved."""
-        self.pit.move(time, setting(self.pit.grill, values))
+        if (vents := setting(self.pit.grill, values)) == self.pit.vents:
+            return
+        self.pit.move(time, vents)
         self.log.append([time, "vents", *values])
 
     def correct(self, time: float, *values: float) -> None:
         """The vents or the knobs already were here: nobody moved them now."""
-        self.pit.correct(setting(self.pit.grill, values))
+        if (vents := setting(self.pit.grill, values)) == self.pit.vents:
+            return
+        self.pit.correct(vents)
         self.log.append([time, "correct", *values])
 
     def charcoal(self, time: float, charcoal: str) -> None:
@@ -425,8 +455,9 @@ class Session:
 
     def aim(self, time: float, target: float) -> None:
         """Change the temperature of the grill to aim for."""
-        self.target = target
-        self.log.append([time, "aim", target])
+        if target != self.target:
+            self.target = target
+            self.log.append([time, "aim", target])
 
     def wrap(self, time: float, key: str, wrapped: bool = True) -> None:
         """The meat was wrapped, or unwrapped."""
@@ -465,13 +496,13 @@ class Session:
             joint.removed = joint.rest = None
         joint.phase = COOKING
         self._shift(time, key)
-        joint.behinds.append(time)
+        joint.behinds = [*joint.behinds, time][-MARKS:]
         self.log.append([time, "behind", key])
 
     def oven(self, time: float, key: str, degrees: float | None) -> None:
         """The meat goes on in an oven this hot, or back on the grill."""
         joint = self.joints[key]
-        joint.ovens.append((time, degrees))
+        joint.ovens = [*joint.ovens, (time, degrees)][-MARKS:]
         joint.removed = joint.rest = None
         joint.said -= {NEARLY, REMOVE}
         joint.phase = COOKING if joint.core else WAITING
@@ -492,7 +523,8 @@ class Session:
         joint = self.joints[key]
         if removed and joint.core:
             if joint.found is None or joint.found.time < joint.core[-1][0] - 60:
-                self._look(key, joint)
+                with suppress(ArithmeticError, ValueError):
+                    self._look(key, joint)
             joint.rest = rest(joint.found) if joint.found else None
             joint.highest = joint.core[-1][1]
         joint.removed = time if removed else None
@@ -631,12 +663,15 @@ class Session:
         """Compare the model with the readings of a piece of meat."""
         if joint.core[-1][0] - joint.core[0][0] < 300:
             return
+        core = joint.spot()
+        if core[-1][0] - core[beginning(core)][0] < 60:
+            return  # The probe is still cooling down to the temperature of the meat
         begun = joint.core[0][0]
         air = joint.around([reading for reading in self.air if reading[0] >= begun])
         # The grill has to be measured almost all the time
         enough = len(air) > 5 and air[0][0] - begun < 1200 and joint.core[-1][0] - air[-1][0] < 1200
         joint.found = fit(
-            joint.spot(),
+            core,
             air if enough else None,
             joint.radius,
             self.target if joint.oven is None else joint.oven,
@@ -718,6 +753,17 @@ class Session:
             joint.said.add("wrap")
             self._tell(time, "wrap", key)
 
+    def _do_without(self, time: float, key: str, joint: Joint) -> None:
+        """Without times, at least tell when the target is reached. The other meat goes on."""
+        if "failed" not in joint.said:
+            joint.said.add("failed")
+            _LOGGER.exception("The times of %s can't be worked out", key)
+        joint.plan = None
+        joint.phase = REMOVE if joint.core[-1][1] >= joint.target else ESTIMATING
+        if joint.phase == REMOVE and REMOVE not in joint.said:
+            joint.said.add(REMOVE)
+            self._tell(time, REMOVE, key)
+
     def update(self, time: float) -> None:
         """Work everything out again. Once a minute is enough."""
         if self.replaying:
@@ -738,4 +784,7 @@ class Session:
                 self._tell(time, "lost_pit")
         self._mind_probes(time)
         for key, joint in self.joints.items():
-            self._judge(time, key, joint)
+            try:
+                self._judge(time, key, joint)
+            except ArithmeticError, ValueError:
+                self._do_without(time, key, joint)

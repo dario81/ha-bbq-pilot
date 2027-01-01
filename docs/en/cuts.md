@@ -24,7 +24,8 @@ From the card, even during a cook:
 3. Write a name and press **Save**. Shape, rest and way of cooking are those of the cut you started from.
 
 You find it at the top of the list, under **My cuts**, on every grill you set up. If you use it again and change the
-numbers, the **Update** button saves them with the same name.
+numbers, the **Update** button saves them with the same name. Anyone who uses the card can add a cut, up to 100 in all;
+changing the ones already saved is for the administrators of Home Assistant.
 
 <br clear="right">
 

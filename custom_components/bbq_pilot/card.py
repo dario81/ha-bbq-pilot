@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +21,7 @@ from .const import DOMAIN
 from .engine.cuts import CUTS
 from .engine.pit import CHARCOAL, STRATEGIES, VENTS
 from .engine.session import PIT, Joint
+from .engine.story import Story
 from .own_cuts import LONGEST, own_cuts
 from .pilot import COOLEST_OVEN, HOTTEST_OVEN, Pilot
 
@@ -29,6 +30,8 @@ URL = f"/{DOMAIN}/{FILE}"
 POINTS = 160  # Of every line: more can't be seen
 PAGES = 40  # Of the diary
 NOTE = 1000  # Letters in a note
+MOVES = 500  # Things done in a cook
+WATCHING = 30  # Cards of the same browser
 
 
 async def async_register_card(hass: HomeAssistant) -> None:
@@ -158,7 +161,7 @@ def snapshot(pilot: Pilot) -> dict[str, Any]:
             "outside": session.pit.outside,
             "idle": session.idle,
             "air": thin(session.air),
-            "moves": [entry[0] for entry in session.log if entry[1] == "vents"],
+            "moves": [entry[0] for entry in session.log if entry[1] == "vents"][-MOVES:],
         }
     if advice:
         last = session.pit.time
@@ -203,7 +206,7 @@ async def _keep(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
     """Keep a cut as it was changed, to choose it again."""
     if pilot := _pilot(hass, connection, msg):
         try:
-            await pilot.async_keep(msg["place"], msg["name"])
+            await pilot.async_keep(msg["place"], msg["name"], connection.user.is_admin)
         except ServiceValidationError as error:
             connection.send_error(msg["id"], error.translation_key or "failed", str(error))
         else:
@@ -257,26 +260,15 @@ def _done(connection: websocket_api.ActiveConnection, msg: dict[str, Any], resul
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "There is no such cook")
 
 
-@websocket_api.websocket_command(
-    {
-        vol.Required("type"): f"{DOMAIN}/cook",
-        vol.Optional("entry_id"): str,
-        vol.Required("cook"): str,
-    }
-)
-@websocket_api.async_response
-async def _cook(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """Send a cook of the diary, to look at it again."""
-    if not (pilot := _pilot(hass, connection, msg)):
-        return
-    told = await pilot.async_story(msg["cook"])
-    result = told and {
+def _told(told: Story) -> dict[str, Any]:
+    """A cook of the diary, as the card draws it."""
+    return {
         "begun": told.begun,
         "band": told.band,
         "air": thin(told.air, POINTS * 2),
-        "aims": told.aims,
-        "vents": told.vents,
-        "marks": told.marks,
+        "aims": told.aims[-MOVES:],
+        "vents": told.vents[-MOVES:],
+        "marks": told.marks[-MOVES:],
         "meats": [
             {
                 "place": place,
@@ -293,7 +285,21 @@ async def _cook(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
             if joint.core
         ],
     }
-    _done(connection, msg, result)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/cook",
+        vol.Optional("entry_id"): str,
+        vol.Required("cook"): str,
+    }
+)
+@websocket_api.async_response
+async def _cook(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Send a cook of the diary, to look at it again."""
+    if not (pilot := _pilot(hass, connection, msg)):
+        return
+    _done(connection, msg, await pilot.async_story(msg["cook"], _told))
 
 
 @websocket_api.websocket_command(
@@ -328,6 +334,18 @@ async def _erase(
         _done(connection, msg, await pilot.async_erase(msg["cook"]))
 
 
+class _Watch:
+    """A card that is open. Calling it ends it."""
+
+    def __init__(self, stop: Callable[[], None]) -> None:
+        """Remember how to end it."""
+        self._stop = stop
+
+    def __call__(self) -> None:
+        """The card was closed."""
+        self._stop()
+
+
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe", vol.Optional("entry_id"): str})
 @callback
 def _subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
@@ -335,10 +353,16 @@ def _subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnection, 
     if not (pilot := _pilot(hass, connection, msg)):
         return
 
+    if sum(isinstance(stop, _Watch) for stop in connection.subscriptions.values()) >= WATCHING:
+        connection.send_error(msg["id"], "too_many", "Too many cards are open")
+        return
+
     @callback
     def send() -> None:
-        connection.send_event(msg["id"], snapshot(pilot))
+        if pilot.shown_at != pilot.told:  # The same for all the cards
+            pilot.shown_at, pilot.shown_now = pilot.told, snapshot(pilot)
+        connection.send_event(msg["id"], pilot.shown_now)
 
-    connection.subscriptions[msg["id"]] = pilot.async_listen(send)
+    connection.subscriptions[msg["id"]] = _Watch(pilot.async_listen(send))
     connection.send_result(msg["id"])
-    send()
+    connection.send_event(msg["id"], snapshot(pilot))

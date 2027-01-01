@@ -3,6 +3,7 @@
 from datetime import timedelta
 import json
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 from pytest_homeassistant_custom_component.common import (
@@ -11,17 +12,17 @@ from pytest_homeassistant_custom_component.common import (
     async_mock_service,
 )
 
-from custom_components.bbq_pilot.card import snapshot
+from custom_components.bbq_pilot.card import WATCHING, snapshot
 from custom_components.bbq_pilot.const import DOMAIN
 from custom_components.bbq_pilot.diagnostics import async_get_config_entry_diagnostics
 from custom_components.bbq_pilot.engine.cuts import CUTS
 from custom_components.bbq_pilot.engine.pit import GRILLS
-from custom_components.bbq_pilot.engine.session import Event
+from custom_components.bbq_pilot.engine.session import Event, Session
 from custom_components.bbq_pilot.event import KINDS
 from custom_components.bbq_pilot.messages import ANSWERS, MESSAGES, POSITIONS
 from custom_components.bbq_pilot.notifications import async_notify
-from custom_components.bbq_pilot.own_cuts import USUAL, own_cuts
-from homeassistant.exceptions import ServiceValidationError
+from custom_components.bbq_pilot.own_cuts import MOST_CUTS, USUAL, own_cuts, save_cut
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
@@ -1036,3 +1037,204 @@ async def test_frozen_thermometer(hass, grill, freezer, frozen, beat, minutes) -
     show(hass, PROBES[1], 55.5)
     await tick(hass, freezer)
     assert pilot.temperature("meat_1") == 55.5
+
+
+def press(hass, call, number=0):
+    """Press a button of an alert."""
+    action = call.data["data"]["actions"][number]["action"]
+    hass.bus.async_fire("mobile_app_notification_action", {"action": action})
+
+
+async def test_old_answers(hass, grill, freezer) -> None:
+    """A button only works for the meat and the vents it was about, and once."""
+    sent = async_mock_service(hass, "notify", "mobile_app_phone")
+    pilot, phones = grill.runtime_data, grill.options["notify"]
+
+    async def alert(kind, meat=None):
+        sent.clear()
+        await async_notify(pilot, Event(dt_util.utcnow().timestamp(), kind, meat), phones)
+        await hass.async_block_till_done()
+        return sent[0] if sent else None
+
+    await choose(hass, grill, "cut", "picanha", "meat_1")
+    await do(hass, "switch", "turn_on", entity(hass, grill, "cook"))
+    await warm(hass, grill, freezer, 20, ink_1=(150, 2), ink_2=(20, 0.5))
+    old = await alert("remove", "meat_1")
+    assert await alert("remove", "meat_1") is None
+    wanted = pilot.advice.vents
+    assert wanted != pilot.session.pit.vents
+    vents = await alert("close")
+    assert vents.data["data"]["actions"]
+
+    # Somebody moves them in the meantime: the old advice isn't followed any more
+    freezer.tick(5)
+    await pilot.async_move(bottom=0.5)
+    press(hass, vents)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert pilot.vents[0] == 0.5
+
+    # Another cook, with other meat in the same place: its alert isn't held back
+    await do(hass, "switch", "turn_off", entity(hass, grill, "cook"))
+    await choose(hass, grill, "cut", "none", "meat_1")
+    await choose(hass, grill, "cut", "picanha", "meat_1")
+    freezer.tick(5)
+    await do(hass, "switch", "turn_on", entity(hass, grill, "cook"))
+    press(hass, old)
+    press(hass, vents)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert (pilot.joint("meat_1").removed, pilot.vents[0]) == (None, 0.5)
+    new = await alert("remove", "meat_1")
+    press(hass, new)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    first = pilot.joint("meat_1").removed
+    assert first
+    freezer.tick(60)
+    press(hass, new)
+    for action in ("vents.1.2.3", f"vents.{10**400}.1.1.1", "remove.meat_1.x.y", "wrap.meat_1"):
+        hass.bus.async_fire(
+            "mobile_app_notification_action", {"action": f"{DOMAIN}.{grill.entry_id}.{action}"}
+        )
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert pilot.joint("meat_1").removed == first
+
+
+async def test_numbers_that_are_not(hass, grill, hass_storage) -> None:
+    """Home Assistant lets them through."""
+    await choose(hass, grill, "cut", "picanha", "meat_1")
+    await do(hass, "switch", "turn_on", entity(hass, grill, "cook"))
+    pilot = grill.runtime_data
+    for act in (
+        pilot.async_aim(float("nan")),
+        pilot.async_move(bottom=float("nan")),
+        pilot.async_adjust("meat_1", size=float("inf")),
+        pilot.async_oven("meat_1", float("nan")),
+    ):
+        with pytest.raises(ServiceValidationError, match="valid number"):
+            await act
+    assert (pilot.target, pilot.meats["meat_1"]["target"]) == (pilot.session.target, 54)
+    # Nor from a file
+    await hass.config_entries.async_unload(grill.entry_id)
+    hass_storage[f"{DOMAIN}.{grill.entry_id}.now"]["data"]["target"] = None
+    assert await hass.config_entries.async_setup(grill.entry_id)
+    assert grill.runtime_data.target == 110
+
+
+async def test_one_cook_fails(hass, grill, freezer, caplog) -> None:
+    """The other goes on, alerts too, and everything is saved."""
+    await to_oven(hass, grill, freezer)
+    pilot = grill.runtime_data
+    await pilot.async_next()
+    bad, good = pilot.session, pilot.away[0]
+    update = Session.update
+
+    def broken(self, time):
+        if self is bad:
+            raise ZeroDivisionError
+        update(self, time)
+
+    points = len(good.joints["meat_1"].core)
+    good.events.append(Event(0, "stalled", "meat_1"))
+    with (
+        patch.object(Session, "update", broken),
+        patch("custom_components.bbq_pilot.pilot.async_notify", side_effect=HomeAssistantError),
+        patch.object(pilot, "async_save") as save,
+    ):
+        await warm(hass, grill, freezer, 10, ink_1=(110, 0.01), ink_2=(60, 0.5))
+    assert save.called
+    assert len(good.joints["meat_1"].core) > points
+    assert caplog.text.count("The cook can't be worked out") == 1
+    assert "An alert couldn't be sent" in caplog.text
+
+
+async def test_unreadable_cooks_are_kept(hass, grill, hass_storage) -> None:
+    """Also those of the times before, up to a few."""
+    key = f"{DOMAIN}.{grill.entry_id}"
+    for number in range(7):
+        await hass.config_entries.async_unload(grill.entry_id)
+        hass_storage[f"{key}.now"] = {
+            "version": 1,
+            "minor_version": 1,
+            "key": f"{key}.now",
+            "data": {"log": [[number, "what"]]},
+        }
+        assert await hass.config_entries.async_setup(grill.entry_id)
+        assert grill.runtime_data.session is None
+    logs = hass_storage[f"{key}.unreadable"]["data"]["logs"]
+    assert [log[0][0] for log in logs] == [6, 5, 4, 3, 2]
+
+
+async def test_nothing_left_in_the_oven(hass, grill, freezer) -> None:
+    """A cook with no meat left to follow goes in the diary, and doesn't stay open for ever."""
+    await to_oven(hass, grill, freezer)
+    pilot = grill.runtime_data
+    for joint in pilot.session.joints.values():
+        joint.closed = True
+    await pilot.async_next()
+    assert (pilot.away, len(pilot.diary)) == ([], 1)
+
+
+async def test_cook_never_ended(hass, grill, freezer) -> None:
+    """Its log doesn't grow for ever, and it isn't lost."""
+    await do(hass, "switch", "turn_on", entity(hass, grill, "cook"))
+    pilot = grill.runtime_data
+    with patch("custom_components.bbq_pilot.pilot.MOST_ENTRIES", 20):
+        await warm(hass, grill, freezer, 30, ink_1=(110, 0.1), ink_2=(20, 1))
+    assert (pilot.session, len(pilot.diary)) == (None, 1)
+
+
+async def test_who_can_change_cuts(hass, grill, hass_ws_client, hass_admin_user) -> None:
+    """Who isn't an administrator adds cuts, and there is a limit to them."""
+    pilot = grill.runtime_data
+    await choose(hass, grill, "cut", "pulled_pork", "meat_1")
+    client = await hass_ws_client(hass)
+    hass_admin_user.groups = []
+
+    async def keep(name):
+        await client.send_json_auto_id({"type": f"{DOMAIN}/keep_cut", "place": "meat_1", "name": name})
+        return await client.receive_json()
+
+    assert (await keep("Mio"))["success"]
+    await pilot.async_adjust("meat_1", target=90)
+    assert (await keep("Mio"))["error"]["code"] == "only_admin"
+    assert own_cuts(hass)["Mio"]["target"] == 95
+    for number in range(MOST_CUTS - 1):
+        save_cut(hass, grill, {**own_cuts(hass)["Mio"], "name": f"n{number}"})
+    assert (await keep("Uno di troppo"))["error"]["code"] == "too_many_cuts"
+
+
+async def test_many_cards(hass, grill, hass_ws_client) -> None:
+    """They all get the same, worked out once; and the same cook is read once."""
+    client = await hass_ws_client(hass)
+
+    async def ask(what, **data):
+        await client.send_json_auto_id({"type": f"{DOMAIN}/{what}", **data})
+        return await client.receive_json()
+
+    for _ in range(WATCHING):
+        assert (await ask("subscribe"))["success"]
+        assert (await client.receive_json())["type"] == "event"
+    assert (await ask("subscribe"))["error"]["code"] == "too_many"
+    with patch("custom_components.bbq_pilot.card.snapshot", return_value={"name": "x"}) as shown:
+        grill.runtime_data.tell()
+        for _ in range(WATCHING):
+            assert (await client.receive_json())["event"] == {"name": "x"}
+    assert shown.call_count == 1
+
+
+async def test_diagnostics_hide(hass, grill, freezer) -> None:
+    """Probes that aren't there any more, own cuts and dates."""
+    await choose(hass, grill, "cut", "pulled_pork", "meat_1")
+    await grill.runtime_data.async_keep("meat_1", "Coppa di zio")
+    await do(hass, "switch", "turn_on", entity(hass, grill, "cook"))
+    await warm(hass, grill, freezer, 10, ink_1=(110, 0.1), ink_2=(20, 1))
+    hass.config_entries.async_update_entry(grill, options={**grill.options, "probes": [PROBES[0]]})
+    await hass.config_entries.async_reload(grill.entry_id)
+    await hass.async_block_till_done()
+    for _ in range(2):  # Going on, and then in the diary
+        found = await async_get_config_entry_diagnostics(hass, grill)
+        text = json.dumps(found)
+        assert found["log"] or found["last"]
+        assert not any(name in text for name in ("sensor.", "zio", "begun", str(dt_util.utcnow().year)))
+        assert str(dt_util.utcnow().timestamp())[:6] not in text
+        assert "probe_2" in text
+        await do(hass, "switch", "turn_off", entity(hass, grill, "cook"))

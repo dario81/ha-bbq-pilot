@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
+from unittest.mock import patch
 
 import pytest
 
 from custom_components.bbq_pilot.engine.session import (
+    MARKS,
     OFF,
     PIT,
     READY,
@@ -683,3 +685,91 @@ def test_lid_with_two_probes_on_the_grill() -> None:
         cook.update(step * 30.0)
     assert not cook.faulty("x") and not cook.faulty("y")
     assert "jumpy" not in [event.kind for event in cook.events]
+
+
+def _told(cook, *kinds):
+    return [event.kind for event in cook.events if event.kind in kinds]
+
+
+def _short(core, air=110.0, minutes=60, **start):
+    """A cook with one probe on the grill and one in a picanha, each as a function of the minute."""
+    cook = Session.start(0, **start)
+    cook.put(0, "a", "picanha", 55)
+    cook.assign(0, "grill", "pit")
+    cook.assign(0, "meat", "a")
+    for half in range(minutes * 2):
+        cook.read(half * 30, "grill", air(half / 2) if callable(air) else air)
+        cook.read(half * 30, "meat", core(half / 2))
+        cook.update(half * 30)
+    return cook
+
+
+def _works(cook):
+    """Nothing failed, now and when the log is played again."""
+    again = Session.replay(json.loads(json.dumps(cook.log)))
+    assert not any("failed" in joint.said for joint in (*cook.joints.values(), *again.joints.values()))
+    return again
+
+
+def test_probe_that_cools_down() -> None:
+    """A warm probe put in cold meat goes down for a while: there is nothing to work out yet."""
+    _works(_short(lambda minute: 30 - minute if minute < 20 else 10 + (minute - 20) / 2, minutes=12))
+    cook = _short(lambda minute: 30 - minute if minute < 20 else 10 + (minute - 20) / 2, minutes=70)
+    assert cook.joints["a"].plan
+    _works(cook)
+
+
+def test_freezing_grill() -> None:
+    """The fire is out, it is colder than zero, and the meat is done."""
+    cook = _short(lambda minute: 56 + minute / 1000, -12.0, 30)
+    assert _told(cook, "remove") == ["remove"]
+    _works(cook)
+
+
+def test_meat_that_fails(monkeypatch, caplog) -> None:
+    """When the times of one can't be worked out, it still tells when it is done, and the other goes on."""
+    look = Session._look
+
+    def broken(self, key, joint):
+        if key == "a":
+            raise ZeroDivisionError
+        look(self, key, joint)
+
+    monkeypatch.setattr(Session, "_look", broken)
+    cook = Session.start(0)
+    for key in ("a", "b"):
+        cook.put(0, key, "picanha", 55)
+        cook.assign(0, f"probe_{key}", key)
+    for minute in range(70):
+        for key in ("a", "b"):
+            cook.read(minute * 60, f"probe_{key}", 5 + minute * (0.8 if key == "a" else 0.5))
+        cook.update(minute * 60)
+    assert [event.joint for event in cook.events if event.kind == "remove"] == ["a"]
+    assert cook.joints["b"].plan
+    assert caplog.text.count("can't be worked out") == 1
+
+
+def test_long_silence() -> None:
+    """After a month without readings the grill starts again, at once."""
+    cook = _short(lambda minute: 5 + minute / 2)
+    steps = []
+    advance = type(cook.pit)._advance
+    with patch.object(type(cook.pit), "_advance", lambda *data: steps.append(1) or advance(*data)):
+        cook.read(30 * 86400, "grill", 90)
+    assert len(steps) < 100
+    assert cook.pit.temperature == pytest.approx(90)
+
+
+def test_nothing_new_in_the_log() -> None:
+    """Saying the same thing again isn't written down, and marks have a limit."""
+    cook = _short(lambda minute: 5 + minute / 2)
+    long = len(cook.log)
+    for _ in range(50):
+        cook.aim(3600, cook.target)
+        cook.vents(3600, *cook.pit.vents.values)
+        cook.correct(3600, *cook.pit.vents.values)
+    assert len(cook.log) == long
+    for index in range(200):
+        cook.behind(3600 + index, "a")
+        cook.oven(3600 + index, "a", 120 + index)
+    assert (len(cook.joints["a"].behinds), len(cook.joints["a"].ovens)) == (MARKS, MARKS)

@@ -286,3 +286,10 @@ def test_own_cut() -> None:
         assert (own.shape, own.radius, own.rest, own.thin) == (cut.shape, cut.radius, cut.rest, cut.thin)
         assert (own.wrap_rest, own.carryover) == (cut.wrap_rest, cut.carryover), cut.key
         assert own.safe >= cut.safe, cut.key
+
+
+@pytest.mark.parametrize("temperature", [-236.5, -237.3, -238, -242, -330])
+def test_impossible_temperature(temperature) -> None:
+    """Readings that were moved below any real temperature don't stop the cook."""
+    meat = Meat.usual(0.03)
+    step(meat, State.even(temperature), 110, 10)

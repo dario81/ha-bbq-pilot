@@ -7,4 +7,4 @@ python=${1:-python}
 requirements=$(dirname "$0")/../requirements_test.txt
 "$python" -m pip install -r "$requirements"
 folder=$("$python" -c 'import homeassistant; print(homeassistant.__path__[0])')
-"$python" -m pip install ruff -r "$requirements" -c "$folder/package_constraints.txt"
+"$python" -m pip install -r "$requirements" -c "$folder/package_constraints.txt"

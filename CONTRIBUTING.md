@@ -1,7 +1,10 @@
 # For developers
 
-Reports and corrections are welcome, in Italian or English. Logs of real cooks are especially useful: get them with the
-`bbq_pilot.get_diary` action.
+Reports and corrections are welcome, in Italian or English. Real cooks are especially useful: attach the
+diagnostics file, which has the last one without names, dates and notes. Don't publish what the `bbq_pilot.get_diary`
+action returns: it has the names of your probes and when you cooked.
+
+The actions of the GitHub checks are pinned to a commit, and the test tools to a version: update them on purpose.
 
 ## Files
 

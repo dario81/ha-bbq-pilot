@@ -28,7 +28,7 @@ const TEXT = {
     doneness: "Cottura", core: "Al cuore", size: "Spessore", safe: "Sotto i {n}° consigliati dalle agenzie alimentari.", indicative: "Taglio sottile: guarda la temperatura, i tempi sono indicativi.",
     guessed: "Senza sonda sul BBQ i tempi sono meno precisi.", probes: "Sonde", off: "Non usata", pit: "BBQ", meat: "Carne {n}", noReading: "nessuna lettura", lost_probe: "Nessuna lettura nuova da minuti", jumpy: "Letture che saltano: controlla spinotto e cavo",
     diary: "Cotture passate", inRange: "nella fascia", average: "media", moves: "mosse", resume: "Riprendi l'ultima",
-    keepAs: "Salva come mio taglio", keepText: "{core}° al cuore, {size} mm, BBQ a {grill}°", nameOf: "Nome del taglio", keep: "Salva", update: "Aggiorna «{n}»", mine: "I miei tagli", taken: "C'è già un taglio con questo nome.", bad_name: "Scegli un altro nome.", cold_grill: "L'obiettivo del BBQ deve essere più alto di quello al cuore.", kept: "Salvato",
+    keepAs: "Salva come mio taglio", keepText: "{core}° al cuore, {size} mm, BBQ a {grill}°", nameOf: "Nome del taglio", keep: "Salva", update: "Aggiorna «{n}»", mine: "I miei tagli", taken: "C'è già un taglio con questo nome.", bad_name: "Scegli un altro nome.", cold_grill: "L'obiettivo del BBQ deve essere più alto di quello al cuore.", only_admin: "Solo un amministratore può cambiare un taglio già salvato: salvalo con un altro nome.", too_many_cuts: "I tagli personali sono già troppi: prima eliminane qualcuno.", kept: "Salvato",
     low_and_slow: "Low & slow", hot_and_fast: "Hot & fast", roast: "Arrosti", grill_: "Griglia",
     beef: "manzo", veal: "vitello", pork: "maiale", lamb: "agnello", poultry: "pollame", game: "selvaggina", fish: "pesce", other: "altro",
     loading: "Carico…", missing: "Aggiungi prima l'integrazione BBQ Pilot.", failed: "Comando non riuscito: {e}",
@@ -74,7 +74,7 @@ const TEXT = {
     doneness: "Doneness", core: "Core", size: "Thickness", safe: "Below the {n}° that food agencies advise.", indicative: "Thin cut: watch the temperature, times are indicative.",
     guessed: "Without a probe on the grill, times are less precise.", probes: "Probes", off: "Not used", pit: "Grill", meat: "Meat {n}", noReading: "no reading", lost_probe: "Nothing new for minutes", jumpy: "Readings that jump: check plug and cable",
     diary: "Past cooks", inRange: "in range", average: "average", moves: "moves", resume: "Resume the last one",
-    keepAs: "Save as my own cut", keepText: "{core}° in the core, {size} mm, grill at {grill}°", nameOf: "Name of the cut", keep: "Save", update: "Update “{n}”", mine: "My cuts", taken: "There is already a cut with this name.", bad_name: "Choose another name.", cold_grill: "The grill target has to be higher than the one of the core.", kept: "Saved",
+    keepAs: "Save as my own cut", keepText: "{core}° in the core, {size} mm, grill at {grill}°", nameOf: "Name of the cut", keep: "Save", update: "Update “{n}”", mine: "My cuts", taken: "There is already a cut with this name.", bad_name: "Choose another name.", cold_grill: "The grill target has to be higher than the one of the core.", only_admin: "Only an administrator can change a cut that is already there: save it with another name.", too_many_cuts: "There are already too many cuts of your own: delete some first.", kept: "Saved",
     low_and_slow: "Low & slow", hot_and_fast: "Hot & fast", roast: "Roasts", grill_: "Grill",
     beef: "beef", veal: "veal", pork: "pork", lamb: "lamb", poultry: "poultry", game: "game", fish: "fish", other: "other",
     loading: "Loading…", missing: "Add the BBQ Pilot integration first.", failed: "It didn't work: {e}",
@@ -583,7 +583,7 @@ export class BbqPilotCard extends Base {
   /** Keep the cut with these numbers, to choose it again. */
   _keepForm(t, d, m) {
     const own = d.own_cuts?.includes(m.cut), said = this._kept === m.place ? ` <b role="status">${t.kept}</b>` : "";
-    return `<div class="field"><span>${t.keepAs}: ${fill(t.keepText, { core: this._deg(m.target), size: m.size, grill: this._deg(d.target) })}${said}</span>${own ? `<button data-do="keep:${m.place}:same">${fill(t.update, { n: escape(m.cut) })}</button>` : ""}<div class="keep"><input data-name="${m.place}" maxlength="60" placeholder="${t.nameOf}" aria-label="${t.nameOf}" value="${escape(this._name ?? "")}"><button data-do="keep:${m.place}">${t.keep}</button></div>${this._refused?.[0] === m.place ? `<p class="err" role="alert">${escape(this._refused[1])}</p>` : ""}</div>`;
+    return `<div class="field"><span>${t.keepAs}: ${fill(t.keepText, { core: this._deg(m.target), size: m.size, grill: this._deg(d.target) })}${said}</span>${own && this._hass?.user?.is_admin !== false ? `<button data-do="keep:${m.place}:same">${fill(t.update, { n: escape(m.cut) })}</button>` : ""}<div class="keep"><input data-name="${m.place}" maxlength="60" placeholder="${t.nameOf}" aria-label="${t.nameOf}" value="${escape(this._name ?? "")}"><button data-do="keep:${m.place}">${t.keep}</button></div>${this._refused?.[0] === m.place ? `<p class="err" role="alert">${escape(this._refused[1])}</p>` : ""}</div>`;
   }
 
   _probes(t, d) {

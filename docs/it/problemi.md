@@ -30,5 +30,7 @@ Durante la cottura il problema compare in rosso sotto il nome della sonda, nella
 ## Segnalare un problema
 
 [Apri una segnalazione](https://github.com/dario81/ha-bbq-pilot/issues) con tipo di BBQ, termometro, versione e una
-descrizione di quello che è successo. Il file di diagnostica e il diario della cottura aiutano molto: prima
-di allegarli controlla che non contengano nomi che non vuoi rendere pubblici.
+descrizione di quello che è successo. Allega il file di diagnostica: **Impostazioni > Dispositivi e servizi > BBQ Pilot**, menu
+con i tre puntini, **Scarica diagnostica**. Contiene le cotture in corso e l'ultima terminata, senza i nomi delle sonde
+e dei tuoi tagli, senza date e senza note. Non pubblicare invece ciò che restituisce l'azione `bbq_pilot.get_diary`: lì i
+nomi e le date ci sono.

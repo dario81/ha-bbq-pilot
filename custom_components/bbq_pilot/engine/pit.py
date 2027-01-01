@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from math import exp, sqrt
 
 STEP = 60.0
+SILENCE = 4 * 3600.0  # Seconds without readings after which the fire is another one
 HORIZON = 60  # Minutes to look ahead
 LOOK = 30  # Minutes ahead that are told
 
@@ -333,8 +334,8 @@ class Pit:
 
     def read(self, time: float, temperature: float) -> None:
         """Take in a reading of the probe."""
-        if self.time is None:
-            self.begin(time, temperature)
+        if self.time is None or time - self.time > SILENCE:
+            self.begin(time, temperature)  # After so long nothing is left of that fire
             return
         while self.time < time - 1:
             seconds = min(STEP, time - self.time)

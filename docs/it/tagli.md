@@ -24,7 +24,8 @@ Dalla scheda, anche a cottura avviata:
 3. Scrivi un nome e premi **Salva**. Forma, riposo e tipo di cottura sono quelli del taglio di partenza.
 
 Lo trovi in cima all'elenco, tra **I miei tagli**, su tutti i BBQ configurati. Se lo riusi e cambi i valori, il pulsante
-**Aggiorna** li salva con lo stesso nome.
+**Aggiorna** li salva con lo stesso nome. Chiunque usi la scheda può aggiungere un taglio, fino a 100 in tutto; cambiare
+quelli già salvati spetta agli amministratori di Home Assistant.
 
 <br clear="right">
 

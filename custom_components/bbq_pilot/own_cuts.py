@@ -22,6 +22,7 @@ from .const import DOMAIN, NONE, SUBENTRY_CUT
 from .engine.cuts import ANIMALS, CUTS, LOW, STYLES
 
 LONGEST = 60  # Letters of a name
+MOST_CUTS = 100  # Of those added from the card
 SHAPES = ("flat", "round", "cubes")
 USUAL = {
     "style": LOW,

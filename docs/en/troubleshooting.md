@@ -30,5 +30,7 @@ During a cook the problem appears in red under the name of the probe, in the car
 ## Reporting a problem
 
 [Open an issue](https://github.com/dario81/ha-bbq-pilot/issues) with the type of grill, the thermometer, the version
-and what happened. The diagnostics file and the diary of the cook help a lot: before attaching
-them, check that they don't contain names you don't want to make public.
+and what happened. Attach the diagnostics file: **Settings > Devices & services > BBQ Pilot**, three-dot menu,
+**Download diagnostics**. It has the cooks going on and the last one that ended, without the names of the probes and of
+your own cuts, without dates and without notes. Don't publish what the `bbq_pilot.get_diary` action returns instead: names
+and dates are there.

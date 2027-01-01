@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import Event as HassEvent
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
@@ -11,7 +12,7 @@ from homeassistant.helpers.translation import async_get_translations
 
 from .const import DOMAIN
 from .engine.pit import THERMOSTAT
-from .engine.session import Event
+from .engine.session import PIT, Event, Session
 from .messages import ANSWERS, KNOBS, MESSAGES, POSITIONS
 
 if TYPE_CHECKING:
@@ -21,6 +22,17 @@ ANSWERED = "mobile_app_notification_action"
 URGENT = {"remove", "nearly", "fuel", "out", "lost", "lost_pit"}
 MOVES = {"open", "close", "change", "fuel", "raise", "lower"}
 AGAIN = 600.0  # Seconds before saying the same thing again
+
+
+def _mark(time: float) -> str:
+    """A time in the name of a button."""
+    return str(round(time * 1000))
+
+
+def _unmoved(session: Session, time: str) -> bool:
+    """Whether nobody said anything about the vents after an alert."""
+    moves = (entry[0] for entry in reversed(session.log) if entry[1] in ("vents", "correct"))
+    return round(next(moves, 0.0) * 1000) <= int(time)
 
 
 def _where(words: dict[str, str], value: int) -> str:
@@ -103,7 +115,7 @@ async def async_notify(pilot: Pilot, event: Event, targets: list[str]) -> None:
         }
         answer = {"remove": "removed", "wrap": "wrapped"}.get(event.kind)
         if answer:
-            actions = [(f"{event.kind}.{event.joint}", ANSWERS[language][answer])]
+            actions = [(f"{event.kind}.{event.joint}.{_mark(joint.since)}", ANSWERS[language][answer])]
     elif advice := pilot.advice:
         wanted = pilot.shown(advice.vents)
         moves = _moves(language, pilot.shown(pilot.session.pit.vents), wanted)
@@ -118,17 +130,21 @@ async def async_notify(pilot: Pilot, event: Event, targets: list[str]) -> None:
                 return
             if moves and not pilot.tells:
                 to = ".".join(str(value) for value in wanted.values())
-                actions = [(f"vents.{to}", ANSWERS[language]["done"])]
+                about_it = f"{_mark(pilot.session.log[0][0])}.{_mark(event.time)}"
+                actions = [(f"vents.{about_it}.{to}", ANSWERS[language]["done"])]
         if event.kind == "out":
             key = "out" if pilot.grill.control == THERMOSTAT else "out_gas"
             texts = {**texts, "out": texts[key]}
     title, message = texts[event.kind]
     text = message.format(**values)
     # The same words twice in a few minutes don't help
-    said = pilot.said.get(event.kind + about)
-    if said and event.time - said < AGAIN:
+    its = pilot.cook(event.joint or pilot.jobs.get(event.probe or "", PIT))
+    joint = pilot.joint(event.joint) if event.joint else None
+    since = joint.since if joint else its.log[0][0] if its else 0.0
+    pilot.said = {what: time for what, time in pilot.said.items() if event.time - time < AGAIN}
+    if (what := (event.kind, about, _mark(since))) in pilot.said:
         return
-    pilot.said[event.kind + about] = event.time
+    pilot.said[what] = event.time
     for target in targets:
         await _async_send(
             hass,
@@ -181,17 +197,25 @@ def async_listen_answers(hass: HomeAssistant) -> None:
         if len(parts) < 4 or parts[0] != DOMAIN:
             return
         entry = hass.config_entries.async_get_entry(parts[1])
-        pilot: Pilot | None = getattr(entry, "runtime_data", None)
-        if pilot is None:
+        if entry is None or entry.domain != DOMAIN or entry.state is not ConfigEntryState.LOADED:
             return
+        pilot: Pilot = entry.runtime_data
         what, *values = parts[2:]
         try:
-            if what == "vents" and pilot.session:
-                numbers = [int(value) for value in values]
+            # Only while it is still about the same thing, and once
+            if what == "vents" and (session := pilot.session):
+                begun, asked, *numbers = (int(value) for value in values)
+                if _mark(session.log[0][0]) != str(begun) or not _unmoved(session, str(asked)):
+                    return
                 await pilot.async_show(dict(zip(pilot.controls, numbers, strict=True)))
             elif what in ("remove", "wrap"):
-                await pilot.async_mark(values[0], what)
-        except HomeAssistantError, ValueError:
+                place, since = values
+                joint = pilot.joint(place)
+                if joint is None or _mark(joint.since) != since:
+                    return
+                if (joint.removed if what == "remove" else joint.wrapped) is None:
+                    await pilot.async_mark(place, what)
+        except HomeAssistantError, ArithmeticError, LookupError, ValueError:
             return  # An old alert, of something that isn't there any more
 
     hass.bus.async_listen(ANSWERED, answered)

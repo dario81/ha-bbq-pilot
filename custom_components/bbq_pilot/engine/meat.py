@@ -127,8 +127,12 @@ class State:
         return self.shells[0]
 
 
+COLDEST = -40.0  # No meat is colder: below it the formula stops working
+
+
 def vapour(temperature: float) -> float:
     """Pressure in kPa of the water vapour on a wet surface."""
+    temperature = max(temperature, COLDEST)
     return 0.6108 * exp(17.27 * temperature / (temperature + 237.3))
 
 
@@ -144,7 +148,7 @@ def step(
     On cold meat the damp air leaves water instead of taking it, and warms it up.
     """
     # Drying, as a straight line around the last temperature of the surface
-    around = min(state.surface, 100.0)
+    around = max(COLDEST, min(state.surface, 100.0))
     pressure = vapour(around)
     slope = pressure * 17.27 * 237.3 / (around + 237.3) ** 2
     # It fades out when there is little water left
@@ -588,7 +592,7 @@ def forecast(found: Fit, target: float, carryover: float = 0.0, wrapped: bool = 
     # The same, moving the numbers by as much as they may be wrong
     earliest = latest = None
     if remove_in is not None:
-        base = [*found.meat.numbers, log(found.air)]
+        base = [*found.meat.numbers, log(max(1.0, found.air))]  # It can be freezing
         changes = []
         for column in _root(found.spread):
             values = [a + b for a, b in zip(base, [*column, 0.0], strict=False)]
