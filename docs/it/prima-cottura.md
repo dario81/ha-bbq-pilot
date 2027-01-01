@@ -85,6 +85,8 @@ premi due volte **Un punto è indietro**: la carne torna in cottura e dopo circa
 
 ## Finire in forno
 
+<img src="../images/it/forno.png" alt="Passaggio in forno: gradi e carne avvolta o scoperta" width="320" align="right">
+
 Puoi affumicare nel BBQ e finire in forno, di solito con la carne avvolta. Lascia la sonda dentro, poi:
 
 1. Premi **Passata in forno** e imposta i gradi del forno.
@@ -106,5 +108,7 @@ l'elenco di quello che è successo: prese mosse, coperchio aperto, carne avvolta
 le note ed eliminarla. I grafici ci sono per le ultime 40 cotture.
 
 <img src="../images/it/diario.png" alt="Il diario delle cotture" width="560">
+
+<img src="../images/it/passata.png" alt="Grafici di una cottura passata: BBQ, carne finita in forno e velocità di salita" width="320">
 
 Dopo una cottura di almeno un'ora BBQ Pilot ricorda quanto scalda il tuo BBQ e parte da lì la volta dopo.

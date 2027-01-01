@@ -84,6 +84,8 @@ press **Another spot is behind** twice: the meat goes back to cooking, and after
 
 ## Finishing in the oven
 
+<img src="../images/en/forno.png" alt="Moving to the oven: temperature, and wrapped or uncovered" width="320" align="right">
+
 You can smoke on the grill and finish in the oven, usually with the meat wrapped. Leave the probe in, then:
 
 1. Press **Moved to the oven** and set how hot the oven is.
@@ -105,5 +107,7 @@ range of that day, and the list of what happened: vents moved, lid opened, meat 
 write notes and delete it. The last 40 cooks have their charts.
 
 <img src="../images/en/diario.png" alt="The diary of the cooks" width="560">
+
+<img src="../images/en/passata.png" alt="Charts of a past cook: grill, meat finished in the oven and how fast it went up" width="320">
 
 After a cook of at least an hour, BBQ Pilot remembers how much your grill heats, and starts from there next time.
