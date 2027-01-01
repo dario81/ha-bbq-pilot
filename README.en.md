@@ -8,7 +8,7 @@ A Home Assistant integration for cooking on a grill: charcoal, gas, pellet or el
 temperature steady, when to take the meat off and how long to rest it. It works with any thermometer that is
 already in Home Assistant.
 
-> **Being tested.** The calculations have been checked on simulated cooks and on a single real one, pulled pork on a Weber
+> **Beta version.** The calculations have been checked on simulated cooks and on a single real one, pulled pork on a Weber
 > Master-Touch. Use it together with your thermometer and your experience, not instead of them. Your cooks help to improve it:
 > [here is how to send them](docs/en/reports.md).
 
@@ -41,6 +41,13 @@ BBQ Pilot only gives advice: **it doesn't move the vents and doesn't control the
 - At least one temperature sensor in Home Assistant. To get everything, you need a probe on the grate and one in the meat.
 - A grill. With charcoal, one with a bottom vent and a top vent: Weber Master-Touch, other kettles, bullet smokers,
   kamados. As an experiment, also [gas, pellet, electric and others](docs/en/other-grills.md).
+
+**Known limits of the beta**
+
+- Times of ribs and thin cuts: they can be too late, even by hours. Trust the bend test.
+- While a pellet grill heats up, "Lid open" can appear even if it is closed.
+- With gas, a flame that goes out is at first taken for an open lid: if the temperature drops fast, check it at once.
+- Offsets and wood ovens give many alerts: raise the tolerance to 20 °C.
 
 With a single probe, only the part you gave it to works. Without the grill probe, the times of the meat are less
 accurate.

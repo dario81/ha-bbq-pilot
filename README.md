@@ -8,7 +8,7 @@ Integrazione per Home Assistant per chi cucina sul BBQ: a carbone, a gas, a pell
 stabile la temperatura, quando togliere la carne e quanto farla riposare. Funziona con qualsiasi termometro già
 presente in Home Assistant.
 
-> **In prova.** I calcoli sono stati verificati con cotture simulate e con una sola cottura vera, un pulled pork su un Weber
+> **Versione beta.** I calcoli sono stati verificati con cotture simulate e con una sola cottura vera, un pulled pork su un Weber
 > Master-Touch. Usala insieme al termometro e all'esperienza, non al loro posto. Le tue cotture aiutano a migliorarla:
 > [ecco come mandarle](docs/it/segnalazioni.md).
 
@@ -41,6 +41,13 @@ BBQ Pilot consiglia soltanto: **non muove le prese d'aria e non comanda il BBQ**
 - Almeno un sensore di temperatura in Home Assistant. Per avere tutto servono una sonda sulla griglia e una nella carne.
 - Un BBQ. A carbone, con una presa sotto e una sopra: Weber Master-Touch, altri BBQ a sfera, affumicatori verticali,
   kamado. In forma sperimentale anche [gas, pellet, elettrici e altri](docs/it/altri-bbq.md).
+
+**Limiti conosciuti della beta**
+
+- Orari delle costine e dei tagli sottili: possono essere troppo tardi, anche di ore. Fidati della prova di piegatura.
+- Mentre un BBQ a pellet si scalda può comparire «Coperchio aperto» anche se è chiuso.
+- Con il gas, una fiamma spenta all'inizio viene scambiata per un coperchio aperto: se la temperatura crolla, controllala subito.
+- Con offset e forni a legna arrivano molti avvisi: alza la tolleranza a 20 °C.
 
 Con una sola sonda funziona solo la parte che le hai assegnato. Senza la sonda del BBQ, i tempi della carne sono
 meno precisi.
