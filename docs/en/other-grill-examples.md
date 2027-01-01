@@ -35,8 +35,6 @@ usually the first on the left.
 | Grill target | 120 °C |
 | Knobs at the start | All on high, to heat up and clean the grate |
 
-<img src="../images/en/esempio-gas-ribs.png" alt="Gas at 295 degrees: burner 1 to a quarter, the others off" width="300" align="right">
-
 | Time | What happens | What you do |
 |---|---|---|
 | 14:02 | 295°: **Turn the gas down** | Burner 1 to 1/4, **2 and 3 off**. Press **Done, I turned them** |
@@ -45,6 +43,8 @@ usually the first on the left.
 | 16:01 | | You open to spritz them: **Lid open** appears, then it goes on by itself |
 | 16:51 | 92° | Bend test, then **I took it off** |
 | 17:01 | | Serve |
+
+<img src="../images/en/esempio-gas-ribs.png" alt="Gas at 295 degrees: burner 1 to a quarter, the others off" width="300" align="right">
 
 At the end: 86% of the time in range, 2 moves.
 
@@ -85,8 +85,6 @@ the card. BBQ Pilot starts again from there and advises small changes: you don't
 | Grill target | 130 °C |
 | What goes wrong | At 18:46 the gas bottle runs out |
 
-<img src="../images/en/esempio-gas-spento.png" alt="58 degrees and the alert Is the flame out?" width="300" align="right">
-
 | Time | What happens | What you do |
 |---|---|---|
 | 18:47 | 109°, falling fast: **Lid open** | But the lid is closed: **it is already time to check** |
@@ -94,6 +92,8 @@ the card. BBQ Pilot starts again from there and advises small changes: you don't
 | 19:04 | Lit again | Close the lid. If the knobs are back where they were, there is nothing to change in the card |
 | 19:58 | 52° in the core | **Take it off now** |
 | 20:11 | 55° | Serve, or sear it a minute on each side before the rest |
+
+<img src="../images/en/esempio-gas-spento.png" alt="58 degrees and the alert Is the flame out?" width="300" align="right">
 
 **Worth noting**
 
@@ -113,8 +113,6 @@ the card. BBQ Pilot starts again from there and advises small changes: you don't
 | Grill target | 145 °C |
 | Grill set to | 145 °C |
 
-<img src="../images/en/esempio-pellet-brisket.png" alt="Set to 145 degrees the grate is at 130: set it to 160" width="300" align="right">
-
 | Time | What happens | What you do |
 |---|---|---|
 | 8:21 | 138° | Put the meat on |
@@ -123,6 +121,8 @@ the card. BBQ Pilot starts again from there and advises small changes: you don't
 | 10:24 | 68° in the core, the bark is ready | Wrap: the time moves from 13:55 to 11:29 |
 | 11:20 | 96° | Take it off |
 | 12:05 | 90° | You can slice it |
+
+<img src="../images/en/esempio-pellet-brisket.png" alt="Set to 145 degrees the grate is at 130: set it to 160" width="300" align="right">
 
 At the end: 76% of the time in range, a single move.
 
@@ -217,8 +217,6 @@ A fan with its own thermostat keeps the fire for you. **Grill set to** is the te
 | Grill target | 115 °C |
 | Grill set to | 115 °C |
 
-<img src="../images/en/esempio-ventola-pulled.png" alt="Set to 115 degrees the grate is at 107: set it to 125" width="300" align="right">
-
 | Time | What happens | What you do |
 |---|---|---|
 | 6:21 | 110° | Put the meat on |
@@ -228,6 +226,8 @@ A fan with its own thermostat keeps the fire for you. **Grill set to** is the te
 | 11:32 | 118° | Set the fan to 120° |
 | 13:59 | 95° | Take it off |
 | 14:44 | 97° | Pull it |
+
+<img src="../images/en/esempio-ventola-pulled.png" alt="Set to 115 degrees the grate is at 107: set it to 125" width="300" align="right">
 
 At the end: 94% of the time in range, 2 moves in eight hours.
 

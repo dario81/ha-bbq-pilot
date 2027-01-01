@@ -34,8 +34,6 @@ Ogni esempio parte con la carne di frigorifero, una sonda sulla griglia e una ne
 | Carbone | Snake, in fila |
 | Prese alla partenza | Metà / 1/4 |
 
-<img src="../images/it/esempio-sfera-pulled.png" alt="Dopo tre ore e mezza: 108 gradi e consiglio di aprire appena la presa sotto" width="300" align="right">
-
 | Ora | Che cosa succede | Che cosa fai |
 |---|---|---|
 | 7:05 | 103°, sale in fretta: **Chiudi la presa sotto** | Sotto a 1/8 abbondante |
@@ -48,6 +46,8 @@ Ogni esempio parte con la carne di frigorifero, una sonda sulla griglia e una ne
 | 14:46 | 95°: **È ora di togliere la carne** | Togli, prova in più punti, premi **L'ho tolta** |
 | 14:56 | 122°: **Chiudi la presa sotto** | I consigli sul fuoco continuano finché non premi **Termina** |
 | 15:31 | Ha riposato abbastanza | Sfilaccia, o tieni in caldo |
+
+<img src="../images/it/esempio-sfera-pulled.png" alt="Dopo tre ore e mezza: 108 gradi e consiglio di aprire appena la presa sotto" width="300" align="right">
 
 Alla fine: 92% del tempo nella fascia, 5 mosse.
 
@@ -159,8 +159,6 @@ Alla fine: sempre nella fascia, 2 mosse, un'ora e 12 minuti.
 | Strategia | Presa sotto, con sopra aperta |
 | Prese alla partenza | Metà / tutta aperta |
 
-<img src="../images/it/esempio-smoker-brisket.png" alt="Smoker a 105 gradi: apri appena la presa sotto" width="300" align="right">
-
 | Ora | Che cosa succede | Che cosa fai |
 |---|---|---|
 | 5:08 | 92°, sale in fretta | Sotto a 3/16 |
@@ -171,6 +169,8 @@ Alla fine: sempre nella fascia, 2 mosse, un'ora e 12 minuti.
 | 10:21 | Il BBQ si riprende dal coperchio aperto | Sotto a 1/8 |
 | 13:05 | 95° | Togli e prova con uno stecco: deve entrare senza resistenza |
 | 14:05 | Ha riposato un'ora | Puoi affettare. Due o tre ore al caldo sono meglio |
+
+<img src="../images/it/esempio-smoker-brisket.png" alt="Smoker a 105 gradi: apri appena la presa sotto" width="300" align="right">
 
 **Da notare.** La stessa cottura, con tre impostazioni diverse:
 
@@ -223,8 +223,6 @@ Alla fine: sempre nella fascia, 2 mosse.
 | Strategia | Tutte e due |
 | Prese alla partenza | Metà / metà |
 
-<img src="../images/it/esempio-kamado-pulled.png" alt="Kamado a 124 gradi: chiudi appena la presa sotto, dal 10 al 5 per cento" width="300" align="right">
-
 Per il kamado le aperture sono in percentuale, a passi del 5%: ben isolato, brucia pochissimo carbone e gli basta un filo d'aria.
 
 | Ora | Che cosa succede | Che cosa fai |
@@ -239,6 +237,8 @@ Per il kamado le aperture sono in percentuale, a passi del 5%: ben isolato, bruc
 | 3:30 | 68° al cuore, avviso del bark | Lo lasci scoperto: non premere niente |
 | 4:25 | 111° | Sotto al 10% |
 | 6:16 | 95° | Togli |
+
+<img src="../images/it/esempio-kamado-pulled.png" alt="Kamado a 124 gradi: chiudi appena la presa sotto, dal 10 al 5 per cento" width="300" align="right">
 
 Alla fine: 98% del tempo nella fascia, 9 mosse.
 

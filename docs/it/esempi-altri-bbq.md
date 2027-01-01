@@ -35,8 +35,6 @@ di solito la prima a sinistra.
 | Obiettivo del BBQ | 120 °C |
 | Manopole alla partenza | Tutte al massimo, per scaldare e pulire la griglia |
 
-<img src="../images/it/esempio-gas-ribs.png" alt="Gas a 295 gradi: il bruciatore 1 a un quarto, gli altri spenti" width="300" align="right">
-
 | Ora | Che cosa succede | Che cosa fai |
 |---|---|---|
 | 14:02 | 295°: **Abbassa il gas** | Bruciatore 1 a 1/4, **2 e 3 spenti**. Premi **Fatto, le ho girate** |
@@ -45,6 +43,8 @@ di solito la prima a sinistra.
 | 16:01 | | Apri per spruzzarle: compare **Coperchio aperto** e poi riprende da solo |
 | 16:51 | 92° | Prova di piega, poi **L'ho tolta** |
 | 17:01 | | In tavola |
+
+<img src="../images/it/esempio-gas-ribs.png" alt="Gas a 295 gradi: il bruciatore 1 a un quarto, gli altri spenti" width="300" align="right">
 
 Alla fine: 86% del tempo nella fascia, 2 mosse.
 
@@ -85,8 +85,6 @@ scheda. BBQ Pilot riparte da lì e consiglia i ritocchi: non devi seguire la sua
 | Obiettivo del BBQ | 130 °C |
 | Che cosa va storto | Alle 18:46 finisce la bombola |
 
-<img src="../images/it/esempio-gas-spento.png" alt="58 gradi e avviso Fiamma spenta" width="300" align="right">
-
 | Ora | Che cosa succede | Che cosa fai |
 |---|---|---|
 | 18:47 | 109°, scende in fretta: **Coperchio aperto** | Il coperchio però è chiuso: **è già il momento di controllare** |
@@ -94,6 +92,8 @@ scheda. BBQ Pilot riparte da lì e consiglia i ritocchi: non devi seguire la sua
 | 19:04 | Riacceso | Chiudi il coperchio. Se hai rimesso le manopole dov'erano, nella scheda non c'è niente da cambiare |
 | 19:58 | 52° al cuore | **Toglila adesso** |
 | 20:11 | 55° | In tavola, o rosolala un minuto per lato prima del riposo |
+
+<img src="../images/it/esempio-gas-spento.png" alt="58 gradi e avviso Fiamma spenta" width="300" align="right">
 
 **Da notare**
 
@@ -113,8 +113,6 @@ scheda. BBQ Pilot riparte da lì e consiglia i ritocchi: non devi seguire la sua
 | Obiettivo del BBQ | 145 °C |
 | Impostata sul BBQ | 145 °C |
 
-<img src="../images/it/esempio-pellet-brisket.png" alt="Impostato a 145 gradi la griglia è a 130: impostalo a 160" width="300" align="right">
-
 | Ora | Che cosa succede | Che cosa fai |
 |---|---|---|
 | 8:21 | 138° | Metti la carne |
@@ -123,6 +121,8 @@ scheda. BBQ Pilot riparte da lì e consiglia i ritocchi: non devi seguire la sua
 | 10:24 | 68° al cuore, bark pronto | Avvolgi: dalle 13:55 l'orario passa alle 11:29 |
 | 11:20 | 96° | Togli |
 | 12:05 | 90° | Puoi affettare |
+
+<img src="../images/it/esempio-pellet-brisket.png" alt="Impostato a 145 gradi la griglia è a 130: impostalo a 160" width="300" align="right">
 
 Alla fine: 76% del tempo nella fascia, una sola mossa.
 
@@ -217,8 +217,6 @@ Una ventola con il suo termostato tiene il fuoco al posto tuo. In **Impostata su
 | Obiettivo del BBQ | 115 °C |
 | Impostata sul BBQ | 115 °C |
 
-<img src="../images/it/esempio-ventola-pulled.png" alt="Impostato a 115 gradi la griglia è a 107: impostalo a 125" width="300" align="right">
-
 | Ora | Che cosa succede | Che cosa fai |
 |---|---|---|
 | 6:21 | 110° | Metti la carne |
@@ -228,6 +226,8 @@ Una ventola con il suo termostato tiene il fuoco al posto tuo. In **Impostata su
 | 11:32 | 118° | Imposta la ventola a 120° |
 | 13:59 | 95° | Togli |
 | 14:44 | 97° | Sfilaccia |
+
+<img src="../images/it/esempio-ventola-pulled.png" alt="Impostato a 115 gradi la griglia è a 107: impostalo a 125" width="300" align="right">
 
 Alla fine: 94% del tempo nella fascia, 2 mosse in otto ore.
 

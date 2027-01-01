@@ -34,8 +34,6 @@ Every example starts with meat from the fridge, a probe on the grate and one in 
 | Charcoal | Snake, in a line |
 | Vents at the start | Half / 1/4 |
 
-<img src="../images/en/esempio-sfera-pulled.png" alt="After three and a half hours: 108 degrees, and advice to open the bottom vent a touch" width="300" align="right">
-
 | Time | What happens | What you do |
 |---|---|---|
 | 7:05 | 103°, rising fast: **Close the bottom vent** | Bottom to just over 1/8 |
@@ -48,6 +46,8 @@ Every example starts with meat from the fridge, a probe on the grate and one in 
 | 14:46 | 95°: **time to take it off** | Take it off, try it in several spots, press **I took it off** |
 | 14:56 | 122°: **Close the bottom vent** | Advice about the fire goes on until you press **End** |
 | 15:31 | It has rested enough | Pull it, or keep it warm |
+
+<img src="../images/en/esempio-sfera-pulled.png" alt="After three and a half hours: 108 degrees, and advice to open the bottom vent a touch" width="300" align="right">
 
 At the end: 92% of the time in range, 5 moves.
 
@@ -159,8 +159,6 @@ At the end: always in range, 2 moves, an hour and 12 minutes.
 | Strategy | Bottom vent, with the top open |
 | Vents at the start | Half / fully open |
 
-<img src="../images/en/esempio-smoker-brisket.png" alt="Smoker at 105 degrees: open the bottom vent a touch" width="300" align="right">
-
 | Time | What happens | What you do |
 |---|---|---|
 | 5:08 | 92°, rising fast | Bottom to 3/16 |
@@ -171,6 +169,8 @@ At the end: always in range, 2 moves, an hour and 12 minutes.
 | 10:21 | The grill recovers from the open lid | Bottom to 1/8 |
 | 13:05 | 95° | Take it off and try it with a skewer: it has to slide in |
 | 14:05 | It has rested for an hour | You can slice it. Two or three hours somewhere warm are better |
+
+<img src="../images/en/esempio-smoker-brisket.png" alt="Smoker at 105 degrees: open the bottom vent a touch" width="300" align="right">
 
 **Worth noting.** The same cook, with three different settings:
 
@@ -223,8 +223,6 @@ At the end: always in range, 2 moves.
 | Strategy | Both vents |
 | Vents at the start | Half / half |
 
-<img src="../images/en/esempio-kamado-pulled.png" alt="Kamado at 124 degrees: close the bottom vent a touch, from 10 to 5 percent" width="300" align="right">
-
 For a kamado positions are percentages, in steps of 5%: it is well insulated, burns very little charcoal and needs a thread of air.
 
 | Time | What happens | What you do |
@@ -239,6 +237,8 @@ For a kamado positions are percentages, in steps of 5%: it is well insulated, bu
 | 3:30 | 68° in the core, alert about the bark | You leave it unwrapped: don't press anything |
 | 4:25 | 111° | Bottom to 10% |
 | 6:16 | 95° | Take it off |
+
+<img src="../images/en/esempio-kamado-pulled.png" alt="Kamado at 124 degrees: close the bottom vent a touch, from 10 to 5 percent" width="300" align="right">
 
 At the end: 98% of the time in range, 9 moves.
 
